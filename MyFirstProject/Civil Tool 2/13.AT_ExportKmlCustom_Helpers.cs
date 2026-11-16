@@ -36,16 +36,6 @@ namespace Civil3DCsharp
             public List<List<Point3d>> Outlines { get; set; } = new List<List<Point3d>>();
         }
 
-        private sealed class PendingBlockText
-        {
-            public ObjectId TopBlockId { get; set; }
-            public ObjectId SourceEntityId { get; set; }
-            public string Text { get; set; } = string.Empty;
-            public string ColorHex { get; set; } = "ffffffff";
-            public Matrix3d Transform { get; set; } = Matrix3d.Identity;
-            public Point3d FallbackPosition { get; set; }
-        }
-
         private static string StripMTextFormatting(string input)
         {
             if (string.IsNullOrEmpty(input)) return string.Empty;
@@ -529,114 +519,42 @@ namespace Civil3DCsharp
             HashSet<string> warnedXrefs)
         {
             var result = new Dictionary<ObjectId, List<BlockTextExportItem>>();
-            var pendingList = new List<PendingBlockText>();
             Database db = doc.Database;
 
-            using (Transaction tr = db.TransactionManager.StartTransaction())
+            using Transaction tr = db.TransactionManager.StartTransaction();
+            foreach (ObjectId selId in selectedIds)
             {
-                foreach (ObjectId selId in selectedIds)
+                if (selId.IsNull || !selId.IsValid || selId.IsErased) continue;
+                try
                 {
-                    if (selId.IsNull || !selId.IsValid || selId.IsErased) continue;
                     if (tr.GetObject(selId, OpenMode.ForRead) is BlockReference blockRef)
                     {
                         var ancestors = new HashSet<ObjectId>();
                         CollectBlockTextsRecursive(selId, blockRef, tr, null, ancestors,
-                            overrideTextColor, customTextColorHex, pendingList, warnedXrefs);
+                            overrideTextColor, customTextColorHex, result, warnedXrefs);
                     }
                 }
-                tr.Commit();
+                catch { }
             }
-
-            if (pendingList.Count == 0) return result;
-
-            var tempIdToPending = new List<(ObjectId TempId, PendingBlockText Pending)>();
-            var allTempIds = new List<ObjectId>();
-            try
-            {
-                using (Transaction tr = db.TransactionManager.StartTransaction())
-                {
-                    var currentSpace = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForWrite);
-                    foreach (PendingBlockText item in pendingList)
-                    {
-                        AcadEntity? clone = null;
-                        try
-                        {
-                            if (!item.SourceEntityId.IsNull && item.SourceEntityId.IsValid && !item.SourceEntityId.IsErased &&
-                                tr.GetObject(item.SourceEntityId, OpenMode.ForRead) is AcadEntity srcEnt)
-                            {
-                                clone = CreateTempWcsTextClone(db, srcEnt, item.Transform);
-                            }
-                            if (clone != null)
-                            {
-                                currentSpace.AppendEntity(clone);
-                                tr.AddNewlyCreatedDBObject(clone, true);
-                                allTempIds.Add(clone.ObjectId);
-                                tempIdToPending.Add((clone.ObjectId, item));
-                                clone = null;
-                            }
-                            else
-                            {
-                                AddToBlockTextResult(result, item, new List<List<Point3d>>());
-                            }
-                        }
-                        catch
-                        {
-                            try { clone?.Dispose(); } catch { }
-                            AddToBlockTextResult(result, item, new List<List<Point3d>>());
-                        }
-                    }
-                    tr.Commit();
-                }
-
-                foreach (var pair in tempIdToPending)
-                {
-                    List<Curve> outlines = GetTextOutlines(doc, pair.TempId);
-                    var cachedPts = new List<List<Point3d>>();
-                    using (Transaction tr = db.TransactionManager.StartTransaction())
-                    {
-                        foreach (Curve c in outlines)
-                        {
-                            List<Point3d> pts = GetPointsFromCurve(c, tr);
-                            if (pts.Count > 0) cachedPts.Add(pts);
-                            c.Dispose();
-                        }
-                        tr.Commit();
-                    }
-                    AddToBlockTextResult(result, pair.Pending, cachedPts);
-                }
-            }
-            finally
-            {
-                if (allTempIds.Count > 0)
-                {
-                    using Transaction cleanupTr = db.TransactionManager.StartTransaction();
-                    foreach (ObjectId tid in allTempIds)
-                    {
-                        try
-                        {
-                            if (cleanupTr.GetObject(tid, OpenMode.ForWrite) is AcadEntity ent && !ent.IsErased) ent.Erase();
-                        }
-                        catch { }
-                    }
-                    cleanupTr.Commit();
-                }
-            }
+            tr.Commit();
             return result;
         }
 
-        private static void AddToBlockTextResult(
-            Dictionary<ObjectId, List<BlockTextExportItem>> result, PendingBlockText item, List<List<Point3d>> outlines)
+        private static void AddBlockTextItem(
+            Dictionary<ObjectId, List<BlockTextExportItem>> result,
+            ObjectId topBlockId, string text, string colorHex,
+            Point3d fallbackPosition, List<List<Point3d>> outlines)
         {
-            if (!result.TryGetValue(item.TopBlockId, out List<BlockTextExportItem>? list))
+            if (!result.TryGetValue(topBlockId, out List<BlockTextExportItem>? list))
             {
                 list = new List<BlockTextExportItem>();
-                result[item.TopBlockId] = list;
+                result[topBlockId] = list;
             }
             list.Add(new BlockTextExportItem
             {
-                Text = item.Text,
-                ColorHex = item.ColorHex,
-                FallbackPosition = item.FallbackPosition,
+                Text = text,
+                ColorHex = colorHex,
+                FallbackPosition = fallbackPosition,
                 Outlines = outlines
             });
         }
@@ -644,7 +562,7 @@ namespace Civil3DCsharp
         private static void CollectBlockTextsRecursive(
             ObjectId topBlockId, BlockReference blockRef, Transaction tr, BlockExportContext? parentCtx,
             HashSet<ObjectId> ancestors, bool overrideTextColor, string customTextColorHex,
-            List<PendingBlockText> pendingList, HashSet<string> warnedXrefs)
+            Dictionary<ObjectId, List<BlockTextExportItem>> result, HashSet<string> warnedXrefs)
         {
             if (!IsBlockReferenceVisibleAndResolved(blockRef, tr, parentCtx, out BlockTableRecord? btr, out string? skipReason))
             {
@@ -665,15 +583,9 @@ namespace Civil3DCsharp
                             !attRef.Invisible && IsEntityVisibleForExport(attRef, tr, childCtx) &&
                             !string.IsNullOrWhiteSpace(attRef.TextString))
                         {
-                            pendingList.Add(new PendingBlockText
-                            {
-                                TopBlockId = topBlockId,
-                                SourceEntityId = attRef.ObjectId,
-                                Text = attRef.TextString.Trim(),
-                                ColorHex = overrideTextColor ? customTextColorHex : GetKmlColorString(attRef, tr, childCtx),
-                                Transform = Matrix3d.Identity,
-                                FallbackPosition = attRef.Position
-                            });
+                            List<List<Point3d>> outlines = BuildVectorTextOutlines(attRef, tr, null);
+                            string colHex = overrideTextColor ? customTextColorHex : GetKmlColorString(attRef, tr, childCtx);
+                            AddBlockTextItem(result, topBlockId, attRef.TextString.Trim(), colHex, attRef.Position, outlines);
                         }
                     }
                     catch { }
@@ -689,34 +601,24 @@ namespace Civil3DCsharp
                         if (childEnt is BlockReference nestedBlock)
                         {
                             CollectBlockTextsRecursive(topBlockId, nestedBlock, tr, childCtx, ancestors,
-                                overrideTextColor, customTextColorHex, pendingList, warnedXrefs);
+                                overrideTextColor, customTextColorHex, result, warnedXrefs);
                         }
                         else if (childEnt is DBText dbTxt && !string.IsNullOrWhiteSpace(dbTxt.TextString))
                         {
-                            pendingList.Add(new PendingBlockText
-                            {
-                                TopBlockId = topBlockId,
-                                SourceEntityId = dbTxt.ObjectId,
-                                Text = dbTxt.TextString.Trim(),
-                                ColorHex = overrideTextColor ? customTextColorHex : GetKmlColorString(dbTxt, tr, childCtx),
-                                Transform = childCtx.Transform,
-                                FallbackPosition = dbTxt.Position.TransformBy(childCtx.Transform)
-                            });
+                            List<List<Point3d>> outlines = BuildVectorTextOutlines(dbTxt, tr, childCtx.Transform);
+                            string colHex = overrideTextColor ? customTextColorHex : GetKmlColorString(dbTxt, tr, childCtx);
+                            AddBlockTextItem(result, topBlockId, dbTxt.TextString.Trim(), colHex,
+                                dbTxt.Position.TransformBy(childCtx.Transform), outlines);
                         }
                         else if (childEnt is MText mTxt)
                         {
                             string clean = StripMTextFormatting(string.IsNullOrEmpty(mTxt.Text) ? mTxt.Contents : mTxt.Text);
                             if (!string.IsNullOrWhiteSpace(clean))
                             {
-                                pendingList.Add(new PendingBlockText
-                                {
-                                    TopBlockId = topBlockId,
-                                    SourceEntityId = mTxt.ObjectId,
-                                    Text = clean,
-                                    ColorHex = overrideTextColor ? customTextColorHex : GetKmlColorString(mTxt, tr, childCtx),
-                                    Transform = childCtx.Transform,
-                                    FallbackPosition = mTxt.Location.TransformBy(childCtx.Transform)
-                                });
+                                List<List<Point3d>> outlines = BuildVectorTextOutlines(mTxt, tr, childCtx.Transform);
+                                string colHex = overrideTextColor ? customTextColorHex : GetKmlColorString(mTxt, tr, childCtx);
+                                AddBlockTextItem(result, topBlockId, clean, colHex,
+                                    mTxt.Location.TransformBy(childCtx.Transform), outlines);
                             }
                         }
                     }
@@ -727,85 +629,6 @@ namespace Civil3DCsharp
             {
                 ancestors.Remove(btr.ObjectId);
             }
-        }
-
-        internal static AcadEntity? CreateTempWcsTextClone(Database db, AcadEntity source, Matrix3d transform)
-        {
-            if (source is DBText srcTxt)
-            {
-                var txt = new DBText();
-                txt.SetDatabaseDefaults(db);
-                txt.TextString = srcTxt.TextString;
-                txt.Height = Math.Max(0.01, srcTxt.Height);
-                txt.Rotation = srcTxt.Rotation;
-                txt.WidthFactor = srcTxt.WidthFactor > 0 ? srcTxt.WidthFactor : 1.0;
-                txt.Oblique = srcTxt.Oblique;
-                txt.Normal = srcTxt.Normal;
-                txt.HorizontalMode = srcTxt.HorizontalMode;
-                txt.VerticalMode = srcTxt.VerticalMode;
-                txt.Position = srcTxt.Position;
-                if (srcTxt.HorizontalMode != TextHorizontalMode.TextLeft || srcTxt.VerticalMode != TextVerticalMode.TextBase)
-                    txt.AlignmentPoint = srcTxt.AlignmentPoint;
-                if (!srcTxt.TextStyleId.IsNull && srcTxt.TextStyleId.IsValid && !srcTxt.TextStyleId.IsErased && srcTxt.TextStyleId.Database == db)
-                    txt.TextStyleId = srcTxt.TextStyleId;
-
-                if (!transform.Equals(Matrix3d.Identity))
-                {
-                    try { txt.TransformBy(transform); }
-                    catch
-                    {
-                        txt.Position = srcTxt.Position.TransformBy(transform);
-                        txt.Height = Math.Max(0.01, srcTxt.Height * GetAverageScale2d(transform));
-                        txt.Rotation = GetTransformedRotation(srcTxt.Rotation, transform);
-                        if (srcTxt.HorizontalMode != TextHorizontalMode.TextLeft || srcTxt.VerticalMode != TextVerticalMode.TextBase)
-                            txt.AlignmentPoint = srcTxt.AlignmentPoint.TransformBy(transform);
-                    }
-                }
-                return txt;
-            }
-
-            if (source is MText srcMtxt)
-            {
-                var mtxt = new MText();
-                mtxt.SetDatabaseDefaults(db);
-                mtxt.Contents = srcMtxt.Contents;
-                mtxt.TextHeight = Math.Max(0.01, srcMtxt.TextHeight);
-                mtxt.Rotation = srcMtxt.Rotation;
-                mtxt.Normal = srcMtxt.Normal;
-                mtxt.Attachment = srcMtxt.Attachment;
-                if (srcMtxt.Width > 0) mtxt.Width = srcMtxt.Width;
-                mtxt.Location = srcMtxt.Location;
-                mtxt.BackgroundFill = false;
-                if (!srcMtxt.TextStyleId.IsNull && srcMtxt.TextStyleId.IsValid && !srcMtxt.TextStyleId.IsErased && srcMtxt.TextStyleId.Database == db)
-                    mtxt.TextStyleId = srcMtxt.TextStyleId;
-
-                if (!transform.Equals(Matrix3d.Identity))
-                {
-                    try { mtxt.TransformBy(transform); }
-                    catch
-                    {
-                        mtxt.Location = srcMtxt.Location.TransformBy(transform);
-                        mtxt.TextHeight = Math.Max(0.01, srcMtxt.TextHeight * GetAverageScale2d(transform));
-                        mtxt.Rotation = GetTransformedRotation(srcMtxt.Rotation, transform);
-                    }
-                }
-                return mtxt;
-            }
-            return null;
-        }
-
-        private static double GetAverageScale2d(Matrix3d mat)
-        {
-            Vector3d vx = Vector3d.XAxis.TransformBy(mat);
-            Vector3d vy = Vector3d.YAxis.TransformBy(mat);
-            double s = Math.Sqrt(Math.Max(1e-6, vx.Length * vy.Length));
-            return s;
-        }
-
-        private static double GetTransformedRotation(double localRot, Matrix3d mat)
-        {
-            Vector3d dir = new Vector3d(Math.Cos(localRot), Math.Sin(localRot), 0).TransformBy(mat);
-            return Math.Atan2(dir.Y, dir.X);
         }
 
         internal static void ProcessBlockReference(

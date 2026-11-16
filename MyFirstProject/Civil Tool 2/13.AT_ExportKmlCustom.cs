@@ -26,7 +26,7 @@ namespace Civil3DCsharp
 {
     public partial class AT_ExportKmlCustom_Commands
     {
-        [CommandMethod("AT_Export_Kml_Custom", CommandFlags.Modal | CommandFlags.UsePickSet)]
+        [CommandMethod("AT_Export_Kml_Custom")]
         public static void AT_ExportKmlCustom()
         {
             CommandGuard.Run("AT_Export_Kml_Custom", (doc, db, ed) =>
@@ -172,113 +172,125 @@ namespace Civil3DCsharp
                     transform = factory.GetTransform(sourceSys, targetSys);
 
                     using Transaction tr = db.TransactionManager.StartTransaction();
+                    int entityErrorWarnCount = 0;
                     foreach (ObjectId selId in selectedIds)
                     {
-                        if (!(tr.GetObject(selId, OpenMode.ForRead) is AcadEntity ent)) continue;
-
-                        // Với BlockReference, tầng lá Layer bên trong tự kiểm tra IsOff/IsFrozen
-                        if (!(ent is BlockReference) && !IsEntityVisibleForExport(ent, tr, null)) continue;
-
-                        if (ent is CogoPoint cogoPoint)
+                        try
                         {
-                            ExportCogoPoint(cogoPoint, tr, ns, documentNode, transform, geoFactory, ref successPoints, ref failed);
-                        }
-                        else if (ent is Autodesk.Civil.DatabaseServices.Label civLabel)
-                        {
-                            string colorHexLabel = overrideTextColor ? customTextColorHex : GetKmlColorString(civLabel, tr);
-                            textOutlinesCache.TryGetValue(civLabel.ObjectId, out List<List<Point3d>>? cachedPoints);
-                            labelTextsCache.TryGetValue(civLabel.ObjectId, out string? labelText);
-                            if (string.IsNullOrEmpty(labelText)) labelText = $"Label_{civLabel.Handle}";
+                            if (!(tr.GetObject(selId, OpenMode.ForRead) is AcadEntity ent)) continue;
 
-                            if (!labelLocationsCache.TryGetValue(civLabel.ObjectId, out Point3d labelLoc))
+                            // Với BlockReference, tầng lá Layer bên trong tự kiểm tra IsOff/IsFrozen
+                            if (!(ent is BlockReference) && !IsEntityVisibleForExport(ent, tr, null)) continue;
+
+                            if (ent is CogoPoint cogoPoint)
                             {
-                                try { labelLoc = civLabel.LabelLocation; }
-                                catch { try { labelLoc = civLabel.GeometricExtents.MinPoint; } catch { labelLoc = Point3d.Origin; } }
+                                ExportCogoPoint(cogoPoint, tr, ns, documentNode, transform, geoFactory, ref successPoints, ref failed);
                             }
-                            labelLeadersCache.TryGetValue(civLabel.ObjectId, out List<List<Point3d>>? leaderGeom);
-
-                            ExportCivilLabel(civLabel, labelText, labelLoc, leaderGeom!, cachedPoints!, colorHexLabel,
-                                ns, documentNode, transform, geoFactory, ref successLines, ref successPoints, ref failed, textWidth);
-                        }
-                        else if (ent is Alignment alignment)
-                        {
-                            List<Point3d> points = GetPointsFromAlignment(alignment, tr);
-                            string colorHexCurve = GetKmlColorString(alignment, tr);
-                            if (colorHexCurve == "ffffffff" || colorHexCurve == "ff000000") colorHexCurve = "ff0000ff";
-                            string alignName = string.IsNullOrEmpty(alignment.Name) ? $"Alignment_{alignment.Handle}" : alignment.Name;
-                            ExportGeometryList(points, alignName, colorHexCurve, ns, documentNode, transform, geoFactory, ref successLines, ref failed, standardWidth);
-                        }
-                        else if (ent is Curve curve)
-                        {
-                            List<Point3d> points = GetPointsFromCurve(curve, tr);
-                            ExportGeometryList(points, $"{ent.GetType().Name}_{ent.Handle}", GetKmlColorString(curve, tr),
-                                ns, documentNode, transform, geoFactory, ref successLines, ref failed, standardWidth);
-                        }
-                        else if (ent is Hatch hatch)
-                        {
-                            string hatchName = string.IsNullOrEmpty(hatch.PatternName)
-                                ? $"Hatch_{hatch.Handle}"
-                                : $"{hatch.PatternName}_{hatch.Handle}";
-                            ExportHatchEnhanced(hatch, hatchName, tr, null, hatchMode, hatchOpacityPercent,
-                                respectCadTransparency, hatchLineWidth, ns, documentNode, transform, geoFactory,
-                                ref successHatches, ref successLines, ref failed);
-                        }
-                        else if (ent is Solid || ent is Face)
-                        {
-                            ExportSolidOrFacePolygon(ent, $"{ent.GetType().Name}_{ent.Handle}", tr, null,
-                                hatchOpacityPercent, respectCadTransparency, standardWidth, ns, documentNode,
-                                transform, geoFactory, ref successHatches, ref failed);
-                        }
-                        else if (ent is AcadRegion region)
-                        {
-                            ExportRegionEntity(region, $"Region_{region.Handle}", tr, null, standardWidth, ns,
-                                documentNode, transform, geoFactory, ref successLines, ref failed);
-                        }
-                        else if (ent is Leader leader)
-                        {
-                            var points = new List<Point3d>();
-                            for (int i = 0; i < leader.NumVertices; i++) points.Add(leader.VertexAt(i));
-                            ExportGeometryList(points, $"{ent.GetType().Name}_{ent.Handle}", GetKmlColorString(leader, tr),
-                                ns, documentNode, transform, geoFactory, ref successLines, ref failed, standardWidth);
-                        }
-                        else if (ent is MLeader mLeader)
-                        {
-                            string colorHex = GetKmlColorString(mLeader, tr);
-                            foreach (int ldrIdx in mLeader.GetLeaderIndexes())
-                                foreach (int lineIdx in mLeader.GetLeaderLineIndexes(ldrIdx))
-                                    ExportGeometryList(GetMLeaderVertices(mLeader, lineIdx),
-                                        $"{ent.GetType().Name}_{ent.Handle}_{ldrIdx}_{lineIdx}", colorHex,
-                                        ns, documentNode, transform, geoFactory, ref successLines, ref failed, standardWidth);
-                        }
-                        else if (ent is DBText dbText)
-                        {
-                            string colorHexText = overrideTextColor ? customTextColorHex : GetKmlColorString(dbText, tr);
-                            textOutlinesCache.TryGetValue(dbText.ObjectId, out List<List<Point3d>>? cachedPoints);
-                            ExportTextAsVector(cachedPoints, dbText.TextString, colorHexText, ns, documentNode,
-                                transform, geoFactory, ref successLines, ref failed, textWidth, fallbackPoint: dbText.Position);
-                        }
-                        else if (ent is MText mText)
-                        {
-                            string colorHexText = overrideTextColor ? customTextColorHex : GetKmlColorString(mText, tr);
-                            string cleanTxt = StripMTextFormatting(string.IsNullOrEmpty(mText.Text) ? mText.Contents : mText.Text);
-                            textOutlinesCache.TryGetValue(mText.ObjectId, out List<List<Point3d>>? cachedPoints);
-                            ExportTextAsVector(cachedPoints, cleanTxt, colorHexText, ns, documentNode,
-                                transform, geoFactory, ref successLines, ref failed, textWidth, fallbackPoint: mText.Location);
-                        }
-                        else if (ent is BlockReference blockRef)
-                        {
-                            var ancestorBtrs = new HashSet<ObjectId>();
-                            ProcessBlockReference(blockRef, tr, transform, geoFactory, ns, documentNode, null, ancestorBtrs,
-                                hatchMode, hatchOpacityPercent, respectCadTransparency, blockWidth, hatchLineWidth, warnedXrefs,
-                                ref successHatches, ref successLines, ref successPoints, ref failed);
-
-                            if (blockTextsCache.TryGetValue(blockRef.ObjectId, out List<BlockTextExportItem>? blockTexts))
+                            else if (ent is Autodesk.Civil.DatabaseServices.Label civLabel)
                             {
-                                foreach (BlockTextExportItem item in blockTexts)
+                                string colorHexLabel = overrideTextColor ? customTextColorHex : GetKmlColorString(civLabel, tr);
+                                textOutlinesCache.TryGetValue(civLabel.ObjectId, out List<List<Point3d>>? cachedPoints);
+                                labelTextsCache.TryGetValue(civLabel.ObjectId, out string? labelText);
+                                if (string.IsNullOrEmpty(labelText)) labelText = $"Label_{civLabel.Handle}";
+
+                                if (!labelLocationsCache.TryGetValue(civLabel.ObjectId, out Point3d labelLoc))
                                 {
-                                    ExportTextAsVector(item.Outlines, item.Text, item.ColorHex, ns, documentNode,
-                                        transform, geoFactory, ref successLines, ref failed, textWidth, fallbackPoint: item.FallbackPosition);
+                                    try { labelLoc = civLabel.LabelLocation; }
+                                    catch { try { labelLoc = civLabel.GeometricExtents.MinPoint; } catch { labelLoc = Point3d.Origin; } }
                                 }
+                                labelLeadersCache.TryGetValue(civLabel.ObjectId, out List<List<Point3d>>? leaderGeom);
+
+                                ExportCivilLabel(civLabel, labelText, labelLoc, leaderGeom!, cachedPoints!, colorHexLabel,
+                                    ns, documentNode, transform, geoFactory, ref successLines, ref successPoints, ref failed, textWidth);
+                            }
+                            else if (ent is Alignment alignment)
+                            {
+                                List<Point3d> points = GetPointsFromAlignment(alignment, tr);
+                                string colorHexCurve = GetKmlColorString(alignment, tr);
+                                if (colorHexCurve == "ffffffff" || colorHexCurve == "ff000000") colorHexCurve = "ff0000ff";
+                                string alignName = string.IsNullOrEmpty(alignment.Name) ? $"Alignment_{alignment.Handle}" : alignment.Name;
+                                ExportGeometryList(points, alignName, colorHexCurve, ns, documentNode, transform, geoFactory, ref successLines, ref failed, standardWidth);
+                            }
+                            else if (ent is Curve curve)
+                            {
+                                List<Point3d> points = GetPointsFromCurve(curve, tr);
+                                ExportGeometryList(points, $"{ent.GetType().Name}_{ent.Handle}", GetKmlColorString(curve, tr),
+                                    ns, documentNode, transform, geoFactory, ref successLines, ref failed, standardWidth);
+                            }
+                            else if (ent is Hatch hatch)
+                            {
+                                string patName = SafeGetHatchPatternName(hatch);
+                                string hatchName = string.IsNullOrEmpty(patName) ? $"Hatch_{hatch.Handle}" : $"{patName}_{hatch.Handle}";
+                                ExportHatchEnhanced(hatch, hatchName, tr, null, hatchMode, hatchOpacityPercent,
+                                    respectCadTransparency, hatchLineWidth, ns, documentNode, transform, geoFactory,
+                                    ref successHatches, ref successLines, ref failed);
+                            }
+                            else if (ent is Solid || ent is Face)
+                            {
+                                ExportSolidOrFacePolygon(ent, $"{ent.GetType().Name}_{ent.Handle}", tr, null,
+                                    hatchOpacityPercent, respectCadTransparency, standardWidth, ns, documentNode,
+                                    transform, geoFactory, ref successHatches, ref failed);
+                            }
+                            else if (ent is AcadRegion region)
+                            {
+                                ExportRegionEntity(region, $"Region_{region.Handle}", tr, null, standardWidth, ns,
+                                    documentNode, transform, geoFactory, ref successLines, ref failed);
+                            }
+                            else if (ent is Leader leader)
+                            {
+                                var points = new List<Point3d>();
+                                for (int i = 0; i < leader.NumVertices; i++) points.Add(leader.VertexAt(i));
+                                ExportGeometryList(points, $"{ent.GetType().Name}_{ent.Handle}", GetKmlColorString(leader, tr),
+                                    ns, documentNode, transform, geoFactory, ref successLines, ref failed, standardWidth);
+                            }
+                            else if (ent is MLeader mLeader)
+                            {
+                                string colorHex = GetKmlColorString(mLeader, tr);
+                                foreach (int ldrIdx in mLeader.GetLeaderIndexes())
+                                    foreach (int lineIdx in mLeader.GetLeaderLineIndexes(ldrIdx))
+                                        ExportGeometryList(GetMLeaderVertices(mLeader, lineIdx),
+                                            $"{ent.GetType().Name}_{ent.Handle}_{ldrIdx}_{lineIdx}", colorHex,
+                                            ns, documentNode, transform, geoFactory, ref successLines, ref failed, standardWidth);
+                            }
+                            else if (ent is DBText dbText)
+                            {
+                                string colorHexText = overrideTextColor ? customTextColorHex : GetKmlColorString(dbText, tr);
+                                textOutlinesCache.TryGetValue(dbText.ObjectId, out List<List<Point3d>>? cachedPoints);
+                                ExportTextAsVector(cachedPoints, dbText.TextString, colorHexText, ns, documentNode,
+                                    transform, geoFactory, ref successLines, ref failed, textWidth, fallbackPoint: dbText.Position);
+                            }
+                            else if (ent is MText mText)
+                            {
+                                string colorHexText = overrideTextColor ? customTextColorHex : GetKmlColorString(mText, tr);
+                                string cleanTxt = StripMTextFormatting(string.IsNullOrEmpty(mText.Text) ? mText.Contents : mText.Text);
+                                textOutlinesCache.TryGetValue(mText.ObjectId, out List<List<Point3d>>? cachedPoints);
+                                ExportTextAsVector(cachedPoints, cleanTxt, colorHexText, ns, documentNode,
+                                    transform, geoFactory, ref successLines, ref failed, textWidth, fallbackPoint: mText.Location);
+                            }
+                            else if (ent is BlockReference blockRef)
+                            {
+                                var ancestorBtrs = new HashSet<ObjectId>();
+                                ProcessBlockReference(blockRef, tr, transform, geoFactory, ns, documentNode, null, ancestorBtrs,
+                                    hatchMode, hatchOpacityPercent, respectCadTransparency, blockWidth, hatchLineWidth, warnedXrefs,
+                                    ref successHatches, ref successLines, ref successPoints, ref failed);
+
+                                if (blockTextsCache.TryGetValue(blockRef.ObjectId, out List<BlockTextExportItem>? blockTexts))
+                                {
+                                    foreach (BlockTextExportItem item in blockTexts)
+                                    {
+                                        ExportTextAsVector(item.Outlines, item.Text, item.ColorHex, ns, documentNode,
+                                            transform, geoFactory, ref successLines, ref failed, textWidth, fallbackPoint: item.FallbackPosition);
+                                    }
+                                }
+                            }
+                        }
+                        catch (System.Exception exEnt)
+                        {
+                            failed++;
+                            if (entityErrorWarnCount < 5)
+                            {
+                                ed.WriteMessage($"\n[Cảnh báo] Bỏ qua đối tượng {selId}: {exEnt.Message}");
+                                entityErrorWarnCount++;
                             }
                         }
                     }
@@ -355,40 +367,28 @@ namespace Civil3DCsharp
             Dictionary<ObjectId, Point3d> labelLocationsCache,
             Dictionary<ObjectId, List<List<Point3d>>> labelLeadersCache)
         {
+            using Transaction tempTr = db.TransactionManager.StartTransaction();
             foreach (ObjectId textId in textIdsToProcess)
             {
-                bool isLabel = false;
-                using (Transaction tempTr = db.TransactionManager.StartTransaction())
+                try
                 {
-                    if (tempTr.GetObject(textId, OpenMode.ForRead) is Autodesk.Civil.DatabaseServices.Label civLabel)
+                    DBObject obj = tempTr.GetObject(textId, OpenMode.ForRead);
+                    if (obj is Autodesk.Civil.DatabaseServices.Label civLabel)
                     {
-                        isLabel = true;
                         ProcessCivilLabel(civLabel, tempTr, out string labelText, out Point3d labelLoc,
                             out _, out List<List<Point3d>> leaderGeom);
                         labelTextsCache[textId] = labelText;
                         labelLocationsCache[textId] = labelLoc;
                         labelLeadersCache[textId] = leaderGeom;
                     }
-                    tempTr.Commit();
-                }
-
-                if (!isLabel)
-                {
-                    List<Curve> outlines = GetTextOutlines(doc, textId);
-                    var cachedPoints = new List<List<Point3d>>();
-                    using (Transaction tempTr = db.TransactionManager.StartTransaction())
+                    else if (obj is AcadEntity textEnt)
                     {
-                        foreach (Curve textCurve in outlines)
-                        {
-                            List<Point3d> points = GetPointsFromCurve(textCurve, tempTr);
-                            if (points.Count > 0) cachedPoints.Add(points);
-                            textCurve.Dispose();
-                        }
-                        tempTr.Commit();
+                        textOutlinesCache[textId] = BuildVectorTextOutlines(textEnt, tempTr, null);
                     }
-                    textOutlinesCache[textId] = cachedPoints;
                 }
+                catch { }
             }
+            tempTr.Commit();
         }
 
         private static void ExportCogoPoint(

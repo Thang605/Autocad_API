@@ -7,6 +7,7 @@ using Autodesk.AutoCAD.Geometry;
 using OSGeo.MapGuide;
 
 using AcadColor = Autodesk.AutoCAD.Colors.Color;
+using AcadEntity = Autodesk.AutoCAD.DatabaseServices.Entity;
 using DBObject = Autodesk.AutoCAD.DatabaseServices.DBObject;
 using DrawColor = System.Drawing.Color;
 
@@ -15,6 +16,18 @@ namespace Civil3DCsharp
     public partial class AT_ExportKmlCustom_Commands
     {
         private const int MaxPatternSegmentsPerHatch = 20000;
+
+        internal static string SafeGetHatchPatternName(Hatch hatch)
+        {
+            try { return hatch.PatternName ?? string.Empty; }
+            catch { return string.Empty; }
+        }
+
+        internal static string SafeGetEntityLayer(AcadEntity ent)
+        {
+            try { return ent.Layer ?? string.Empty; }
+            catch { return string.Empty; }
+        }
 
         internal sealed class HatchStyleInfo
         {
@@ -41,7 +54,7 @@ namespace Civil3DCsharp
             try
             {
                 isSolid = hatch.IsSolidFill ||
-                          string.Equals(hatch.PatternName, "SOLID", StringComparison.OrdinalIgnoreCase);
+                          string.Equals(SafeGetHatchPatternName(hatch), "SOLID", StringComparison.OrdinalIgnoreCase);
             }
             catch { }
 
@@ -529,7 +542,7 @@ namespace Civil3DCsharp
 
             documentNode.Add(new XElement(ns + "Placemark",
                 new XElement(ns + "name", name),
-                new XElement(ns + "description", $"Hatch: Layer={hatch.Layer}, Pattern={hatch.PatternName}"),
+                new XElement(ns + "description", $"Hatch: Layer={SafeGetEntityLayer(hatch)}, Pattern={SafeGetHatchPatternName(hatch)}"),
                 styleEl,
                 geomElements.Count == 1 ? geomElements[0] : new XElement(ns + "MultiGeometry", geomElements)));
             successHatches++;
@@ -542,7 +555,7 @@ namespace Civil3DCsharp
             double lineWidth, List<XElement> kmlPolys, XNamespace ns) =>
             new XElement(ns + "Placemark",
                 new XElement(ns + "name", name),
-                new XElement(ns + "description", $"Hatch: Layer={hatch.Layer}, Pattern={hatch.PatternName}"),
+                new XElement(ns + "description", $"Hatch: Layer={SafeGetEntityLayer(hatch)}, Pattern={SafeGetHatchPatternName(hatch)}"),
                 BuildPolygonStyle(ns, lineRgb, fillRgb, fillAlpha, lineWidth),
                 kmlPolys.Count == 1 ? kmlPolys[0] : new XElement(ns + "MultiGeometry", kmlPolys));
 
