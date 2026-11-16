@@ -74,9 +74,23 @@ namespace Civil3DCsharp
                                     originalHeight = mtxt2.TextHeight;
                                 }
 
-                                AcadEntity clone = (AcadEntity)ent.Clone();
                                 BlockTableRecord btr = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForWrite);
-                                btr.AppendEntity(clone);
+                                AcadEntity clone = (AcadEntity)ent.Clone();
+                                try
+                                {
+                                    btr.AppendEntity(clone);
+                                }
+                                catch (Autodesk.AutoCAD.Runtime.Exception)
+                                {
+                                    clone.Dispose();
+                                    clone = CreateTempWcsTextClone(db, ent, Matrix3d.Identity);
+                                    if (clone == null)
+                                    {
+                                        tr.Commit();
+                                        return outlines;
+                                    }
+                                    btr.AppendEntity(clone);
+                                }
                                 tr.AddNewlyCreatedDBObject(clone, true);
                                 cloneId = clone.ObjectId;
 

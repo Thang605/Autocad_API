@@ -39,7 +39,7 @@ namespace Civil3DCsharp
         private sealed class PendingBlockText
         {
             public ObjectId TopBlockId { get; set; }
-            public AcadEntity SourceEntity { get; set; } = null!;
+            public ObjectId SourceEntityId { get; set; }
             public string Text { get; set; } = string.Empty;
             public string ColorHex { get; set; } = "ffffffff";
             public Matrix3d Transform { get; set; } = Matrix3d.Identity;
@@ -558,16 +558,30 @@ namespace Civil3DCsharp
                     var currentSpace = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForWrite);
                     foreach (PendingBlockText item in pendingList)
                     {
-                        AcadEntity? clone = CreateTempWcsTextClone(item.SourceEntity, item.Transform);
-                        if (clone != null)
+                        AcadEntity? clone = null;
+                        try
                         {
-                            currentSpace.AppendEntity(clone);
-                            tr.AddNewlyCreatedDBObject(clone, true);
-                            allTempIds.Add(clone.ObjectId);
-                            tempIdToPending.Add((clone.ObjectId, item));
+                            if (!item.SourceEntityId.IsNull && item.SourceEntityId.IsValid && !item.SourceEntityId.IsErased &&
+                                tr.GetObject(item.SourceEntityId, OpenMode.ForRead) is AcadEntity srcEnt)
+                            {
+                                clone = CreateTempWcsTextClone(db, srcEnt, item.Transform);
+                            }
+                            if (clone != null)
+                            {
+                                currentSpace.AppendEntity(clone);
+                                tr.AddNewlyCreatedDBObject(clone, true);
+                                allTempIds.Add(clone.ObjectId);
+                                tempIdToPending.Add((clone.ObjectId, item));
+                                clone = null;
+                            }
+                            else
+                            {
+                                AddToBlockTextResult(result, item, new List<List<Point3d>>());
+                            }
                         }
-                        else
+                        catch
                         {
+                            try { clone?.Dispose(); } catch { }
                             AddToBlockTextResult(result, item, new List<List<Point3d>>());
                         }
                     }
@@ -654,7 +668,7 @@ namespace Civil3DCsharp
                             pendingList.Add(new PendingBlockText
                             {
                                 TopBlockId = topBlockId,
-                                SourceEntity = attRef,
+                                SourceEntityId = attRef.ObjectId,
                                 Text = attRef.TextString.Trim(),
                                 ColorHex = overrideTextColor ? customTextColorHex : GetKmlColorString(attRef, tr, childCtx),
                                 Transform = Matrix3d.Identity,
@@ -682,7 +696,7 @@ namespace Civil3DCsharp
                             pendingList.Add(new PendingBlockText
                             {
                                 TopBlockId = topBlockId,
-                                SourceEntity = dbTxt,
+                                SourceEntityId = dbTxt.ObjectId,
                                 Text = dbTxt.TextString.Trim(),
                                 ColorHex = overrideTextColor ? customTextColorHex : GetKmlColorString(dbTxt, tr, childCtx),
                                 Transform = childCtx.Transform,
@@ -697,7 +711,7 @@ namespace Civil3DCsharp
                                 pendingList.Add(new PendingBlockText
                                 {
                                     TopBlockId = topBlockId,
-                                    SourceEntity = mTxt,
+                                    SourceEntityId = mTxt.ObjectId,
                                     Text = clean,
                                     ColorHex = overrideTextColor ? customTextColorHex : GetKmlColorString(mTxt, tr, childCtx),
                                     Transform = childCtx.Transform,
@@ -715,62 +729,67 @@ namespace Civil3DCsharp
             }
         }
 
-        private static AcadEntity? CreateTempWcsTextClone(AcadEntity source, Matrix3d transform)
+        internal static AcadEntity? CreateTempWcsTextClone(Database db, AcadEntity source, Matrix3d transform)
         {
-            if (source is AttributeReference att)
-            {
-                return new DBText
-                {
-                    TextString = att.TextString,
-                    Height = Math.Max(0.01, att.Height),
-                    Rotation = att.Rotation,
-                    WidthFactor = att.WidthFactor,
-                    Oblique = att.Oblique,
-                    TextStyleId = att.TextStyleId,
-                    Normal = att.Normal,
-                    HorizontalMode = att.HorizontalMode,
-                    VerticalMode = att.VerticalMode,
-                    Position = att.Position,
-                    AlignmentPoint = att.AlignmentPoint
-                };
-            }
-
             if (source is DBText srcTxt)
             {
-                DBText? clone = srcTxt.Clone() as DBText;
-                if (clone != null)
+                var txt = new DBText();
+                txt.SetDatabaseDefaults(db);
+                txt.TextString = srcTxt.TextString;
+                txt.Height = Math.Max(0.01, srcTxt.Height);
+                txt.Rotation = srcTxt.Rotation;
+                txt.WidthFactor = srcTxt.WidthFactor > 0 ? srcTxt.WidthFactor : 1.0;
+                txt.Oblique = srcTxt.Oblique;
+                txt.Normal = srcTxt.Normal;
+                txt.HorizontalMode = srcTxt.HorizontalMode;
+                txt.VerticalMode = srcTxt.VerticalMode;
+                txt.Position = srcTxt.Position;
+                if (srcTxt.HorizontalMode != TextHorizontalMode.TextLeft || srcTxt.VerticalMode != TextVerticalMode.TextBase)
+                    txt.AlignmentPoint = srcTxt.AlignmentPoint;
+                if (!srcTxt.TextStyleId.IsNull && srcTxt.TextStyleId.IsValid && !srcTxt.TextStyleId.IsErased && srcTxt.TextStyleId.Database == db)
+                    txt.TextStyleId = srcTxt.TextStyleId;
+
+                if (!transform.Equals(Matrix3d.Identity))
                 {
-                    try { clone.TransformBy(transform); return clone; }
-                    catch { clone.Dispose(); }
+                    try { txt.TransformBy(transform); }
+                    catch
+                    {
+                        txt.Position = srcTxt.Position.TransformBy(transform);
+                        txt.Height = Math.Max(0.01, srcTxt.Height * GetAverageScale2d(transform));
+                        txt.Rotation = GetTransformedRotation(srcTxt.Rotation, transform);
+                        if (srcTxt.HorizontalMode != TextHorizontalMode.TextLeft || srcTxt.VerticalMode != TextVerticalMode.TextBase)
+                            txt.AlignmentPoint = srcTxt.AlignmentPoint.TransformBy(transform);
+                    }
                 }
-                return new DBText
-                {
-                    TextString = srcTxt.TextString,
-                    Position = srcTxt.Position.TransformBy(transform),
-                    Height = Math.Max(0.01, srcTxt.Height * GetAverageScale2d(transform)),
-                    Rotation = GetTransformedRotation(srcTxt.Rotation, transform),
-                    TextStyleId = srcTxt.TextStyleId,
-                    WidthFactor = srcTxt.WidthFactor
-                };
+                return txt;
             }
 
             if (source is MText srcMtxt)
             {
-                MText? clone = srcMtxt.Clone() as MText;
-                if (clone != null)
+                var mtxt = new MText();
+                mtxt.SetDatabaseDefaults(db);
+                mtxt.Contents = srcMtxt.Contents;
+                mtxt.TextHeight = Math.Max(0.01, srcMtxt.TextHeight);
+                mtxt.Rotation = srcMtxt.Rotation;
+                mtxt.Normal = srcMtxt.Normal;
+                mtxt.Attachment = srcMtxt.Attachment;
+                if (srcMtxt.Width > 0) mtxt.Width = srcMtxt.Width;
+                mtxt.Location = srcMtxt.Location;
+                mtxt.BackgroundFill = false;
+                if (!srcMtxt.TextStyleId.IsNull && srcMtxt.TextStyleId.IsValid && !srcMtxt.TextStyleId.IsErased && srcMtxt.TextStyleId.Database == db)
+                    mtxt.TextStyleId = srcMtxt.TextStyleId;
+
+                if (!transform.Equals(Matrix3d.Identity))
                 {
-                    try { clone.BackgroundFill = false; clone.TransformBy(transform); return clone; }
-                    catch { clone.Dispose(); }
+                    try { mtxt.TransformBy(transform); }
+                    catch
+                    {
+                        mtxt.Location = srcMtxt.Location.TransformBy(transform);
+                        mtxt.TextHeight = Math.Max(0.01, srcMtxt.TextHeight * GetAverageScale2d(transform));
+                        mtxt.Rotation = GetTransformedRotation(srcMtxt.Rotation, transform);
+                    }
                 }
-                return new MText
-                {
-                    Contents = srcMtxt.Contents,
-                    Location = srcMtxt.Location.TransformBy(transform),
-                    TextHeight = Math.Max(0.01, srcMtxt.TextHeight * GetAverageScale2d(transform)),
-                    Rotation = GetTransformedRotation(srcMtxt.Rotation, transform),
-                    TextStyleId = srcMtxt.TextStyleId,
-                    BackgroundFill = false
-                };
+                return mtxt;
             }
             return null;
         }
