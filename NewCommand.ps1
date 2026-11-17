@@ -13,13 +13,13 @@
     Khung sinh ra BUILD ĐƯỢC NGAY và chạy được (lệnh mẫu: chọn đối tượng → đổi Layer).
     Thay các chỗ đánh dấu "TODO" bằng logic thật của lệnh.
 
-    Kèm tùy chọn -Register: tự chèn 1 dòng vào ClassicMenu.cs và ToolPaletteDataReader.cs.
+    Kèm tùy chọn -Register: tự chèn 1 dòng vào ToolPaletteDataReader.cs.
 
 .PARAMETER Name
     Tên lệnh theo chuẩn Prefix_Word_Word (AT_, CT_, CTA_, CTC_, CTP_, CTS_, CTT_). Ví dụ: CTT_Tao_Mat_Phang_Tu_Featureline
 
 .PARAMETER Title
-    Tiêu đề tiếng Việt hiển thị trên Form, Menu, Tool Palette. Ví dụ: "Tạo mặt phẳng từ Feature Line"
+    Tiêu đề tiếng Việt hiển thị trên Form, Tool Palette. Ví dụ: "Tạo mặt phẳng từ Feature Line"
 
 .PARAMETER Description
     Mô tả ngắn hiển thị trên Tool Palette (mặc định = Title).
@@ -28,11 +28,11 @@
     Tên gốc cho class/thư mục (mặc định: bỏ tiền tố và dấu gạch dưới của Name, ví dụ TaoMatPhangTuFeatureline).
 
 .PARAMETER Group
-    Nhóm menu/palette: C1..C10 (Civil), A1..A9 (AutoCAD). Mặc định suy ra từ tiền tố:
+    Nhóm Tool Palette: C1..C10 (Civil), A1..A9 (AutoCAD). Mặc định suy ra từ tiền tố:
     CTA→C1, CTP→C2, CTC→C3, CTS→C4, CTT→C6. Tiền tố AT_/CT_ bắt buộc chỉ định khi dùng -Register.
 
 .PARAMETER Register
-    Tự chèn dòng đăng ký vào ClassicMenu.cs và ToolPaletteDataReader.cs.
+    Tự chèn dòng đăng ký vào ToolPaletteDataReader.cs.
 
 .PARAMETER Force
     Cho phép ghi đè thư mục lệnh đã tồn tại.
@@ -442,16 +442,8 @@ foreach ($fileName in $templates.Keys) {
 Write-Host "Đã tạo khung lệnh tại: $commandDir" -ForegroundColor Green
 
 # ---------------------------------------------------------------------------
-# 4. Đăng ký Menu + Tool Palette
+# 4. Đăng ký Tool Palette
 # ---------------------------------------------------------------------------
-$groupMap = @{
-    "C1" = "subMenuAlignment"; "C2" = "subMenuProfile"; "C3" = "subMenuCorridor"; "C4" = "subMenuSample"
-    "C5" = "subMenuSection";   "C6" = "subMenuSurface"; "C7" = "subMenuPoint";    "C8" = "subMenuPipe"
-    "C9" = "subMenuParcel";    "C10" = "subMenuProp"
-    "A1" = "subMenuLayerScale"; "A2" = "subMenuMeasure"; "A3" = "subMenuText";     "A4" = "subMenu3D"
-    "A5" = "subMenuBlock";      "A6" = "subMenuViewport"; "A7" = "subMenuXref";    "A8" = "subMenuExportPrint"
-    "A9" = "subMenuSystem"
-}
 $prefixDefault = @{ "CTA" = "C1"; "CTP" = "C2"; "CTC" = "C3"; "CTS" = "C4"; "CTT" = "C6" }
 if ([string]::IsNullOrWhiteSpace($Group) -and $prefixDefault.ContainsKey($prefix)) { $Group = $prefixDefault[$prefix] }
 
@@ -476,22 +468,16 @@ function Add-LineAfterLast([string]$path, [string]$matchRegex, [string]$newLine)
     return $true
 }
 
-$menuFile    = Join-Path (Join-Path $projectDir "Menu form") "ClassicMenu.cs"
 $paletteFile = Join-Path (Join-Path $projectDir "Menu form") "ToolPaletteDataReader.cs"
-$menuLine    = "AddMenuItem(<subMenu>, `"$titleArg`", `"$Name`");"
 $paletteLine = "Add(<Nhom>, `"$titleArg`", `"$Name`", `"$descArg`");"
 
 if ($Register -and -not [string]::IsNullOrWhiteSpace($Group)) {
-    $subMenu = $groupMap[$Group]
-    $okMenu = Add-LineAfterLast $menuFile ('AddMenuItem\(\s*' + $subMenu + '\s*,') $menuLine.Replace('<subMenu>', $subMenu)
-    $okPal  = Add-LineAfterLast $paletteFile ('^\s*Add\(\s*' + $Group + '\s*,') $paletteLine.Replace('<Nhom>', $Group)
-    if ($okMenu) { Write-Host "  + ClassicMenu.cs ($subMenu)" } else { Write-Warning "Không tìm thấy nhóm $subMenu trong ClassicMenu.cs - hãy thêm tay." }
-    if ($okPal)  { Write-Host "  + ToolPaletteDataReader.cs ($Group)" } else { Write-Warning "Không tìm thấy nhóm $Group trong ToolPaletteDataReader.cs - hãy thêm tay." }
+    $okPal = Add-LineAfterLast $paletteFile ('^\s*Add\(\s*' + $Group + '\s*,') $paletteLine.Replace('<Nhom>', $Group)
+    if ($okPal) { Write-Host "  + ToolPaletteDataReader.cs ($Group)" } else { Write-Warning "Không tìm thấy nhóm $Group trong ToolPaletteDataReader.cs - hãy thêm tay." }
 }
 else {
     if ($Register) { Write-Warning "Tiền tố $prefix chưa có nhóm mặc định - chạy lại với -Group (C1..C10 / A1..A9) hoặc thêm tay:" }
-    else { Write-Host "Chưa đăng ký Menu/Palette (thêm -Register để tự chèn). Dòng cần thêm:" -ForegroundColor Yellow }
-    Write-Host "  ClassicMenu.cs           : $menuLine"
+    else { Write-Host "Chưa đăng ký Palette (thêm -Register để tự chèn). Dòng cần thêm:" -ForegroundColor Yellow }
     Write-Host "  ToolPaletteDataReader.cs : $paletteLine"
 }
 

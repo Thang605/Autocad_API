@@ -1125,11 +1125,6 @@
                                                 "description":  "Khởi động lại kết nối MCP Bridge giữa AutoCAD/Civil 3D và AI Agent"
                                             },
                                             {
-                                                "label":  "Làm mới thanh Menu lệnh",
-                                                "command":  "AT_Show_Menu",
-                                                "description":  "Tạo lại thanh menu Civil tool \u0026 Acad tool trên thanh Menu Bar"
-                                            },
-                                            {
                                                 "label":  "Tự động Build \u0026 nạp lại Code mới",
                                                 "command":  "RELOAD",
                                                 "description":  "Tải lại bản build Civil3D_Tools.dll mới nhất không cần tắt AutoCAD (NETRELOAD)"

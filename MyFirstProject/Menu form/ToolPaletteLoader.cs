@@ -23,6 +23,11 @@ namespace MyFirstProject
     /// </summary>
     public class ToolPaletteLoader
     {
+        private const string PaletteSetDomainKey  = "Civil3DTools.ToolPalette.PaletteSet";
+        private const string ElementHostDomainKey = "Civil3DTools.ToolPalette.ElementHost";
+        private const string CustomFileDomainKey  = "Civil3DTools.ToolPalette.CustomFilePath";
+        private const string CancelIdleDomainKey  = "Civil3DTools.ToolPalette.CancelPendingIdle";
+
         private static PaletteSet? _paletteSet;
         private static ToolPaletteControl? _control;
         private static readonly Guid PaletteGuid = new("B7E3F1A2-C4D6-4E8F-9A0B-1C2D3E4F5678");
@@ -34,29 +39,118 @@ namespace MyFirstProject
         private static readonly string LocalSourceJsonPath =
             @"C:\Dropbox\0.AI AGENT\6.C#\Autocad 2026_API\MyFirstProject\Menu form\ToolPalette.json";
 
-        private static string? _customFilePath;
+        private static string? _customFilePath
+        {
+            get => AppDomain.CurrentDomain.GetData(CustomFileDomainKey) as string;
+            set => AppDomain.CurrentDomain.SetData(CustomFileDomainKey, value);
+        }
 
         /// <summary>
         /// Tự động mở và nạp dữ liệu Tool Palette khi AutoCAD khởi động xong hoặc sau khi NETLOAD / RELOAD.
         /// </summary>
         public static void EnsurePaletteLoaded()
         {
-            if (_idleSubscribed) return;
-            _idleSubscribed = true;
-            AcadApp.Idle += OnApplicationIdleLoadPalette;
+            AppDomain domain = AppDomain.CurrentDomain;
+            lock (domain)
+            {
+                if (domain.GetData(CancelIdleDomainKey) is Action cancelOld)
+                {
+                    try { cancelOld(); } catch { }
+                    domain.SetData(CancelIdleDomainKey, null);
+                }
+
+                if (!_idleSubscribed)
+                {
+                    _idleSubscribed = true;
+                    AcadApp.Idle += OnApplicationIdleLoadPalette;
+                }
+                domain.SetData(CancelIdleDomainKey, new Action(CancelIdleSubscription));
+            }
+        }
+
+        private static void CancelIdleSubscription()
+        {
+            try { AcadApp.Idle -= OnApplicationIdleLoadPalette; } catch { }
+            _idleSubscribed = false;
         }
 
         private static void OnApplicationIdleLoadPalette(object? sender, EventArgs e)
         {
-            AcadApp.Idle -= OnApplicationIdleLoadPalette;
-            _idleSubscribed = false;
+            try
+            {
+                if (AcadApp.DocumentManager.MdiActiveDocument == null) return;
+            }
+            catch
+            {
+                return;
+            }
+
+            CancelIdleSubscription();
+            AppDomain domain = AppDomain.CurrentDomain;
+            lock (domain)
+            {
+                if (domain.GetData(CancelIdleDomainKey) is Action current &&
+                    current.Method == ((Action)CancelIdleSubscription).Method)
+                {
+                    domain.SetData(CancelIdleDomainKey, null);
+                }
+            }
 
             try
             {
-                if (AcadApp.DocumentManager.MdiActiveDocument != null)
+                RemoveLegacyClassicMenus();
+                ShowPaletteInternal(silent: true);
+            }
+            catch { }
+        }
+
+        /// <summary>
+        /// Gỡ bỏ các menu lệnh cũ ("Civil tool" và "Acad tool") khỏi thanh MenuBar của AutoCAD/Civil 3D.
+        /// </summary>
+        public static void RemoveLegacyClassicMenus()
+        {
+            try
+            {
+                dynamic acadApp = AcadApp.AcadApplication;
+                dynamic menuBar = acadApp.MenuBar;
+
+                for (int i = menuBar.Count - 1; i >= 0; i--)
                 {
-                    ShowPaletteInternal(silent: true);
+                    try
+                    {
+                        dynamic item = menuBar.Item(i);
+                        string name = ((string?)item.Name ?? string.Empty).Replace("&", string.Empty).Trim();
+                        if (string.Equals(name, "Civil tool", StringComparison.OrdinalIgnoreCase) ||
+                            string.Equals(name, "Acad tool", StringComparison.OrdinalIgnoreCase))
+                        {
+                            item.RemoveFromMenuBar();
+                        }
+                    }
+                    catch { }
                 }
+
+                try
+                {
+                    dynamic popupMenus = acadApp.MenuGroups.Item(0).Menus;
+                    foreach (dynamic menu in popupMenus)
+                    {
+                        try
+                        {
+                            string name = ((string?)menu.Name ?? string.Empty).Replace("&", string.Empty).Trim();
+                            if (string.Equals(name, "Civil tool", StringComparison.OrdinalIgnoreCase) ||
+                                string.Equals(name, "Acad tool", StringComparison.OrdinalIgnoreCase))
+                            {
+                                try { menu.RemoveFromMenuBar(); } catch { }
+                                while (menu.Count > 0)
+                                {
+                                    menu.Item(0).Delete();
+                                }
+                            }
+                        }
+                        catch { }
+                    }
+                }
+                catch { }
             }
             catch { }
         }
@@ -89,13 +183,13 @@ namespace MyFirstProject
 
             try
             {
-                if (_paletteSet == null)
-                {
-                    CreatePaletteSet();
-                }
-
+                EnsureSinglePaletteSet(out bool reusedExisting);
                 LoadCommandsData(ed, silent);
-                _paletteSet!.Visible = true;
+
+                if (!silent || !reusedExisting)
+                {
+                    _paletteSet!.Visible = true;
+                }
 
                 if (!silent)
                 {
@@ -130,13 +224,19 @@ namespace MyFirstProject
         {
             var ed = AcadApp.DocumentManager.MdiActiveDocument?.Editor;
 
-            if (_paletteSet != null)
+            if (_paletteSet == null)
             {
-                _paletteSet.Visible = false;
+                _paletteSet = AppDomain.CurrentDomain.GetData(PaletteSetDomainKey) as PaletteSet;
+            }
+
+            if (IsPaletteSetAlive(_paletteSet))
+            {
+                _paletteSet!.Visible = false;
                 ed?.WriteMessage("\n✅ Tool Palette đã ẩn.");
             }
             else
             {
+                _paletteSet = null;
                 ed?.WriteMessage("\n⚠️ Palette chưa được tạo.");
             }
         }
@@ -163,7 +263,7 @@ namespace MyFirstProject
         {
             var ed = AcadApp.DocumentManager.MdiActiveDocument?.Editor;
 
-            if (_paletteSet == null || _control == null)
+            if (!IsPaletteSetAlive(_paletteSet) || _control == null)
             {
                 ShowPaletteInternal(silent: false);
                 return;
@@ -238,7 +338,152 @@ namespace MyFirstProject
         //  TẠO PALETTE SET
         // ═══════════════════════════════════════════════════════════════
 
-        private static void CreatePaletteSet()
+        private static void EnsureSinglePaletteSet(out bool reusedExisting)
+        {
+            AppDomain domain = AppDomain.CurrentDomain;
+            lock (domain)
+            {
+                PaletteSet? sharedPs = domain.GetData(PaletteSetDomainKey) as PaletteSet;
+                if (!IsPaletteSetAlive(sharedPs))
+                {
+                    sharedPs = null;
+                }
+
+                var legacyList = new List<PaletteSet>();
+                Assembly currentAsm = Assembly.GetExecutingAssembly();
+                foreach (Assembly asm in domain.GetAssemblies())
+                {
+                    if (ReferenceEquals(asm, currentAsm)) continue;
+
+                    string asmName = asm.GetName().Name ?? string.Empty;
+                    if (!asmName.StartsWith("Civil3D_Tools", StringComparison.OrdinalIgnoreCase) &&
+                        !asmName.StartsWith("MyFirstProject", StringComparison.OrdinalIgnoreCase) &&
+                        !asmName.StartsWith("NRL_", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    try
+                    {
+                        Type? loaderType = asm.GetType("MyFirstProject.ToolPaletteLoader", throwOnError: false);
+                        if (loaderType == null) continue;
+
+                        FieldInfo? psField = loaderType.GetField(
+                            "_paletteSet",
+                            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+                        FieldInfo? ctrlField = loaderType.GetField(
+                            "_control",
+                            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+
+                        if (psField?.GetValue(null) is PaletteSet oldPs && IsPaletteSetAlive(oldPs))
+                        {
+                            bool alreadyAdded = false;
+                            foreach (PaletteSet existing in legacyList)
+                            {
+                                if (ReferenceEquals(existing, oldPs))
+                                {
+                                    alreadyAdded = true;
+                                    break;
+                                }
+                            }
+                            if (!alreadyAdded) legacyList.Add(oldPs);
+                        }
+
+                        try { psField?.SetValue(null, null); } catch { }
+                        try { ctrlField?.SetValue(null, null); } catch { }
+                    }
+                    catch { }
+                }
+
+                if (sharedPs == null && legacyList.Count > 0)
+                {
+                    foreach (PaletteSet candidate in legacyList)
+                    {
+                        try
+                        {
+                            if (candidate.Visible)
+                            {
+                                sharedPs = candidate;
+                                break;
+                            }
+                        }
+                        catch { }
+                    }
+                    sharedPs ??= legacyList[0];
+                }
+
+                foreach (PaletteSet dupPs in legacyList)
+                {
+                    if (!ReferenceEquals(dupPs, sharedPs))
+                    {
+                        DisposeDuplicatePaletteSet(dupPs);
+                    }
+                }
+
+                if (sharedPs == null)
+                {
+                    reusedExisting = false;
+                    ElementHost host = CreatePaletteSet();
+                    domain.SetData(PaletteSetDomainKey, _paletteSet);
+                    domain.SetData(ElementHostDomainKey, host);
+                }
+                else
+                {
+                    reusedExisting = true;
+                    _paletteSet = sharedPs;
+
+                    var existingHost = domain.GetData(ElementHostDomainKey) as ElementHost;
+                    if (_control == null || existingHost == null || existingHost.IsDisposed || !ReferenceEquals(existingHost.Child, _control))
+                    {
+                        _control = new ToolPaletteControl(ExecuteCommand, ReloadPaletteInternal);
+                        if (existingHost != null && !existingHost.IsDisposed && sharedPs.Count > 0)
+                        {
+                            existingHost.Child = _control;
+                        }
+                        else
+                        {
+                            var newHost = new ElementHost
+                            {
+                                Dock = System.Windows.Forms.DockStyle.Fill,
+                                Child = _control
+                            };
+                            sharedPs.Add("Commands", newHost);
+                            while (sharedPs.Count > 1)
+                            {
+                                sharedPs.Remove(0);
+                            }
+                            domain.SetData(ElementHostDomainKey, newHost);
+                        }
+                    }
+
+                    domain.SetData(PaletteSetDomainKey, sharedPs);
+                }
+            }
+        }
+
+        private static bool IsPaletteSetAlive(PaletteSet? ps)
+        {
+            if (ps == null) return false;
+            try
+            {
+                _ = ps.Count;
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static void DisposeDuplicatePaletteSet(PaletteSet dupPs)
+        {
+            try { dupPs.Visible = false; } catch { }
+            try { while (dupPs.Count > 0) dupPs.Remove(0); } catch { }
+            try { dupPs.Close(); } catch { }
+            try { dupPs.Dispose(); } catch { }
+        }
+
+        private static ElementHost CreatePaletteSet()
         {
             _paletteSet = new PaletteSet("Civil 3D & AutoCAD Tool Palette", PaletteGuid)
             {
@@ -261,6 +506,7 @@ namespace MyFirstProject
             };
 
             _paletteSet.Add("Commands", host);
+            return host;
         }
 
         // ═══════════════════════════════════════════════════════════════

@@ -484,7 +484,6 @@ namespace MyFirstProject
             Add(A9, "Cấu hình nguồn dữ liệu Tool Palette", "AT_Palette_Config", "Chọn file JSON/Excel cấu hình hoặc khôi phục mặc định (PALETTE_CONFIG)");
             Add(A9, "Ẩn bảng lệnh Tool Palette", "AT_Hide_Palette", "Tạm ẩn bảng lệnh Tool Palette (HIDE_PALETTE)");
             Add(A9, "Khởi động máy chủ kết nối AI (MCP Bridge)", "AT_Khoi_Dong_Mcp_Bridge", "Khởi động lại kết nối MCP Bridge giữa AutoCAD/Civil 3D và AI Agent");
-            Add(A9, "Làm mới thanh Menu lệnh", "AT_Show_Menu", "Tạo lại thanh menu Civil tool & Acad tool trên thanh Menu Bar");
             Add(A9, "Tự động Build & nạp lại Code mới", "RELOAD", "Tải lại bản build Civil3D_Tools.dll mới nhất không cần tắt AutoCAD (NETRELOAD)");
             Add(A9, "Bảng điều khiển nạp lại DLL", "RELOADUI", "Mở hộp thoại chọn đường dẫn và cấu hình tự động nạp lại DLL (NETRELOADUI)");
 

@@ -70,7 +70,7 @@
 - **Goal**: every file must be small enough for an AI agent to read and edit in one pass.
 - **Scaffold new commands with `NewCommand.ps1`** (repo root), never hand-write from scratch:
   `powershell -ExecutionPolicy Bypass -NoProfile -File .\NewCommand.ps1 -Name CTT_Ten_Lenh -Title "Display title" -Description "Tooltip" -Register`
-  - Validates the name (rule 4) and duplicate `[CommandMethod]` names; `-Register` adds one line to `Menu form/ClassicMenu.cs` and `Menu form/ToolPaletteDataReader.cs` (group defaults by prefix, override with `-Group C1..C10 / A1..A9`).
+  - Validates the name (rule 4) and duplicate `[CommandMethod]` names; `-Register` adds one line to `Menu form/ToolPaletteDataReader.cs` (group defaults by prefix, override with `-Group C1..C10 / A1..A9`).
 - **Folder layout** `MyFirstProject/Commands/<Prefix>/<BaseName>/`, namespace `MyFirstProject.Commands.<Prefix>.<BaseName>`:
   | File | Responsibility | Limit |
   |---|---|---|

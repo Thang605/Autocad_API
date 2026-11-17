@@ -43,7 +43,7 @@
 - **Tạo khung lệnh bằng script, KHÔNG viết tay từ đầu**:
   `powershell -ExecutionPolicy Bypass -NoProfile -File "c:\Dropbox\0.AI AGENT\6.C#\Autocad 2026_API\NewCommand.ps1" -Name CTT_Ten_Lenh -Title "Tên hiển thị" -Description "Mô tả" -Register`
   - `-Name` phải đúng chuẩn mục 7 (script tự kiểm tra regex và trùng tên lệnh).
-  - `-Register` tự thêm 1 dòng vào `Menu form\ClassicMenu.cs` và `Menu form\ToolPaletteDataReader.cs` (nhóm mặc định theo tiền tố, đổi bằng `-Group C1..C10 / A1..A9`).
+  - `-Register` tự thêm 1 dòng vào `Menu form\ToolPaletteDataReader.cs` (nhóm mặc định theo tiền tố, đổi bằng `-Group C1..C10 / A1..A9`).
   - `-BaseName` (tùy chọn) = tên thư mục/class, mặc định bỏ tiền tố và dấu `_` (`CTT_Tao_Mat_Phang` → `TaoMatPhang`).
 - **Cấu trúc thư mục chuẩn** `MyFirstProject\Commands\<Prefix>\<BaseName>\` (namespace `MyFirstProject.Commands.<Prefix>.<BaseName>`):
 

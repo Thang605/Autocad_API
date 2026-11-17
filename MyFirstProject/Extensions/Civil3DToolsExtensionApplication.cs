@@ -30,7 +30,6 @@ namespace Civil3DCsharp
             EnsureResolverAttached();
             AT_McpBridgeServer.EnsureStarted();
             MyFirstProject.Civil_Tool_2.FeatureLineDynamicSyncManager.EnsureStarted();
-            MyFirstProject.ClassicMenu.EnsureMenuLoaded();
             MyFirstProject.ToolPaletteLoader.EnsurePaletteLoaded();
         }
 
