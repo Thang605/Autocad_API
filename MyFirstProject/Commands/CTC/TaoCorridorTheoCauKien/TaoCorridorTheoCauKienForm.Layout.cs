@@ -74,22 +74,24 @@ namespace MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien
 
         private GroupBox BuildGeneralGroup()
         {
-            var grpGeneral = new GroupBox
+            var grpGeneral = new ContentHeightGroupBox
             {
                 TabIndex = 1,
                 Text = "1. Nguồn Site FeatureLine && Corridor Tổng Đích",
                 Dock = DockStyle.Fill,
                 AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
                 Padding = new Padding(10, 6, 10, 8),
                 Margin = new Padding(0, 0, 0, 6)
             };
 
             var grp1Layout = new TableLayoutPanel
             {
-                Dock = DockStyle.Fill,
+                Dock = DockStyle.Top,
                 ColumnCount = 1,
                 RowCount = 3,
-                AutoSize = true
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink
             };
             grp1Layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             grp1Layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -104,9 +106,26 @@ namespace MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien
             return grpGeneral;
         }
 
+        /// <summary>Measures wrapping content against the width offered by the parent table.</summary>
+        private sealed class ContentHeightGroupBox : GroupBox
+        {
+            /// <summary>Uses the content height without retaining a previous stretched group height.</summary>
+            public override Size GetPreferredSize(Size proposedSize)
+            {
+                if (Controls.Count == 0)
+                    return base.GetPreferredSize(proposedSize);
+
+                var content = Controls[0];
+                int width = proposedSize.Width > 1 ? proposedSize.Width : Width;
+                int borderHeight = Height - DisplayRectangle.Height;
+                var preferred = content.GetPreferredSize(new Size(Math.Max(1, width - Padding.Horizontal), 0));
+                return new Size(width, preferred.Height + borderHeight);
+            }
+        }
+
         private Control BuildSiteSourceRow()
         {
-            var pnl = new FlowLayoutPanel { TabIndex = 0, Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, AutoSize = true, Margin = new Padding(0, 0, 0, 4) };
+            var pnl = new FlowLayoutPanel { TabIndex = 0, Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = new Padding(0, 0, 0, 4) };
 
             var lblSite = FormBuilder.Label("Site nguồn FeatureLine:", bold: true);
             cmbSite = new WinFormsComboBox { AccessibleName = "Site nguồn FeatureLine", TabIndex = 1, Width = 300, DropDownStyle = ComboBoxStyle.DropDownList, Margin = new Padding(0, 6, 8, 2) };
@@ -134,7 +153,7 @@ namespace MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien
 
         private Control BuildTargetCorridorRow()
         {
-            var pnl = new FlowLayoutPanel { TabIndex = 1, Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, AutoSize = true, Margin = new Padding(0, 2, 0, 4) };
+            var pnl = new FlowLayoutPanel { TabIndex = 1, Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = new Padding(0, 2, 0, 4) };
 
             var lblTarget = FormBuilder.Label("Corridor tổng đích:", bold: true);
             cmbExistingCorridor = new WinFormsComboBox { AccessibleName = "Corridor tổng đích", TabIndex = 1, Width = 250, DropDownStyle = ComboBoxStyle.DropDownList, Margin = new Padding(0, 6, 8, 2) };
@@ -172,6 +191,7 @@ namespace MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien
                 FlowDirection = FlowDirection.LeftToRight,
                 WrapContents = true,
                 AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
                 TabIndex = 2,
                 Margin = new Padding(0, 2, 0, 0)
             };
@@ -235,12 +255,22 @@ namespace MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien
             numFreqCurve.Width = 58;
             numFreqCurve.Margin = new Padding(0, 4, 0, 2);
 
+            var frequencyGroup = new FlowLayoutPanel
+            {
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                WrapContents = false,
+                Margin = new Padding(0),
+                TabIndex = 6
+            };
+            frequencyGroup.Controls.AddRange(new Control[] { lblFreqT, numFreqTangent, numFreqCurve });
+
             pnl.Controls.AddRange(new Control[]
             {
                 lblDefAsm, cmbDefaultAssembly,
                 lblDefSurface, cmbDefaultSurface,
                 lblCodeSet, cmbCodeSetStyle,
-                lblFreqT, numFreqTangent, numFreqCurve
+                frequencyGroup
             });
             return pnl;
         }
@@ -254,6 +284,7 @@ namespace MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien
                 ColumnCount = 3,
                 RowCount = 1,
                 AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
                 Margin = new Padding(0, 4, 0, 0)
             };
             pnlFooter.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));

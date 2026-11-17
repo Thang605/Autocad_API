@@ -55,6 +55,7 @@ namespace MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien
                 FlowDirection = FlowDirection.LeftToRight,
                 WrapContents = true,
                 AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
                 Margin = new Padding(0, 2, 0, 6)
             };
 
@@ -221,6 +222,7 @@ namespace MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien
                 FlowDirection = FlowDirection.LeftToRight,
                 WrapContents = true,
                 AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
                 Margin = new Padding(0)
             };
 
