@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
 
 using Autodesk.AutoCAD.DatabaseServices;
 
@@ -8,119 +10,93 @@ namespace MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien
 {
     public partial class TaoCorridorTheoCauKienForm
     {
-        private static string _lastSelectedSiteKey = "";
-        private static ObjectId _lastExistingCorridorId = ObjectId.Null;
-        private static string _lastCorridorName = "COR_Tong";
-        private static ObjectId _lastDefaultAssemblyId = ObjectId.Null;
-        private static ObjectId _lastCodeSetStyleId = ObjectId.Null;
-        private static ObjectId _lastDefaultSurfaceId = ObjectId.Null;
-        private static decimal _lastDefaultFreqTangent = 10m;
-        private static decimal _lastDefaultFreqCurve = 5m;
-        private static bool _lastAutoRebuild = true;
-        private static bool _lastRemoveDeletedBaselines = true;
-        private static bool _lastDeleteMergedSourceCorridors = true;
-        private static Size _lastFormSize = new Size(1280, 740);
+        private static bool _hasLastSession;
+        private static ObjectId _lastCorridorId = ObjectId.Null;
+        private static string _lastNewName = "COR_CauKien";
+        private static ObjectId _lastAssemblyId = ObjectId.Null;
+        private static ObjectId _lastSurfaceId = ObjectId.Null;
+        private static bool _lastSurfaceNone;
+        private static List<ObjectId> _lastOffsetTargetIds = new List<ObjectId>();
+        private static decimal _lastFreqTangent = 10m;
+        private static decimal _lastFreqCurve = 5m;
+        private static List<BaselineItem> _lastPendingItems = new List<BaselineItem>();
+        private static ObjectId _lastPendingCorridorId = ObjectId.Null;
+        private static Size _lastFormSize = new Size(900, 680);
 
         private void SaveCurrentSettings()
         {
-            _lastSelectedSiteKey = GetSelectedSiteItem()?.Key ?? "";
-            _lastExistingCorridorId = GetSelectedTargetCorridorId();
-            _lastCorridorName = txtCorridorName.Text.Trim();
-
-            _lastDefaultAssemblyId = cmbDefaultAssembly.SelectedIndex >= 0 && cmbDefaultAssembly.SelectedIndex < _assemblyList.Count
-                ? _assemblyList[cmbDefaultAssembly.SelectedIndex].Id
-                : ObjectId.Null;
-
-            if (cmbCodeSetStyle.SelectedIndex >= 0 && cmbCodeSetStyle.SelectedIndex < _codeSetStyleList.Count)
-                _lastCodeSetStyleId = _codeSetStyleList[cmbCodeSetStyle.SelectedIndex].Id;
-
-            if (cmbDefaultSurface.SelectedIndex > 0 && cmbDefaultSurface.SelectedIndex - 1 < _surfaceList.Count)
-                _lastDefaultSurfaceId = _surfaceList[cmbDefaultSurface.SelectedIndex - 1].Id;
-            else
-                _lastDefaultSurfaceId = ObjectId.Null;
-
-            _lastDefaultFreqTangent = numFreqTangent.Value;
-            _lastDefaultFreqCurve = numFreqCurve.Value;
-            _lastAutoRebuild = chkAutoRebuild.Checked;
-            _lastRemoveDeletedBaselines = chkRemoveDeletedBaselines.Checked;
-            _lastDeleteMergedSourceCorridors = chkDeleteMergedSourceCorridors.Checked;
+            _hasLastSession = true;
+            _lastCorridorId = GetSelectedCorridorId();
+            _lastNewName = txtNewName.Text.Trim();
+            _lastAssemblyId = GetSelectedAssemblyId();
+            _lastSurfaceId = GetSelectedSurfaceId();
+            _lastSurfaceNone = cmbSurface.SelectedIndex <= 0;
+            _lastOffsetTargetIds = new List<ObjectId>(_offsetTargetIds);
+            _lastFreqTangent = numFreqTangent.Value;
+            _lastFreqCurve = numFreqCurve.Value;
+            _lastPendingItems = GetGridItems().Where(i => !i.IsExisting).ToList();
+            _lastPendingCorridorId = _lastCorridorId;
             _lastFormSize = PersistentState.CaptureFormSize(this, _lastFormSize);
+        }
+
+        /// <summary>Sau khi thực hiện thành công: lần mở sau tự chọn Corridor vừa tạo / cập nhật.</summary>
+        internal static void RememberProcessedCorridor(ObjectId corridorId)
+        {
+            if (corridorId.IsNull) return;
+            _lastCorridorId = corridorId;
+            _lastPendingItems = new List<BaselineItem>();
+            _lastPendingCorridorId = corridorId;
         }
 
         private void RestoreLastSettings()
         {
-            _suppressSelectorEvents = true;
+            _suppressEvents = true;
             try
             {
-                if (!string.IsNullOrWhiteSpace(_lastCorridorName))
-                    txtCorridorName.Text = _lastCorridorName;
+                if (!string.IsNullOrWhiteSpace(_lastNewName))
+                    txtNewName.Text = _lastNewName;
 
-                if (PersistentState.IsAlive(_lastDefaultAssemblyId, _db))
+                if (_hasLastSession)
                 {
-                    int asmIdx = _assemblyList.FindIndex(a => a.Id == _lastDefaultAssemblyId);
-                    if (asmIdx >= 0) cmbDefaultAssembly.SelectedIndex = asmIdx;
+                    if (PersistentState.IsAlive(_lastAssemblyId, _db)) SelectAssembly(_lastAssemblyId);
+                    if (_lastSurfaceNone) cmbSurface.SelectedIndex = 0;
+                    else if (PersistentState.IsAlive(_lastSurfaceId, _db)) SelectSurface(_lastSurfaceId);
+                    PersistentState.SetValueSafe(numFreqTangent, _lastFreqTangent);
+                    PersistentState.SetValueSafe(numFreqCurve, _lastFreqCurve);
                 }
+                SetOffsetTargets(PersistentState.FilterAlive(_lastOffsetTargetIds, _db));
 
-                if (PersistentState.IsAlive(_lastCodeSetStyleId, _db))
-                {
-                    int cssIdx = _codeSetStyleList.FindIndex(c => c.Id == _lastCodeSetStyleId);
-                    if (cssIdx >= 0) cmbCodeSetStyle.SelectedIndex = cssIdx;
-                }
-
-                if (PersistentState.IsAlive(_lastDefaultSurfaceId, _db))
-                {
-                    int sIdx = _surfaceList.FindIndex(s => s.Id == _lastDefaultSurfaceId);
-                    if (sIdx >= 0) cmbDefaultSurface.SelectedIndex = sIdx + 1;
-                }
-
-                PersistentState.SetValueSafe(numFreqTangent, _lastDefaultFreqTangent);
-                PersistentState.SetValueSafe(numFreqCurve, _lastDefaultFreqCurve);
-                chkAutoRebuild.Checked = _lastAutoRebuild;
-                chkRemoveDeletedBaselines.Checked = _lastRemoveDeletedBaselines;
-                chkDeleteMergedSourceCorridors.Checked = _lastDeleteMergedSourceCorridors;
-
-                dgvComponents.Rows.Clear();
-
-                // Ưu tiên 1: Khôi phục Corridor tổng ở lần chạy trước trong phiên
-                if (PersistentState.IsAlive(_lastExistingCorridorId, _db))
-                {
-                    int cIdx = _corridorList.FindIndex(c => c.Id == _lastExistingCorridorId);
-                    if (cIdx >= 0) cmbExistingCorridor.SelectedIndex = cIdx + 1;
-                }
-
-                // Ưu tiên 2: Nếu phiên mới mở .dwg lần đầu, tự nhận diện Corridor đã gắn SiteRecipe (nếu có)
-                if (cmbExistingCorridor.SelectedIndex <= 0 && _corridorRecipes.Count > 0)
-                {
-                    foreach (var kv in _corridorRecipes)
-                    {
-                        if (kv.Value.HasSiteBinding)
-                        {
-                            int cIdx = _corridorList.FindIndex(c => c.Id == kv.Key);
-                            if (cIdx >= 0)
-                            {
-                                cmbExistingCorridor.SelectedIndex = cIdx + 1;
-                                break;
-                            }
-                        }
-                    }
-                }
-
-                // Ưu tiên 3: Khôi phục Site nguồn của phiên trước nếu chưa chọn Corridor gắn Recipe
-                if (cmbExistingCorridor.SelectedIndex <= 0 && !string.IsNullOrEmpty(_lastSelectedSiteKey))
-                {
-                    int sIdx = _siteList.FindIndex(s => s.Key == _lastSelectedSiteKey);
-                    if (sIdx >= 0) cmbSite.SelectedIndex = sIdx + 1;
-                }
+                int cIdx = PersistentState.IsAlive(_lastCorridorId, _db) ? _corridorList.FindIndex(c => c.Id == _lastCorridorId) : -1;
+                cmbCorridor.SelectedIndex = cIdx >= 0 ? cIdx + 1 : 0;
             }
             finally
             {
-                _suppressSelectorEvents = false;
+                _suppressEvents = false;
             }
 
-            if (cmbExistingCorridor.SelectedIndex > 0)
-                OnTargetCorridorSelectionChanged();
-            else if (cmbSite.SelectedIndex > 0)
-                OnSiteSelectionChanged();
+            // Cùng Corridor của phiên trước → giữ thiết lập đã nhớ; Corridor khác / lần đầu → lấy theo Corridor
+            ObjectId selectedId = GetSelectedCorridorId();
+            OnCorridorChanged(applyCorridorSettings: !(_hasLastSession && selectedId == _lastCorridorId));
+            RestorePendingItems(selectedId);
+        }
+
+        /// <summary>Nạp lại các dòng mới thêm (chưa thực hiện) của lần mở trước trên cùng Corridor.</summary>
+        private void RestorePendingItems(ObjectId selectedId)
+        {
+            if (_lastPendingItems.Count == 0 || selectedId != _lastPendingCorridorId) return;
+
+            var inGrid = new HashSet<ObjectId>(GetGridItems().Select(i => i.EntityId));
+            foreach (BaselineItem item in _lastPendingItems)
+            {
+                if (!PersistentState.IsAlive(item.EntityId, _db) || !inGrid.Add(item.EntityId)) continue;
+                AddRow(new BaselineItem
+                {
+                    SourceType = item.SourceType,
+                    EntityId = item.EntityId,
+                    ProfileId = item.ProfileId,
+                    DisplayName = item.DisplayName
+                });
+            }
         }
     }
 }

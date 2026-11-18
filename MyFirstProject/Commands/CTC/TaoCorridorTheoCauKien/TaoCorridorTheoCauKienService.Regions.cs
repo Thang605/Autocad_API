@@ -5,160 +5,85 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.Civil.DatabaseServices;
 
+using DBObject = Autodesk.AutoCAD.DatabaseServices.DBObject;
 using Exception = System.Exception;
 
 namespace MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien
 {
+    /// <summary>Target chung đã phân loại theo kiểu đối tượng Civil 3D chấp nhận.</summary>
+    internal sealed class ClassifiedTargets
+    {
+        public ObjectId SurfaceId { get; set; } = ObjectId.Null;
+        public List<ObjectId> OffsetIds { get; } = new List<ObjectId>();
+        public List<ObjectId> ElevationIds { get; } = new List<ObjectId>();
+    }
+
     internal static partial class TaoCorridorTheoCauKienService
     {
-        private static void CreateAndConfigureRegion(
+        private static ClassifiedTargets ClassifyTargets(Transaction tr, TaoCorridorTheoCauKienOptions options)
+        {
+            var result = new ClassifiedTargets();
+            if (IsAlive(options.TargetSurfaceId))
+                result.SurfaceId = options.TargetSurfaceId;
+
+            foreach (ObjectId id in options.OffsetTargetIds)
+            {
+                if (!IsAlive(id)) continue;
+                DBObject obj = tr.GetObject(id, OpenMode.ForRead);
+
+                // Offset / Width: Alignment, FeatureLine, Polyline 2D/3D
+                if (obj is Alignment || obj is FeatureLine || obj is Polyline || obj is Polyline2d || obj is Polyline3d)
+                    result.OffsetIds.Add(id);
+
+                // Elevation: FeatureLine, Profile, Polyline 3D
+                if (obj is FeatureLine || obj is Profile || obj is Polyline3d)
+                    result.ElevationIds.Add(id);
+            }
+            return result;
+        }
+
+        private static bool IsAlive(ObjectId id) => !id.IsNull && id.IsValid && !id.IsErased;
+
+        private static void AddFullLengthRegion(
+            Transaction tr,
             Editor ed,
             TaoCorridorTheoCauKienOptions options,
-            CorridorComponentRowItem row,
-            Corridor targetCorridor,
+            ClassifiedTargets targets,
             Baseline baseline,
-            string entityDisplayName)
+            string displayName)
         {
-            double blStart = baseline.StartStation;
-            double blEnd = baseline.EndStation;
-            double regStart = row.StartStation > blStart && row.StartStation < blEnd ? row.StartStation : blStart;
-            double regEnd = row.EndStation > regStart && row.EndStation <= blEnd + 0.05
-                ? Math.Min(blEnd, row.EndStation)
-                : blEnd;
+            double start = baseline.StartStation;
+            double end = baseline.EndStation;
+            string regName = GetUniqueRegionName(baseline, $"RG_{displayName}");
+            BaselineRegion region = baseline.BaselineRegions.Add(regName, options.AssemblyId, start, end);
 
-            string regName = GetUniqueRegionName(baseline, $"RG_{entityDisplayName}_{regStart:F1}_{regEnd:F1}");
-            BaselineRegion region = baseline.BaselineRegions.Add(regName, row.AssemblyId, regStart, regEnd);
-
-            ApplyRegionFrequency(
-                region,
-                row.FrequencyTangent > 0 ? row.FrequencyTangent : options.DefaultFreqTangent,
-                row.FrequencyCurve > 0 ? row.FrequencyCurve : options.DefaultFreqCurve);
-
-            ObjectId surfaceTargetId = ResolveDesiredSurfaceId(options, row);
-            ApplyComponentTargets(region, surfaceTargetId, row.OffsetElevationTargetIds, ed);
-
-            ed.WriteMessage($"\n  [+] Mới thêm '{baseline.Name}' → Region '{region.Name}' ({regStart:F2}m → {regEnd:F2}m) [Assembly: {row.AssemblyName}]");
+            ApplyCommonSettings(tr, ed, options, targets, region, isNewRegion: true);
+            ed.WriteMessage($"\n  [+] '{baseline.Name}' → Region '{region.Name}' ({start:F2} → {end:F2}m)");
         }
 
-        /// <summary>
-        /// Cập nhật Region đã có sẵn trên Corridor tổng: TUYỆT ĐỐI KHÔNG chỉnh sửa StartStation / EndStation.
-        /// Chỉ cập nhật Assembly / Target / Bước cọc khi người dùng chủ động thay đổi trên bảng.
-        /// </summary>
-        private static void UpdatePreExistingBaselineRegions(
+        /// <summary>Áp Mặt cắt + Bước cọc + Target chung cho 1 Region (KHÔNG đổi lý trình).</summary>
+        private static void ApplyCommonSettings(
+            Transaction tr,
             Editor ed,
             TaoCorridorTheoCauKienOptions options,
-            CorridorComponentRowItem row,
-            List<Baseline> existingBaselines,
-            ref int keptExistingRegions)
+            ClassifiedTargets targets,
+            BaselineRegion region,
+            bool isNewRegion)
         {
-            bool anyUserEdit = row.AssemblyModifiedByUser ||
-                               row.SurfaceTargetModifiedByUser ||
-                               row.OffsetTargetsModifiedByUser ||
-                               row.FrequencyModifiedByUser;
-
-            foreach (Baseline bl in existingBaselines)
+            if (!isNewRegion && region.AssemblyId != options.AssemblyId)
             {
-                foreach (BaselineRegion rg in bl.BaselineRegions)
+                try
                 {
-                    keptExistingRegions++;
-                    if (!anyUserEdit)
-                    {
-                        ed.WriteMessage($"\n  [=] Giữ nguyên hoàn toàn Region '{rg.Name}' ({rg.StartStation:F2}m → {rg.EndStation:F2}m).");
-                        continue;
-                    }
-
-                    if (row.AssemblyModifiedByUser && bl.BaselineRegions.Count == 1 &&
-                        !row.AssemblyId.IsNull && rg.AssemblyId != row.AssemblyId)
-                    {
-                        try
-                        {
-                            rg.AssemblyId = row.AssemblyId;
-                            ed.WriteMessage($"\n  [~] Đổi Mặt cắt Region '{rg.Name}' → '{row.AssemblyName}' (giữ nguyên lý trình {rg.StartStation:F2}→{rg.EndStation:F2}m).");
-                        }
-                        catch (Exception exAsm)
-                        {
-                            ed.WriteMessage($"\n  ⚠ Không đổi được Assembly cho '{rg.Name}': {exAsm.Message}");
-                        }
-                    }
-
-                    if (row.FrequencyModifiedByUser)
-                    {
-                        ApplyRegionFrequency(
-                            rg,
-                            row.FrequencyTangent > 0 ? row.FrequencyTangent : options.DefaultFreqTangent,
-                            row.FrequencyCurve > 0 ? row.FrequencyCurve : options.DefaultFreqCurve);
-                    }
-
-                    if (row.SurfaceTargetModifiedByUser || row.OffsetTargetsModifiedByUser)
-                    {
-                        ApplySelectiveTargetsOnExistingRegion(rg, options, row, ed);
-                    }
-
-                    ed.WriteMessage($"\n  [=] Giữ nguyên lý trình Region '{rg.Name}' ({rg.StartStation:F2}m → {rg.EndStation:F2}m).");
+                    region.AssemblyId = options.AssemblyId;
+                }
+                catch (Exception ex)
+                {
+                    ed.WriteMessage($"\n  ⚠ Không đổi được Mặt cắt cho Region '{region.Name}': {ex.Message}");
                 }
             }
-        }
 
-        private static ObjectId ResolveDesiredSurfaceId(TaoCorridorTheoCauKienOptions options, CorridorComponentRowItem row)
-        {
-            if (row.DisableSurfaceTarget)
-                return ObjectId.Null;
-            if (row.UseDefaultSurface)
-                return options.DefaultTargetSurfaceId;
-            return !row.TargetSurfaceId.IsNull ? row.TargetSurfaceId : options.DefaultTargetSurfaceId;
-        }
-
-        private static Baseline? FindNonOverlappingOrEmptyBaseline(
-            Corridor corridor,
-            bool isFeatureLine,
-            ObjectId primaryId,
-            ObjectId profileId,
-            double reqStart,
-            double reqEnd)
-        {
-            foreach (Baseline bl in corridor.Baselines)
-            {
-                if (bl.IsFeatureLineBased() != isFeatureLine) continue;
-
-                if (isFeatureLine)
-                {
-                    if (bl.FeatureLineId != primaryId) continue;
-                }
-                else
-                {
-                    if (bl.AlignmentId != primaryId || bl.ProfileId != profileId) continue;
-                }
-
-                if (bl.BaselineRegions.Count == 0)
-                    return bl;
-
-                bool overlaps = false;
-                foreach (BaselineRegion rg in bl.BaselineRegions)
-                {
-                    if (reqStart < rg.EndStation - 1e-3 && reqEnd > rg.StartStation + 1e-3)
-                    {
-                        overlaps = true;
-                        break;
-                    }
-                }
-
-                if (!overlaps)
-                    return bl;
-            }
-
-            return null;
-        }
-
-        private static string GetUniqueRegionName(Baseline baseline, string baseName)
-        {
-            var existingNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (BaselineRegion rg in baseline.BaselineRegions)
-                existingNames.Add(rg.Name);
-
-            if (!existingNames.Contains(baseName)) return baseName;
-            int index = 2;
-            while (existingNames.Contains($"{baseName}_{index}")) index++;
-            return $"{baseName}_{index}";
+            ApplyRegionFrequency(region, options.FreqTangent, options.FreqCurve);
+            ApplyTargets(region, targets, ed);
         }
 
         private static void ApplyRegionFrequency(BaselineRegion region, double tangentFreq, double curveFreq)
@@ -181,95 +106,66 @@ namespace MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien
             catch { }
         }
 
-        private static void ApplyComponentTargets(
-            BaselineRegion region,
-            ObjectId surfaceId,
-            List<ObjectId> offsetElevationIds,
-            Editor ed)
-        {
-            bool hasSurface = !surfaceId.IsNull && surfaceId.IsValid && !surfaceId.IsErased;
-            bool hasOffsets = offsetElevationIds != null && offsetElevationIds.Count > 0;
-            if (!hasSurface && !hasOffsets) return;
-
-            ApplyTargetsCore(region, updateSurface: hasSurface, surfaceId: surfaceId, updateOffsets: hasOffsets, offsetElevationIds: offsetElevationIds, ed: ed);
-        }
-
-        private static void ApplySelectiveTargetsOnExistingRegion(
-            BaselineRegion region,
-            TaoCorridorTheoCauKienOptions options,
-            CorridorComponentRowItem row,
-            Editor ed)
-        {
-            ObjectId desiredSurfaceId = ResolveDesiredSurfaceId(options, row);
-            ApplyTargetsCore(
-                region,
-                updateSurface: row.SurfaceTargetModifiedByUser,
-                surfaceId: desiredSurfaceId,
-                updateOffsets: row.OffsetTargetsModifiedByUser,
-                offsetElevationIds: row.OffsetElevationTargetIds,
-                ed: ed);
-        }
-
-        private static void ApplyTargetsCore(
-            BaselineRegion region,
-            bool updateSurface,
-            ObjectId surfaceId,
-            bool updateOffsets,
-            List<ObjectId>? offsetElevationIds,
-            Editor ed)
+        private static void ApplyTargets(BaselineRegion region, ClassifiedTargets targets, Editor ed)
         {
             try
             {
-                SubassemblyTargetInfoCollection targets = region.GetTargets();
-                if (targets == null || targets.Count == 0) return;
+                SubassemblyTargetInfoCollection infos = region.GetTargets();
+                if (infos == null || infos.Count == 0) return;
 
                 bool modified = false;
-                foreach (SubassemblyTargetInfo ti in targets)
+                foreach (SubassemblyTargetInfo ti in infos)
                 {
-                    string targetTypeStr = ti.TargetType.ToString();
+                    string type = ti.TargetType.ToString();
+                    ObjectIdCollection? ids = null;
 
-                    if (updateSurface && targetTypeStr.Contains("Surface", StringComparison.OrdinalIgnoreCase))
+                    if (type.Contains("Surface", StringComparison.OrdinalIgnoreCase))
+                        ids = IsAlive(targets.SurfaceId) ? new ObjectIdCollection { targets.SurfaceId } : new ObjectIdCollection();
+                    else if (type.Contains("Elevation", StringComparison.OrdinalIgnoreCase))
+                        ids = ToCollection(targets.ElevationIds);
+                    else if (type.Contains("Offset", StringComparison.OrdinalIgnoreCase) ||
+                             type.Contains("Width", StringComparison.OrdinalIgnoreCase))
+                        ids = ToCollection(targets.OffsetIds);
+
+                    if (ids == null) continue;
+                    try
                     {
-                        try
-                        {
-                            bool validSurf = !surfaceId.IsNull && surfaceId.IsValid && !surfaceId.IsErased;
-                            ti.TargetIds = validSurf ? new ObjectIdCollection { surfaceId } : new ObjectIdCollection();
-                            ti.TargetToOption = SubassemblyTargetToOption.Nearest;
-                            modified = true;
-                        }
-                        catch { }
+                        ti.TargetIds = ids;
+                        ti.TargetToOption = SubassemblyTargetToOption.Nearest;
+                        modified = true;
                     }
-                    else if (updateOffsets &&
-                             (targetTypeStr.Contains("Offset", StringComparison.OrdinalIgnoreCase) ||
-                              targetTypeStr.Contains("Width", StringComparison.OrdinalIgnoreCase) ||
-                              targetTypeStr.Contains("Elevation", StringComparison.OrdinalIgnoreCase)))
-                    {
-                        try
-                        {
-                            var col = new ObjectIdCollection();
-                            if (offsetElevationIds != null)
-                            {
-                                foreach (ObjectId id in offsetElevationIds)
-                                {
-                                    if (!id.IsNull && id.IsValid && !id.IsErased)
-                                        col.Add(id);
-                                }
-                            }
-                            ti.TargetIds = col;
-                            ti.TargetToOption = SubassemblyTargetToOption.Nearest;
-                            modified = true;
-                        }
-                        catch { }
-                    }
+                    catch { }
                 }
 
                 if (modified)
-                    region.SetTargets(targets);
+                    region.SetTargets(infos);
             }
             catch (Exception ex)
             {
                 ed.WriteMessage($"\n    ⚠ Lưu ý khi gán Target cho Region '{region.Name}': {ex.Message}");
             }
+        }
+
+        private static ObjectIdCollection ToCollection(List<ObjectId> ids)
+        {
+            var col = new ObjectIdCollection();
+            foreach (ObjectId id in ids)
+            {
+                if (IsAlive(id)) col.Add(id);
+            }
+            return col;
+        }
+
+        private static string GetUniqueRegionName(Baseline baseline, string baseName)
+        {
+            var existingNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (BaselineRegion rg in baseline.BaselineRegions)
+                existingNames.Add(rg.Name);
+
+            if (!existingNames.Contains(baseName)) return baseName;
+            int index = 2;
+            while (existingNames.Contains($"{baseName}_{index}")) index++;
+            return $"{baseName}_{index}";
         }
     }
 }

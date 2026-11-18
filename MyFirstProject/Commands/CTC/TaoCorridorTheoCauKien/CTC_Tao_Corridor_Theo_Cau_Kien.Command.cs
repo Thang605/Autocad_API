@@ -1,5 +1,6 @@
 using System.Windows.Forms;
 
+using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Runtime;
 
 using MyFirstProject.Shared.Cad;
@@ -11,7 +12,8 @@ using Application = Autodesk.AutoCAD.ApplicationServices.Application;
 namespace MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien
 {
     /// <summary>
-    /// Quét danh sách FeatureLine theo Site để xây dựng và cập nhật 1 Corridor tổng (giữ nguyên lý trình Region đã có).
+    /// Tạo / cập nhật 1 Corridor cấu kiện từ các FeatureLine hoặc Alignment + Profile,
+    /// dùng chung 1 Mặt cắt và Target (giữ nguyên lý trình Region đã có).
     /// </summary>
     public class CTC_Tao_Corridor_Theo_Cau_Kien_Command
     {
@@ -20,23 +22,20 @@ namespace MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien
         {
             CommandGuard.Run("CTC_Tao_Corridor_Theo_Cau_Kien", (doc, db, ed) =>
             {
-                ed.WriteMessage("\n=========================================================================");
-                ed.WriteMessage("\n  CTC_Tao_Corridor_Theo_Cau_Kien: QUÉT FEATURELINE THEO SITE → CORRIDOR TỔNG");
-                ed.WriteMessage("\n=========================================================================\n");
-
                 TaoCorridorTheoCauKienOptions options;
                 using (var form = new TaoCorridorTheoCauKienForm(db, ed))
                 {
                     DialogResult result = Application.ShowModalDialog(form);
                     if (result != DialogResult.OK || !form.FormAccepted)
                     {
-                        ed.WriteMessage("\n[Hủy bỏ] Đã hủy thao tác tạo / cập nhật Corridor tổng.");
+                        ed.WriteMessage("\n[Hủy bỏ] Đã hủy tạo / cập nhật Corridor cấu kiện.");
                         return;
                     }
                     options = form.Options;
                 }
 
-                TaoCorridorTheoCauKienService.Execute(db, ed, options);
+                ObjectId corridorId = TaoCorridorTheoCauKienService.Execute(db, ed, options);
+                TaoCorridorTheoCauKienForm.RememberProcessedCorridor(corridorId);
             });
         }
     }

@@ -6,350 +6,291 @@ using System.Windows.Forms;
 
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
+using Autodesk.Civil.ApplicationServices;
+using Autodesk.Civil.DatabaseServices;
 
 using MyFirstProject.Shared.UI;
+
+using CivSurface = Autodesk.Civil.DatabaseServices.Surface;
+using WinFormsButton = System.Windows.Forms.Button;
+using WinFormsComboBox = System.Windows.Forms.ComboBox;
+using WinFormsLabel = System.Windows.Forms.Label;
+using WinFormsTextBox = System.Windows.Forms.TextBox;
 
 namespace MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien
 {
     /// <summary>
-    /// Form lệnh CTC_Tao_Corridor_Theo_Cau_Kien — Quét FeatureLine theo Site &amp; Cập nhật 1 Corridor tổng.
+    /// Form lệnh CTC_Tao_Corridor_Theo_Cau_Kien: chọn Corridor → Mặt cắt + Target chung → danh sách FeatureLine / Alignment.
     /// </summary>
     public partial class TaoCorridorTheoCauKienForm : Form
     {
-        private const string SurfaceOptionUseDefault = "(Theo mặc định)";
-        private const string SurfaceOptionNone = "(Không gán)";
-        private const string StatusNewText = "✨ Mới thêm";
-        private const string StatusExistingText = "✓ Đã có (Giữ LT)";
+        private const string NewCorridorItem = "<Tạo Corridor mới>";
+        private const string SurfaceNoneItem = "(Không gán)";
+        private const string FeatureLineProfileText = "(Cao độ của FeatureLine)";
 
         private readonly Database _db;
         private readonly Editor _ed;
-        private bool _suppressGridEvents = false;
-        private bool _suppressSelectorEvents = false;
-        private int _orphanDeletedBaselinesCount = 0;
+        private bool _suppressEvents;
 
         private readonly List<(string Name, ObjectId Id)> _corridorList = new List<(string, ObjectId)>();
-        private readonly Dictionary<ObjectId, SiteCorridorRecipe> _corridorRecipes = new Dictionary<ObjectId, SiteCorridorRecipe>();
-        private readonly HashSet<ObjectId> _clonedFlTargetIds = new HashSet<ObjectId>();
         private readonly List<(string Name, ObjectId Id)> _assemblyList = new List<(string, ObjectId)>();
         private readonly List<(string Name, ObjectId Id)> _surfaceList = new List<(string, ObjectId)>();
-        private readonly List<(string Name, ObjectId Id)> _codeSetStyleList = new List<(string, ObjectId)>();
-        private readonly List<SiteCatalogItem> _siteList = new List<SiteCatalogItem>();
-        private readonly List<ObjectId> _sourceCorridorsToMerge = new List<ObjectId>();
+        private readonly Dictionary<ObjectId, List<(string Name, ObjectId Id)>> _profilesByAlignment =
+            new Dictionary<ObjectId, List<(string, ObjectId)>>();
+        private readonly HashSet<string> _loadedExistingNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private readonly List<ObjectId> _offsetTargetIds = new List<ObjectId>();
 
-        public bool FormAccepted { get; private set; } = false;
+        public bool FormAccepted { get; private set; }
         public TaoCorridorTheoCauKienOptions Options { get; private set; } = new TaoCorridorTheoCauKienOptions();
 
-        // Controls (khởi tạo trong *.Layout*.cs)
+        // Controls (khởi tạo trong *.Layout.cs)
         private ToolTip _toolTip = null!;
-        private System.Windows.Forms.ComboBox cmbSite = null!;
-        private System.Windows.Forms.Button btnPickSiteFromFl = null!;
-        private System.Windows.Forms.Button btnRescanSite = null!;
-        private CheckBox chkRemoveDeletedBaselines = null!;
-
-        private System.Windows.Forms.ComboBox cmbExistingCorridor = null!;
-        private System.Windows.Forms.TextBox txtCorridorName = null!;
-        private System.Windows.Forms.Button btnPickExistingCorridor = null!;
-        private System.Windows.Forms.Button btnMergeExistingCorridors = null!;
-        private CheckBox chkDeleteMergedSourceCorridors = null!;
-
-        private System.Windows.Forms.ComboBox cmbDefaultAssembly = null!;
-        private System.Windows.Forms.ComboBox cmbDefaultSurface = null!;
-        private System.Windows.Forms.ComboBox cmbCodeSetStyle = null!;
+        private WinFormsComboBox cmbCorridor = null!;
+        private WinFormsTextBox txtNewName = null!;
+        private WinFormsButton btnPickCorridor = null!;
+        private WinFormsComboBox cmbAssembly = null!;
+        private WinFormsButton btnPickAssembly = null!;
+        private WinFormsComboBox cmbSurface = null!;
+        private WinFormsLabel lblOffsetTargets = null!;
+        private WinFormsButton btnPickOffsetTargets = null!;
+        private WinFormsButton btnClearOffsetTargets = null!;
         private NumericUpDown numFreqTangent = null!;
         private NumericUpDown numFreqCurve = null!;
-
-        private FlowLayoutPanel pnlBatchToolbar = null!;
-        private System.Windows.Forms.ComboBox cmbFilterStyleLayer = null!;
-        private System.Windows.Forms.Button btnSelectByGroup = null!;
-        private System.Windows.Forms.ComboBox cmbBatchAssembly = null!;
-        private System.Windows.Forms.Button btnApplyBatchAssembly = null!;
-        private System.Windows.Forms.Button btnPickAssemblyForRow = null!;
-        private System.Windows.Forms.ComboBox cmbBatchSurface = null!;
-        private System.Windows.Forms.Button btnApplyBatchSurface = null!;
-        private System.Windows.Forms.Button btnZoomToRow = null!;
-
-        private DataGridView dgvComponents = null!;
-        private System.Windows.Forms.Label lblEmptyListNotice = null!;
-        private System.Windows.Forms.Button btnPickOffsetTargetsForRow = null!;
-        private System.Windows.Forms.Button btnClearOffsetTargetsForRow = null!;
-        private System.Windows.Forms.Button btnAddFeatureLineComponent = null!;
-        private System.Windows.Forms.Button btnAddAlignmentComponent = null!;
-        private System.Windows.Forms.Button btnRemoveSelectedRow = null!;
-        private CheckBox chkAutoRebuild = null!;
-
-        private System.Windows.Forms.Label lblSummary = null!;
-        private System.Windows.Forms.Button btnExecute = null!;
-        private System.Windows.Forms.Button btnCancel = null!;
+        private DataGridView dgvBaselines = null!;
+        private WinFormsButton btnAddFeatureLines = null!;
+        private WinFormsButton btnAddAlignments = null!;
+        private WinFormsButton btnRemoveRows = null!;
+        private WinFormsButton btnZoomRows = null!;
+        private WinFormsLabel lblSummary = null!;
+        private WinFormsButton btnExecute = null!;
+        private WinFormsButton btnCancel = null!;
 
         public TaoCorridorTheoCauKienForm(Database db, Editor ed)
         {
             _db = db;
             _ed = ed;
-            LoadDrawingCatalogs();
+            LoadCatalogs();
             BuildLayout();
             RestoreLastSettings();
-            UpdateComponentListVisibility();
-            UpdateSummaryLabel();
+            UpdateUiState();
         }
 
-        private void UpdateComponentListVisibility()
+        private void LoadCatalogs()
         {
-            bool hasRows = dgvComponents.Rows.Count > 0;
-            dgvComponents.Visible = hasRows;
-            lblEmptyListNotice.Visible = !hasRows;
-
-            pnlBatchToolbar.Visible = hasRows;
-            btnPickOffsetTargetsForRow.Visible = hasRows;
-            btnClearOffsetTargetsForRow.Visible = hasRows;
-            btnRemoveSelectedRow.Visible = hasRows;
-        }
-
-        private void AddRowToGrid(CorridorComponentRowItem item)
-        {
-            if (item.BaselineEntityIds == null || item.BaselineEntityIds.Count == 0)
-                return;
-
-            string asmName = item.AssemblyName;
-            if (string.IsNullOrEmpty(asmName) || !_assemblyList.Any(a => a.Name.Equals(asmName, StringComparison.OrdinalIgnoreCase)))
+            using (Transaction tr = _db.TransactionManager.StartOpenCloseTransaction())
             {
-                if (cmbDefaultAssembly.SelectedIndex >= 0 && cmbDefaultAssembly.SelectedIndex < _assemblyList.Count)
+                CivilDocument cdoc = CivilDocument.GetCivilDocument(_db);
+                foreach (ObjectId id in cdoc.CorridorCollection)
+                    if (tr.GetObject(id, OpenMode.ForRead) is Corridor c) _corridorList.Add((c.Name, id));
+                foreach (ObjectId id in cdoc.AssemblyCollection)
+                    if (tr.GetObject(id, OpenMode.ForRead) is Assembly a) _assemblyList.Add((a.Name, id));
+                foreach (ObjectId id in cdoc.GetSurfaceIds())
+                    if (tr.GetObject(id, OpenMode.ForRead) is CivSurface s) _surfaceList.Add((s.Name, id));
+                tr.Commit();
+            }
+            _corridorList.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+            _assemblyList.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+            _surfaceList.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private ObjectId GetSelectedCorridorId()
+        {
+            int idx = cmbCorridor.SelectedIndex - 1;
+            return idx >= 0 && idx < _corridorList.Count ? _corridorList[idx].Id : ObjectId.Null;
+        }
+
+        private ObjectId GetSelectedAssemblyId()
+        {
+            int idx = cmbAssembly.SelectedIndex;
+            return idx >= 0 && idx < _assemblyList.Count ? _assemblyList[idx].Id : ObjectId.Null;
+        }
+
+        private ObjectId GetSelectedSurfaceId()
+        {
+            int idx = cmbSurface.SelectedIndex - 1;
+            return idx >= 0 && idx < _surfaceList.Count ? _surfaceList[idx].Id : ObjectId.Null;
+        }
+
+        private void SelectAssembly(ObjectId id)
+        {
+            int idx = _assemblyList.FindIndex(a => a.Id == id);
+            if (idx >= 0) cmbAssembly.SelectedIndex = idx;
+        }
+
+        private void SelectSurface(ObjectId id)
+        {
+            int idx = _surfaceList.FindIndex(s => s.Id == id);
+            cmbSurface.SelectedIndex = idx >= 0 ? idx + 1 : 0;
+        }
+
+        private void SetOffsetTargets(IEnumerable<ObjectId> ids)
+        {
+            _offsetTargetIds.Clear();
+            _offsetTargetIds.AddRange(ids.Where(id => !id.IsNull && id.IsValid && !id.IsErased).Distinct());
+            lblOffsetTargets.Text = _offsetTargetIds.Count > 0
+                ? $"{_offsetTargetIds.Count} đối tượng"
+                : "(Không có)";
+        }
+
+        /// <summary>Chọn Corridor khác: nạp lại danh sách Baseline (và thiết lập chung nếu được yêu cầu).</summary>
+        private void OnCorridorChanged(bool applyCorridorSettings)
+        {
+            ObjectId corrId = GetSelectedCorridorId();
+            txtNewName.Enabled = corrId.IsNull;
+
+            dgvBaselines.Rows.Clear();
+            _loadedExistingNames.Clear();
+
+            if (!corrId.IsNull)
+            {
+                CorridorSnapshot snap = TaoCorridorTheoCauKienService.ReadCorridorSnapshot(_db, corrId);
+                foreach (BaselineItem item in snap.Items)
                 {
-                    asmName = _assemblyList[cmbDefaultAssembly.SelectedIndex].Name;
-                    item.AssemblyId = _assemblyList[cmbDefaultAssembly.SelectedIndex].Id;
+                    AddRow(item);
+                    _loadedExistingNames.Add(item.ExistingBaselineName);
                 }
-                else if (_assemblyList.Count > 0)
+
+                if (applyCorridorSettings && snap.HasRegionSettings)
                 {
-                    asmName = _assemblyList[0].Name;
-                    item.AssemblyId = _assemblyList[0].Id;
+                    SelectAssembly(snap.AssemblyId);
+                    SelectSurface(snap.SurfaceId);
+                    SetOffsetTargets(snap.OffsetTargetIds);
+                    PersistentState.SetValueSafe(numFreqTangent, (decimal)snap.FreqTangent);
+                    PersistentState.SetValueSafe(numFreqCurve, (decimal)snap.FreqCurve);
                 }
-                item.AssemblyName = asmName;
             }
-            else
-            {
-                item.AssemblyId = _assemblyList.First(a => a.Name.Equals(asmName, StringComparison.OrdinalIgnoreCase)).Id;
-            }
-
-            string surfName = SurfaceOptionUseDefault;
-            if (item.DisableSurfaceTarget)
-                surfName = SurfaceOptionNone;
-            else if (!item.UseDefaultSurface && !item.TargetSurfaceId.IsNull)
-            {
-                var foundSurf = _surfaceList.FirstOrDefault(s => s.Id == item.TargetSurfaceId);
-                if (!foundSurf.Id.IsNull) surfName = foundSurf.Name;
-            }
-            item.TargetSurfaceName = surfName;
-
-            string statusText = item.HasExistingCorridorRegion ? StatusExistingText : StatusNewText;
-            string styleLayerText = !string.IsNullOrEmpty(item.FeatureLineStyleName)
-                ? $"{item.FeatureLineStyleName} | {item.FeatureLineLayer}"
-                : (!string.IsNullOrEmpty(item.FeatureLineLayer) ? item.FeatureLineLayer : (item.SourceType == ComponentBaselineSourceType.FeatureLine ? "FeatureLine" : "Alignment"));
-
-            int rowIdx = dgvComponents.Rows.Add(
-                item.IsEnabled,
-                statusText,
-                item.BaselineDisplayText,
-                styleLayerText,
-                asmName,
-                surfName,
-                item.OffsetTargetsDisplay,
-                item.StartStation.ToString("F2"),
-                item.EndStation.ToString("F2"),
-                item.FrequencyTangent.ToString("F1"));
-
-            DataGridViewRow gridRow = dgvComponents.Rows[rowIdx];
-            gridRow.Tag = item;
-
-            if (item.HasExistingCorridorRegion)
-            {
-                gridRow.Cells["colStatus"].Style.BackColor = Color.FromArgb(230, 247, 236);
-                gridRow.Cells["colStatus"].Style.ForeColor = Color.FromArgb(16, 124, 65);
-                LockExistingRegionStationCells(gridRow, item);
-            }
-            else
-            {
-                gridRow.Cells["colStatus"].Style.BackColor = Color.FromArgb(255, 248, 225);
-                gridRow.Cells["colStatus"].Style.ForeColor = Color.FromArgb(145, 85, 0);
-            }
+            UpdateUiState();
         }
 
-        private static void LockExistingRegionStationCells(DataGridViewRow gridRow, CorridorComponentRowItem item)
+        private void AddRow(BaselineItem item)
         {
-            Color lockBg = Color.FromArgb(242, 244, 247);
-            Color lockFg = Color.FromArgb(90, 95, 105);
-            string tip = string.IsNullOrEmpty(item.ExistingStationSummary)
-                ? "Region đã có sẵn trên Corridor — Lý trình được giữ nguyên tuyệt đối khi cập nhật."
-                : item.ExistingStationSummary;
+            bool isFl = item.SourceType == BaselineSourceType.FeatureLine;
+            int rowIdx = dgvBaselines.Rows.Add(
+                isFl ? "FeatureLine" : "Alignment",
+                item.DisplayName,
+                null,
+                item.IsExisting ? "✓ Đã có" : "✨ Mới");
 
-            foreach (string colName in new[] { "colStartSta", "colEndSta" })
+            DataGridViewRow row = dgvBaselines.Rows[rowIdx];
+            row.Tag = item;
+            row.Cells["colStatus"].Style.ForeColor = item.IsExisting ? Color.FromArgb(16, 124, 65) : Color.FromArgb(145, 85, 0);
+
+            if (isFl)
             {
-                DataGridViewCell cell = gridRow.Cells[colName];
-                cell.ReadOnly = true;
-                cell.Style.BackColor = lockBg;
-                cell.Style.ForeColor = lockFg;
-                cell.ToolTipText = tip;
-            }
-            gridRow.Cells["colStatus"].ToolTipText = tip;
-        }
-
-        private void DgvComponents_CellValueChanged(object? sender, DataGridViewCellEventArgs e)
-        {
-            if (_suppressGridEvents || e.RowIndex < 0) return;
-
-            SyncGridRowToModel(e.RowIndex);
-            if (dgvComponents.Rows[e.RowIndex].Tag is CorridorComponentRowItem item && item.HasExistingCorridorRegion)
-            {
-                string col = dgvComponents.Columns[e.ColumnIndex].Name;
-                if (col == "colAssembly") item.AssemblyModifiedByUser = true;
-                else if (col == "colTargetSurface") item.SurfaceTargetModifiedByUser = true;
-                else if (col == "colFreq") item.FrequencyModifiedByUser = true;
-            }
-            UpdateSummaryLabel();
-        }
-
-        private void SyncGridRowToModel(int rowIndex)
-        {
-            if (rowIndex < 0 || rowIndex >= dgvComponents.Rows.Count) return;
-            var row = dgvComponents.Rows[rowIndex];
-            if (row.Tag is not CorridorComponentRowItem item) return;
-
-            item.IsEnabled = Convert.ToBoolean(row.Cells["colEnable"].Value ?? true);
-
-            string asmName = Convert.ToString(row.Cells["colAssembly"].Value) ?? "";
-            item.AssemblyName = asmName;
-            var foundAsm = _assemblyList.FirstOrDefault(a => a.Name.Equals(asmName, StringComparison.OrdinalIgnoreCase));
-            if (!foundAsm.Id.IsNull) item.AssemblyId = foundAsm.Id;
-
-            string surfName = Convert.ToString(row.Cells["colTargetSurface"].Value) ?? SurfaceOptionUseDefault;
-            item.TargetSurfaceName = surfName;
-            if (surfName == SurfaceOptionUseDefault)
-            {
-                item.UseDefaultSurface = true;
-                item.DisableSurfaceTarget = false;
-                item.TargetSurfaceId = ObjectId.Null;
-            }
-            else if (surfName == SurfaceOptionNone)
-            {
-                item.UseDefaultSurface = false;
-                item.DisableSurfaceTarget = true;
-                item.TargetSurfaceId = ObjectId.Null;
-            }
-            else
-            {
-                item.UseDefaultSurface = false;
-                item.DisableSurfaceTarget = false;
-                var foundSurf = _surfaceList.FirstOrDefault(s => s.Name.Equals(surfName, StringComparison.OrdinalIgnoreCase));
-                item.TargetSurfaceId = foundSurf.Id;
-            }
-
-            if (!item.HasExistingCorridorRegion)
-            {
-                if (double.TryParse(Convert.ToString(row.Cells["colStartSta"].Value), out double sSta))
-                    item.StartStation = Math.Max(0.0, sSta);
-                if (double.TryParse(Convert.ToString(row.Cells["colEndSta"].Value), out double eSta))
-                    item.EndStation = Math.Max(0.0, eSta);
-            }
-
-            if (double.TryParse(Convert.ToString(row.Cells["colFreq"].Value), out double freq) && freq >= 0.5)
-                item.FrequencyTangent = freq;
-        }
-
-        private void BtnRemoveSelectedRow_Click(object? sender, EventArgs e)
-        {
-            var targets = GetTargetRowIndices();
-            if (targets.Count == 0) return;
-
-            _suppressGridEvents = true;
-            try
-            {
-                foreach (int rIdx in targets.OrderByDescending(x => x))
-                    dgvComponents.Rows.RemoveAt(rIdx);
-            }
-            finally { _suppressGridEvents = false; }
-
-            UpdateComponentListVisibility();
-            UpdateSummaryLabel();
-        }
-
-        private void UpdateSummaryLabel()
-        {
-            int newEnabled = 0, existingEnabled = 0, disabledCount = 0;
-            for (int i = 0; i < dgvComponents.Rows.Count; i++)
-            {
-                if (dgvComponents.Rows[i].Tag is not CorridorComponentRowItem item) continue;
-                bool enabled = Convert.ToBoolean(dgvComponents.Rows[i].Cells["colEnable"].Value ?? true);
-                if (!enabled) disabledCount++;
-                else if (item.HasExistingCorridorRegion) existingEnabled++;
-                else newEnabled++;
-            }
-
-            bool isUpdateMode = cmbExistingCorridor.SelectedIndex > 0;
-            btnExecute.Text = isUpdateMode ? "🔄 Cập Nhật Corridor Tổng" : "🏗 Tạo Corridor Tổng";
-            btnExecute.BackColor = isUpdateMode ? Color.FromArgb(16, 124, 65) : Color.FromArgb(0, 120, 215);
-
-            string targetName = isUpdateMode ? Convert.ToString(cmbExistingCorridor.SelectedItem) ?? "" : txtCorridorName.Text.Trim();
-            if (dgvComponents.Rows.Count == 0 && _orphanDeletedBaselinesCount == 0)
-            {
-                lblSummary.Text = $"Chưa có danh sách FL — Đích: 1 Corridor tổng '{targetName}'";
+                row.Cells["colProfile"] = new DataGridViewTextBoxCell { Value = FeatureLineProfileText };
+                row.Cells["colProfile"].ReadOnly = true;
+                row.Cells["colProfile"].Style.ForeColor = Color.Gray;
                 return;
             }
 
-            int removeCount = chkRemoveDeletedBaselines.Checked ? _orphanDeletedBaselinesCount + (isUpdateMode ? disabledCount : 0) : 0;
-            lblSummary.Text = $"Corridor '{targetName}': +{newEnabled} FL mới | ={existingEnabled} Region cũ (giữ nguyên LT) | -{removeCount} gỡ bỏ";
+            var profiles = GetProfilesCached(item.EntityId);
+            var cell = (DataGridViewComboBoxCell)row.Cells["colProfile"];
+            cell.Items.Clear();
+            foreach (var p in profiles) cell.Items.Add(p.Name);
+
+            var current = profiles.FirstOrDefault(p => p.Id == item.ProfileId);
+            if (current.Id.IsNull && profiles.Count > 0)
+            {
+                current = profiles[0];
+                item.ProfileId = current.Id;
+            }
+            _suppressEvents = true;
+            try { cell.Value = current.Name; }
+            finally { _suppressEvents = false; }
+        }
+
+        private List<(string Name, ObjectId Id)> GetProfilesCached(ObjectId alignmentId)
+        {
+            if (_profilesByAlignment.TryGetValue(alignmentId, out var cached)) return cached;
+
+            var list = new List<(string, ObjectId)>();
+            if (!alignmentId.IsNull && alignmentId.IsValid && !alignmentId.IsErased)
+            {
+                using (Transaction tr = _db.TransactionManager.StartOpenCloseTransaction())
+                {
+                    if (tr.GetObject(alignmentId, OpenMode.ForRead) is Alignment al)
+                        list = TaoCorridorTheoCauKienService.GetProfiles(tr, al);
+                    tr.Commit();
+                }
+            }
+            _profilesByAlignment[alignmentId] = list;
+            return list;
+        }
+
+        private void DgvBaselines_CellValueChanged(object? sender, DataGridViewCellEventArgs e)
+        {
+            if (_suppressEvents || e.RowIndex < 0 || dgvBaselines.Columns[e.ColumnIndex].Name != "colProfile") return;
+            if (dgvBaselines.Rows[e.RowIndex].Tag is not BaselineItem item || item.SourceType != BaselineSourceType.Alignment) return;
+
+            string name = Convert.ToString(dgvBaselines.Rows[e.RowIndex].Cells[e.ColumnIndex].Value) ?? "";
+            var found = GetProfilesCached(item.EntityId).FirstOrDefault(p => p.Name == name);
+            if (!found.Id.IsNull) item.ProfileId = found.Id;
+        }
+
+        private List<BaselineItem> GetGridItems()
+        {
+            var items = new List<BaselineItem>();
+            foreach (DataGridViewRow row in dgvBaselines.Rows)
+            {
+                if (row.Tag is BaselineItem item) items.Add(item);
+            }
+            return items;
+        }
+
+        private void UpdateUiState()
+        {
+            var items = GetGridItems();
+            int existing = items.Count(i => i.IsExisting);
+            int added = items.Count - existing;
+            int removed = _loadedExistingNames.Count - existing;
+            bool isUpdate = !GetSelectedCorridorId().IsNull;
+
+            btnExecute.Text = isUpdate ? "🔄 Cập nhật Corridor" : "🏗 Tạo Corridor";
+            lblSummary.Text = items.Count == 0 && removed == 0
+                ? "Chưa có đường cơ sở — thêm FeatureLine hoặc Alignment."
+                : $"{items.Count} đường cơ sở: +{added} mới | ={existing} đã có" + (removed > 0 ? $" | -{removed} sẽ gỡ" : "");
+
+            bool hasRows = items.Count > 0;
+            btnRemoveRows.Enabled = hasRows;
+            btnZoomRows.Enabled = hasRows;
         }
 
         private void BtnExecute_Click(object? sender, EventArgs e)
         {
-            SaveCurrentSettings();
+            dgvBaselines.EndEdit();
+            var items = GetGridItems();
+            ObjectId corrId = GetSelectedCorridorId();
+            ObjectId asmId = GetSelectedAssemblyId();
+            string newName = txtNewName.Text.Trim();
 
-            var allRows = new List<CorridorComponentRowItem>();
-            int enabledCount = 0;
-            for (int i = 0; i < dgvComponents.Rows.Count; i++)
-            {
-                SyncGridRowToModel(i);
-                if (dgvComponents.Rows[i].Tag is CorridorComponentRowItem item &&
-                    item.BaselineEntityIds.Count > 0 &&
-                    (!item.IsEnabled || !item.AssemblyId.IsNull))
-                {
-                    allRows.Add(item);
-                    if (item.IsEnabled) enabledCount++;
-                }
-            }
+            string? error = null;
+            if (asmId.IsNull)
+                error = "Chưa chọn Mặt cắt (Assembly).";
+            else if (items.Count == 0 && (corrId.IsNull || _loadedExistingNames.Count == 0))
+                error = "Chưa có FeatureLine / Alignment nào trong danh sách.";
+            else if (corrId.IsNull && string.IsNullOrWhiteSpace(newName))
+                error = "Hãy nhập tên Corridor mới.";
+            else if (corrId.IsNull && _corridorList.Any(c => c.Name.Equals(newName, StringComparison.OrdinalIgnoreCase)))
+                error = $"Corridor '{newName}' đã tồn tại — hãy chọn nó trong danh sách hoặc đặt tên khác.";
 
-            bool canRemoveStale = cmbExistingCorridor.SelectedIndex > 0 && chkRemoveDeletedBaselines.Checked && _orphanDeletedBaselinesCount > 0;
-            if (enabledCount == 0 && !canRemoveStale)
+            if (error != null)
             {
-                MessageBox.Show(
-                    "Vui lòng chọn Site FeatureLine hoặc ít nhất 1 Alignment / FeatureLine có bật áp mặt cắt.",
-                    "Chưa có dữ liệu thực thi",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
+                MessageBox.Show(error, "Thiếu thông tin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
-            SiteCatalogItem? site = GetSelectedSiteItem();
-            ObjectId targetCorrId = GetSelectedTargetCorridorId();
-            string corrName = targetCorrId.IsNull
-                ? (string.IsNullOrWhiteSpace(txtCorridorName.Text) ? "COR_Tong" : txtCorridorName.Text.Trim())
-                : _corridorList.FirstOrDefault(c => c.Id == targetCorrId).Name;
-
+            SaveCurrentSettings();
             Options = new TaoCorridorTheoCauKienOptions
             {
-                ExistingCorridorId = targetCorrId,
-                CorridorName = corrName,
-                HasSiteSelection = site != null,
-                SelectedSiteId = site?.SiteId ?? ObjectId.Null,
-                SelectedSiteName = site?.SiteName ?? "",
-                IsSiteLessMode = site?.IsSiteLess ?? false,
-                DefaultAssemblyId = _lastDefaultAssemblyId,
-                SelectedCodeSetStyleId = _lastCodeSetStyleId,
-                DefaultTargetSurfaceId = _lastDefaultSurfaceId,
-                DefaultFreqTangent = (double)numFreqTangent.Value,
-                DefaultFreqCurve = (double)numFreqCurve.Value,
-                AutoRebuild = chkAutoRebuild.Checked,
-                RemoveDeletedBaselines = chkRemoveDeletedBaselines.Checked,
-                DeleteMergedSourceCorridors = chkDeleteMergedSourceCorridors.Checked,
-                ComponentRows = allRows,
-                SourceCorridorsToMerge = new List<ObjectId>(_sourceCorridorsToMerge)
+                ExistingCorridorId = corrId,
+                NewCorridorName = newName,
+                AssemblyId = asmId,
+                AssemblyName = _assemblyList[cmbAssembly.SelectedIndex].Name,
+                TargetSurfaceId = GetSelectedSurfaceId(),
+                OffsetTargetIds = new List<ObjectId>(_offsetTargetIds),
+                FreqTangent = (double)numFreqTangent.Value,
+                FreqCurve = (double)numFreqCurve.Value,
+                Items = items
             };
 
             FormAccepted = true;

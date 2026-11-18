@@ -10,229 +10,122 @@ using Exception = System.Exception;
 
 namespace MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien
 {
-    internal sealed class ExistingBaselineSnapshot
-    {
-        public Dictionary<ObjectId, List<Baseline>> FlBaselines { get; } = new Dictionary<ObjectId, List<Baseline>>();
-        public Dictionary<(ObjectId AlignId, ObjectId ProfId), List<Baseline>> AlignBaselines { get; } =
-            new Dictionary<(ObjectId, ObjectId), List<Baseline>>();
-    }
-
     internal static partial class TaoCorridorTheoCauKienService
     {
-        private static ExistingBaselineSnapshot CaptureExistingBaselineSnapshot(
-            Database db, Corridor corridor, Dictionary<string, string> clonedMap)
+        private static void ProcessItem(
+            Transaction tr,
+            Database db,
+            Editor ed,
+            TaoCorridorTheoCauKienOptions options,
+            ClassifiedTargets targets,
+            Corridor corridor,
+            BaselineItem item,
+            RunCounters counters)
         {
-            var snap = new ExistingBaselineSnapshot();
-            var clonedToSource = new Dictionary<ObjectId, ObjectId>();
-
-            foreach (var kv in clonedMap)
+            if (item.EntityId.IsNull || !item.EntityId.IsValid || item.EntityId.IsErased)
             {
-                if (TryResolveHandle(db, kv.Key, out ObjectId srcId) &&
-                    TryResolveHandle(db, kv.Value, out ObjectId clnId))
-                {
-                    clonedToSource[clnId] = srcId;
-                }
+                ed.WriteMessage($"\n  ⚠ '{item.DisplayName}' đã bị xóa khỏi bản vẽ, bỏ qua.");
+                return;
             }
 
+            Baseline? baseline = item.IsExisting ? FindBaselineByName(corridor, item.ExistingBaselineName) : null;
+            if (baseline != null)
+            {
+                SyncAlignmentProfile(ed, baseline, item);
+                if (baseline.BaselineRegions.Count == 0)
+                {
+                    AddFullLengthRegion(tr, ed, options, targets, baseline, item.DisplayName);
+                    counters.AddedRegions++;
+                    return;
+                }
+
+                foreach (BaselineRegion rg in baseline.BaselineRegions)
+                {
+                    ApplyCommonSettings(tr, ed, options, targets, rg, isNewRegion: false);
+                    counters.UpdatedRegions++;
+                    ed.WriteMessage($"\n  [=] Region '{rg.Name}' ({rg.StartStation:F2} → {rg.EndStation:F2}m): giữ lý trình, áp mặt cắt/target chung.");
+                }
+                return;
+            }
+
+            baseline = item.SourceType == BaselineSourceType.FeatureLine
+                ? AddFeatureLineBaseline(tr, db, ed, corridor, item)
+                : AddAlignmentBaseline(tr, ed, corridor, item);
+            if (baseline == null) return;
+
+            counters.AddedBaselines++;
+            AddFullLengthRegion(tr, ed, options, targets, baseline, item.DisplayName);
+            counters.AddedRegions++;
+        }
+
+        private static Baseline? FindBaselineByName(Corridor corridor, string name)
+        {
             foreach (Baseline bl in corridor.Baselines)
             {
-                if (bl.BaselineRegions.Count == 0)
-                    continue;
-
-                if (bl.IsFeatureLineBased())
-                {
-                    ObjectId flId = bl.FeatureLineId;
-                    if (flId.IsNull || !flId.IsValid || flId.IsErased) continue;
-
-                    AddBaselineToMap(snap.FlBaselines, flId, bl);
-                    if (clonedToSource.TryGetValue(flId, out ObjectId srcId))
-                        AddBaselineToMap(snap.FlBaselines, srcId, bl);
-                }
-                else
-                {
-                    var key = (bl.AlignmentId, bl.ProfileId);
-                    if (!snap.AlignBaselines.TryGetValue(key, out var list))
-                    {
-                        list = new List<Baseline>();
-                        snap.AlignBaselines[key] = list;
-                    }
-                    list.Add(bl);
-                }
+                if (bl.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+                    return bl;
             }
-
-            return snap;
+            return null;
         }
 
-        private static void AddBaselineToMap(Dictionary<ObjectId, List<Baseline>> map, ObjectId id, Baseline bl)
+        /// <summary>Alignment có sẵn: nếu người dùng đổi Profile trên bảng thì cập nhật cho Baseline.</summary>
+        private static void SyncAlignmentProfile(Editor ed, Baseline baseline, BaselineItem item)
         {
-            if (!map.TryGetValue(id, out var list))
-            {
-                list = new List<Baseline>();
-                map[id] = list;
-            }
-            if (!list.Contains(bl))
-                list.Add(bl);
-        }
-
-        private static void ProcessComponentRow(
-            Transaction tr,
-            Database db,
-            Editor ed,
-            TaoCorridorTheoCauKienOptions options,
-            CorridorComponentRowItem row,
-            Corridor targetCorridor,
-            ExistingBaselineSnapshot snapshot,
-            HashSet<ObjectId> handledPreExisting,
-            Dictionary<string, string> runtimeClonedMap,
-            ref int addedBaselines,
-            ref int addedRegions,
-            ref int keptExistingRegions)
-        {
-            if (!row.IsEnabled || row.BaselineEntityIds.Count == 0 || row.AssemblyId.IsNull)
+            if (item.SourceType != BaselineSourceType.Alignment || baseline.IsFeatureLineBased())
+                return;
+            if (item.ProfileId.IsNull || (baseline.AlignmentId == item.EntityId && baseline.ProfileId == item.ProfileId))
                 return;
 
-            foreach (ObjectId entityId in row.BaselineEntityIds)
+            try
             {
-                if (entityId.IsNull || !entityId.IsValid || entityId.IsErased)
-                    continue;
-
-                try
-                {
-                    if (row.SourceType == ComponentBaselineSourceType.FeatureLine)
-                    {
-                        ProcessFeatureLineEntity(
-                            tr, db, ed, options, row, targetCorridor, entityId,
-                            snapshot, handledPreExisting, runtimeClonedMap,
-                            ref addedBaselines, ref addedRegions, ref keptExistingRegions);
-                    }
-                    else
-                    {
-                        ProcessAlignmentEntity(
-                            tr, ed, options, row, targetCorridor, entityId,
-                            snapshot, handledPreExisting,
-                            ref addedBaselines, ref addedRegions, ref keptExistingRegions);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    ed.WriteMessage($"\n  ⚠ Lỗi xử lý đường dẫn ({entityId.Handle}): {ex.Message}");
-                }
+                baseline.SetAlignmentAndProfile(item.EntityId, item.ProfileId);
+                ed.WriteMessage($"\n  [~] Baseline '{baseline.Name}': đã đổi Profile.");
+            }
+            catch (Exception ex)
+            {
+                ed.WriteMessage($"\n  ⚠ Không đổi được Profile cho '{baseline.Name}': {ex.Message}");
             }
         }
 
-        private static void ProcessFeatureLineEntity(
-            Transaction tr,
-            Database db,
-            Editor ed,
-            TaoCorridorTheoCauKienOptions options,
-            CorridorComponentRowItem row,
-            Corridor targetCorridor,
-            ObjectId entityId,
-            ExistingBaselineSnapshot snapshot,
-            HashSet<ObjectId> handledPreExisting,
-            Dictionary<string, string> runtimeClonedMap,
-            ref int addedBaselines,
-            ref int addedRegions,
-            ref int keptExistingRegions)
+        private static Baseline? AddFeatureLineBaseline(
+            Transaction tr, Database db, Editor ed, Corridor corridor, BaselineItem item)
         {
-            // BẮT BUỘC: Nếu Baseline đã có Region sẵn trên Corridor tổng → GIỮ NGUYÊN 100% LÝ TRÌNH, KHÔNG THÊM MỚI
-            if (snapshot.FlBaselines.TryGetValue(entityId, out var existingBls) && existingBls.Count > 0)
-            {
-                if (handledPreExisting.Add(entityId))
-                    UpdatePreExistingBaselineRegions(ed, options, row, existingBls, ref keptExistingRegions);
-                return;
-            }
-
-            if (tr.GetObject(entityId, OpenMode.ForRead) is not FeatureLine fl)
-                return;
+            if (tr.GetObject(item.EntityId, OpenMode.ForRead) is not FeatureLine fl)
+                return null;
 
             EnsureFeatureLineHasName(fl);
-            string displayName = fl.Name;
-            ObjectId resolvedFlId = fl.ObjectId;
-
-            double reqStart = row.StartStation > 0.0 && row.StartStation < fl.Length2D ? row.StartStation : 0.0;
-            double reqEnd = row.EndStation > reqStart && row.EndStation <= fl.Length2D + 0.05
-                ? Math.Min(fl.Length2D, row.EndStation)
-                : fl.Length2D;
-
-            Baseline? baseline = FindNonOverlappingOrEmptyBaseline(targetCorridor, true, resolvedFlId, ObjectId.Null, reqStart, reqEnd);
-            if (baseline == null)
+            string blName = GetUniqueBaselineName(corridor, $"BL_{fl.Name}");
+            try
             {
-                string blName = GetUniqueBaselineName(targetCorridor, $"BL_{displayName}");
-                try
-                {
-                    baseline = targetCorridor.Baselines.Add(blName, resolvedFlId);
-                }
-                catch
-                {
-                    ObjectId clonedFlId = CloneFeatureLineAsIndependent(tr, db, fl, $"FL_Cln_{fl.Handle}");
-                    if (clonedFlId.IsNull) throw;
-
-                    runtimeClonedMap[GetHandleHex(fl.ObjectId)] = GetHandleHex(clonedFlId);
-                    resolvedFlId = clonedFlId;
-                    baseline = targetCorridor.Baselines.Add(blName, resolvedFlId);
-                    ed.WriteMessage($"\n  ℹ Chuyển đổi FeatureLine phụ thuộc '{displayName}' thành bản sao độc lập để thêm vào Corridor tổng.");
-                }
-                addedBaselines++;
+                return corridor.Baselines.Add(blName, fl.ObjectId);
             }
-
-            if (baseline != null)
+            catch
             {
-                CreateAndConfigureRegion(ed, options, row, targetCorridor, baseline, displayName);
-                addedRegions++;
+                // FeatureLine phụ thuộc (VD: trích từ Corridor khác) → tạo bản sao độc lập rồi thêm lại
+                ObjectId clonedId = CloneFeatureLineAsIndependent(tr, db, fl, $"FL_Cln_{fl.Handle}");
+                if (clonedId.IsNull) throw;
+                ed.WriteMessage($"\n  ℹ FeatureLine '{fl.Name}' phụ thuộc → đã tạo bản sao độc lập để làm Baseline.");
+                return corridor.Baselines.Add(blName, clonedId);
             }
         }
 
-        private static void ProcessAlignmentEntity(
-            Transaction tr,
-            Editor ed,
-            TaoCorridorTheoCauKienOptions options,
-            CorridorComponentRowItem row,
-            Corridor targetCorridor,
-            ObjectId entityId,
-            ExistingBaselineSnapshot snapshot,
-            HashSet<ObjectId> handledPreExisting,
-            ref int addedBaselines,
-            ref int addedRegions,
-            ref int keptExistingRegions)
+        private static Baseline? AddAlignmentBaseline(Transaction tr, Editor ed, Corridor corridor, BaselineItem item)
         {
-            if (tr.GetObject(entityId, OpenMode.ForRead) is not Alignment align)
-                return;
+            if (tr.GetObject(item.EntityId, OpenMode.ForRead) is not Alignment align)
+                return null;
 
-            ObjectId profileId = SelectDesignProfileId(tr, align, row.ExplicitProfileId);
+            ObjectId profileId = !item.ProfileId.IsNull && item.ProfileId.IsValid && !item.ProfileId.IsErased
+                ? item.ProfileId
+                : SelectDesignProfileId(tr, align);
             if (profileId.IsNull)
             {
-                ed.WriteMessage($"\n  ⚠ Tuyến '{align.Name}' chưa có Profile (Trắc dọc). Bỏ qua tuyến này.");
-                return;
+                ed.WriteMessage($"\n  ⚠ Tuyến '{align.Name}' chưa có Profile (Trắc dọc), bỏ qua.");
+                return null;
             }
 
-            var key = (align.ObjectId, profileId);
-            if (snapshot.AlignBaselines.TryGetValue(key, out var existingBls) && existingBls.Count > 0)
-            {
-                if (handledPreExisting.Add(entityId))
-                    UpdatePreExistingBaselineRegions(ed, options, row, existingBls, ref keptExistingRegions);
-                return;
-            }
-
-            var prof = tr.GetObject(profileId, OpenMode.ForRead) as Profile;
-            double reqStart = row.StartStation > align.StartingStation && row.StartStation < align.EndingStation
-                ? row.StartStation : align.StartingStation;
-            double reqEnd = row.EndStation > reqStart && row.EndStation <= align.EndingStation + 0.05
-                ? Math.Min(align.EndingStation, row.EndStation) : align.EndingStation;
-
-            Baseline? baseline = FindNonOverlappingOrEmptyBaseline(targetCorridor, false, align.ObjectId, profileId, reqStart, reqEnd);
-            if (baseline == null)
-            {
-                string blName = GetUniqueBaselineName(targetCorridor, $"BL_{align.Name}_{prof?.Name}");
-                baseline = targetCorridor.Baselines.Add(blName, align.ObjectId, profileId);
-                addedBaselines++;
-            }
-
-            if (baseline != null)
-            {
-                CreateAndConfigureRegion(ed, options, row, targetCorridor, baseline, align.Name);
-                addedRegions++;
-            }
+            string profName = (tr.GetObject(profileId, OpenMode.ForRead) as Profile)?.Name ?? "";
+            string blName = GetUniqueBaselineName(corridor, $"BL_{align.Name}_{profName}");
+            return corridor.Baselines.Add(blName, align.ObjectId, profileId);
         }
 
         private static void EnsureFeatureLineHasName(FeatureLine fl)
@@ -253,8 +146,8 @@ namespace MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien
                 Point3dCollection pts = srcFl.GetPoints(Autodesk.Civil.FeatureLinePointType.AllPoints);
                 if (pts == null || pts.Count < 2) return ObjectId.Null;
 
-                BlockTable bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
-                BlockTableRecord ms = (BlockTableRecord)tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForWrite);
+                var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+                var ms = (BlockTableRecord)tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForWrite);
 
                 ObjectId poly3dId;
                 using (var poly3d = new Polyline3d(Poly3dType.SimplePoly, pts, false))
@@ -281,34 +174,27 @@ namespace MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien
             }
         }
 
-        private static ObjectId SelectDesignProfileId(Transaction tr, Alignment align, ObjectId explicitProfileId)
+        /// <summary>Chọn Profile thiết kế mặc định của tuyến (ưu tiên tên DD/TK, sau đó Profile FG).</summary>
+        internal static ObjectId SelectDesignProfileId(Transaction tr, Alignment align)
         {
-            if (!explicitProfileId.IsNull && explicitProfileId.IsValid && !explicitProfileId.IsErased)
-                return explicitProfileId;
-
             ObjectIdCollection profileIds = align.GetProfileIds();
             if (profileIds == null || profileIds.Count == 0) return ObjectId.Null;
 
-            ObjectId layoutCandidate = ObjectId.Null;
+            ObjectId fgCandidate = ObjectId.Null;
             ObjectId firstValid = ObjectId.Null;
-
             foreach (ObjectId pid in profileIds)
             {
                 if (tr.GetObject(pid, OpenMode.ForRead) is not Profile prof) continue;
                 if (firstValid.IsNull) firstValid = pid;
 
                 if (prof.Name.StartsWith("DD", StringComparison.OrdinalIgnoreCase) ||
-                    prof.Name.Contains("TK", StringComparison.OrdinalIgnoreCase) ||
-                    prof.Name.Contains("Connected", StringComparison.OrdinalIgnoreCase))
-                {
+                    prof.Name.Contains("TK", StringComparison.OrdinalIgnoreCase))
                     return pid;
-                }
 
-                if (prof.ProfileType == ProfileType.FG && layoutCandidate.IsNull)
-                    layoutCandidate = pid;
+                if (prof.ProfileType == ProfileType.FG && fgCandidate.IsNull)
+                    fgCandidate = pid;
             }
-
-            return !layoutCandidate.IsNull ? layoutCandidate : firstValid;
+            return !fgCandidate.IsNull ? fgCandidate : firstValid;
         }
 
         private static string GetUniqueBaselineName(Corridor corridor, string baseName)
