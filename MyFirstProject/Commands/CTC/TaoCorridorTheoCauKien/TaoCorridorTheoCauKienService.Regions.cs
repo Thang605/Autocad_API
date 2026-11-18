@@ -110,40 +110,79 @@ namespace MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien
         {
             try
             {
-                SubassemblyTargetInfoCollection infos = region.GetTargets();
-                if (infos == null || infos.Count == 0) return;
-
-                bool modified = false;
-                foreach (SubassemblyTargetInfo ti in infos)
-                {
-                    string type = ti.TargetType.ToString();
-                    ObjectIdCollection? ids = null;
-
-                    if (type.Contains("Surface", StringComparison.OrdinalIgnoreCase))
-                        ids = IsAlive(targets.SurfaceId) ? new ObjectIdCollection { targets.SurfaceId } : new ObjectIdCollection();
-                    else if (type.Contains("Elevation", StringComparison.OrdinalIgnoreCase))
-                        ids = ToCollection(targets.ElevationIds);
-                    else if (type.Contains("Offset", StringComparison.OrdinalIgnoreCase) ||
-                             type.Contains("Width", StringComparison.OrdinalIgnoreCase))
-                        ids = ToCollection(targets.OffsetIds);
-
-                    if (ids == null) continue;
-                    try
-                    {
-                        ti.TargetIds = ids;
-                        ti.TargetToOption = SubassemblyTargetToOption.Nearest;
-                        modified = true;
-                    }
-                    catch { }
-                }
-
-                if (modified)
-                    region.SetTargets(infos);
+                var result = TryApplyTargets(region, targets, includeOffsets: true);
+                ReportSurfaceTargets(region, targets, result, ed);
             }
             catch (Exception ex)
             {
-                ed.WriteMessage($"\n    ⚠ Lưu ý khi gán Target cho Region '{region.Name}': {ex.Message}");
+                // Target mở rộng / cao độ không hợp lệ làm SetTargets lỗi → thử lại chỉ với bề mặt
+                ed.WriteMessage($"\n    ⚠ Gán Target mở rộng/cao độ cho Region '{region.Name}' lỗi: {ex.Message}. Thử lại chỉ với bề mặt...");
+                try
+                {
+                    var result = TryApplyTargets(region, targets, includeOffsets: false);
+                    ReportSurfaceTargets(region, targets, result, ed);
+                }
+                catch (Exception ex2)
+                {
+                    ed.WriteMessage($"\n    ❌ Không gán được bề mặt cho Region '{region.Name}': {ex2.Message}");
+                }
             }
+        }
+
+        /// <summary>Gán Target cho Region, trả về (số ô Target Surface của Mặt cắt, số ô đã gán bề mặt).</summary>
+        private static (int Slots, int Assigned) TryApplyTargets(BaselineRegion region, ClassifiedTargets targets, bool includeOffsets)
+        {
+            SubassemblyTargetInfoCollection infos = region.GetTargets();
+            if (infos == null || infos.Count == 0) return (0, 0);
+
+            bool modified = false;
+            int surfaceSlots = 0;
+            int surfaceCount = 0;
+            foreach (SubassemblyTargetInfo ti in infos)
+            {
+                string type = ti.TargetType.ToString();
+                bool isSurface = type.Contains("Surface", StringComparison.OrdinalIgnoreCase);
+                ObjectIdCollection? ids = null;
+                if (isSurface) surfaceSlots++;
+
+                if (isSurface)
+                    ids = IsAlive(targets.SurfaceId) ? new ObjectIdCollection { targets.SurfaceId } : new ObjectIdCollection();
+                else if (!includeOffsets)
+                    continue;
+                else if (type.Contains("Elevation", StringComparison.OrdinalIgnoreCase))
+                    ids = ToCollection(targets.ElevationIds);
+                else if (type.Contains("Offset", StringComparison.OrdinalIgnoreCase) ||
+                         type.Contains("Width", StringComparison.OrdinalIgnoreCase))
+                    ids = ToCollection(targets.OffsetIds);
+
+                if (ids == null) continue;
+
+                // Bỏ qua nếu không có gì thay đổi (Target đang rỗng và không gán mới)
+                if (ids.Count == 0 && (ti.TargetIds == null || ti.TargetIds.Count == 0)) continue;
+
+                ti.TargetIds = ids;
+                modified = true;
+                if (isSurface && ids.Count > 0) surfaceCount++;
+
+                // TargetToOption chỉ áp dụng khi có ≥ 2 Target; với 1 bề mặt sẽ ném lỗi → KHÔNG được làm hỏng việc gán
+                if (ids.Count >= 2)
+                {
+                    try { ti.TargetToOption = SubassemblyTargetToOption.Nearest; }
+                    catch { }
+                }
+            }
+
+            if (modified)
+                region.SetTargets(infos);
+            return (surfaceSlots, surfaceCount);
+        }
+
+        private static void ReportSurfaceTargets(BaselineRegion region, ClassifiedTargets targets, (int Slots, int Assigned) r, Editor ed)
+        {
+            if (r.Assigned > 0)
+                ed.WriteMessage($"\n    ✓ Region '{region.Name}': đã gán bề mặt cho {r.Assigned}/{r.Slots} Target Surface.");
+            else if (r.Slots > 0 && !IsAlive(targets.SurfaceId))
+                ed.WriteMessage($"\n    ⚠ Region '{region.Name}': Mặt cắt có {r.Slots} Target Surface nhưng chưa chọn bề mặt trên Form.");
         }
 
         private static ObjectIdCollection ToCollection(List<ObjectId> ids)
