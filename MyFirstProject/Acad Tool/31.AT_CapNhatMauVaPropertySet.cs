@@ -49,6 +49,9 @@ namespace Civil3DCsharp
         }
 
         #region Standard Property Set Definitions & Schema
+        public const string FixedComponentGroup = "CÔNG TRÌNH GIAO THÔNG";
+        public const string DefaultCategoryName = "ĐƯỜNG GIAO THÔNG";
+
         public class PropertyFieldDef
         {
             public string Name { get; set; } = "";
@@ -68,7 +71,7 @@ namespace Civil3DCsharp
                 {
                     new() { Name = "Tên công trình", DataType = Autodesk.Aec.PropertyData.DataType.Text, DefaultValue = "", Description = "Tên dự án / công trình xây dựng" },
                     new() { Name = "Vị trí", DataType = Autodesk.Aec.PropertyData.DataType.Text, DefaultValue = "", Description = "Vị trí địa lý / địa bàn công trình" },
-                    new() { Name = "Nhóm cấu kiện", DataType = Autodesk.Aec.PropertyData.DataType.Text, DefaultValue = "Hạ tầng kỹ thuật", Description = "Nhóm cấu kiện phân loại BIM" }
+                    new() { Name = "Nhóm cấu kiện", DataType = Autodesk.Aec.PropertyData.DataType.Text, DefaultValue = FixedComponentGroup, Description = "Nhóm cấu kiện phân loại BIM" }
                 }
             },
             {
@@ -76,7 +79,7 @@ namespace Civil3DCsharp
                 new List<PropertyFieldDef>
                 {
                     new() { Name = "Tên cấu kiện", DataType = Autodesk.Aec.PropertyData.DataType.Text, DefaultValue = "", Description = "Tên cấu kiện / bộ phận công trình" },
-                    new() { Name = "Hạng mục", DataType = Autodesk.Aec.PropertyData.DataType.Text, DefaultValue = "Đường giao thông", Description = "Hạng mục công trình" },
+                    new() { Name = "Hạng mục", DataType = Autodesk.Aec.PropertyData.DataType.Text, DefaultValue = DefaultCategoryName, Description = "Hạng mục công trình" },
                     new() { Name = "Loại vật liệu", DataType = Autodesk.Aec.PropertyData.DataType.Text, DefaultValue = "", Description = "Chủng loại vật liệu kết cấu" },
                     new() { Name = "Độ chặt", DataType = Autodesk.Aec.PropertyData.DataType.Text, DefaultValue = "", Description = "Hệ số đầm chặt (K95, K98...)" }
                 }
@@ -259,6 +262,20 @@ namespace Civil3DCsharp
                                 if (propDef.DataType == Autodesk.Aec.PropertyData.DataType.Real && !bimFormatId.IsNull)
                                 {
                                     try { propDef.FormatId = bimFormatId; } catch { }
+                                }
+
+                                string normDefName = NormalizePropertyName(propDef.Name);
+                                if (normDefName == "nhomcaukien")
+                                {
+                                    try { propDef.DefaultData = FixedComponentGroup; } catch { }
+                                }
+                                else if (normDefName == "hangmuc")
+                                {
+                                    string curDef = propDef.DefaultData?.ToString()?.Trim() ?? "";
+                                    if (string.IsNullOrEmpty(curDef) || string.Equals(curDef, "Đường giao thông", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        try { propDef.DefaultData = DefaultCategoryName; } catch { }
+                                    }
                                 }
                             }
 
@@ -888,7 +905,7 @@ namespace Civil3DCsharp
                                 : (!string.IsNullOrWhiteSpace(parsedInfo.VatLieu) ? parsedInfo.VatLieu : cauKien);
                             string hangMuc = !string.IsNullOrWhiteSpace(rowModel.HangMuc)
                                 ? rowModel.HangMuc
-                                : (!string.IsNullOrWhiteSpace(defaultCategory) ? defaultCategory : "Đường giao thông");
+                                : (!string.IsNullOrWhiteSpace(defaultCategory) ? defaultCategory : DefaultCategoryName);
                             string doChat = !string.IsNullOrWhiteSpace(rowModel.DoChat)
                                 ? rowModel.DoChat
                                 : CapNhatMauVaPropertySetForm.ExtractDoChat(rowModel.LayerName);
@@ -950,14 +967,16 @@ namespace Civil3DCsharp
                                             object? currentVal = null;
                                             try { currentVal = propSet.GetAt(propId); } catch { }
 
+                                            // So khớp tên thuộc tính
+                                            string norm = NormalizePropertyName(rawPropName);
+
                                             // Nếu bật tùy chọn "Chỉ điền các trường còn thiếu" và trường này đã có dữ liệu -> BẢO TOÀN, không ghi đè
-                                            if (onlyMissingProperties && !IsPropertyEmpty(currentVal))
+                                            // Riêng "Nhóm cấu kiện" luôn khóa cứng theo FixedComponentGroup ("CÔNG TRÌNH GIAO THÔNG")
+                                            if (norm != "nhomcaukien" && onlyMissingProperties && !IsPropertyEmpty(currentVal))
                                             {
                                                 continue;
                                             }
 
-                                            // So khớp tên thuộc tính
-                                            string norm = NormalizePropertyName(rawPropName);
                                             object? newVal = null;
 
                                             if (norm == "tencaukien" || norm == "caukien")
@@ -1004,7 +1023,7 @@ namespace Civil3DCsharp
                                             }
                                             else if (norm == "nhomcaukien")
                                             {
-                                                if (!string.IsNullOrWhiteSpace(projectComponentGroup)) newVal = projectComponentGroup;
+                                                newVal = FixedComponentGroup;
                                             }
 
                                             if (newVal != null)

@@ -2,9 +2,12 @@
 //
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using ClosedXML.Excel;
 
 namespace Civil3DCsharp
@@ -46,9 +49,11 @@ namespace Civil3DCsharp
                     var loaded = JsonSerializer.Deserialize<List<BimStandardPreset>>(json, JsonOptions);
                     if (loaded != null && loaded.Count > 0)
                     {
-                        // Kiểm tra xem dữ liệu JSON đã có các mục chuẩn mới (ví dụ "Tường chắn" và "Đất đắp nền K90") chưa
-                        bool hasNewStandard = loaded.Any(p => p.MaterialName.Contains("Tường chắn", StringComparison.OrdinalIgnoreCase)) &&
-                                              loaded.Any(p => p.MaterialName.Contains("K90", StringComparison.OrdinalIgnoreCase));
+                        // Kiểm tra xem dữ liệu JSON đã cập nhật theo bộ 18 mẫu mới chưa
+                        bool hasNewStandard = loaded.Any(p => p.MaterialName.Equals("Bê tông nhựa chặt 12.5", StringComparison.OrdinalIgnoreCase)) &&
+                                              loaded.Any(p => p.MaterialName.Equals("Bó lề", StringComparison.OrdinalIgnoreCase)) &&
+                                              loaded.Any(p => p.MaterialName.Equals("Gờ phân cách", StringComparison.OrdinalIgnoreCase)) &&
+                                              !loaded.Any(p => p.GroupName.StartsWith("1-Hệ thống", StringComparison.OrdinalIgnoreCase));
                         if (hasNewStandard)
                         {
                             return loaded;
@@ -115,8 +120,8 @@ namespace Civil3DCsharp
             {
                 "STT",
                 "Mã Mẫu",
-                "Hạng Mục / Cấu Kiện",
-                "Vật Liệu / Loại Kết Cấu",
+                "Hạng Mục",
+                "Vật Liệu",
                 "R",
                 "G",
                 "B",
@@ -345,5 +350,152 @@ namespace Civil3DCsharp
 
             return result;
         }
+
+        #region Material Color Matching Helpers
+        public static string RemoveVietnameseDiacritics(string? input)
+        {
+            if (string.IsNullOrEmpty(input)) return "";
+            string formD = input.Normalize(NormalizationForm.FormD);
+            var sb = new StringBuilder(formD.Length);
+            foreach (char c in formD)
+            {
+                if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+                {
+                    sb.Append(c == 'đ' ? 'd' : (c == 'Đ' ? 'D' : c));
+                }
+            }
+            return sb.ToString().Normalize(NormalizationForm.FormC);
+        }
+
+        public static string NormalizeCompact(string? input)
+        {
+            if (string.IsNullOrWhiteSpace(input)) return "";
+            string ascii = RemoveVietnameseDiacritics(input).ToUpperInvariant().Trim();
+            return Regex.Replace(ascii, @"[^A-Z0-9]", "");
+        }
+
+        public static string NormalizeTokens(string? input)
+        {
+            if (string.IsNullOrWhiteSpace(input)) return "";
+            string dotted = Regex.Replace(input, @"(?<=\d),(?=\d)", ".");
+            string ascii = RemoveVietnameseDiacritics(dotted).ToUpperInvariant().Trim();
+            return Regex.Replace(ascii, @"[^A-Z0-9.]+", " ").Trim();
+        }
+
+        /// <summary>
+        /// Nhận diện mẫu màu chuẩn trực tiếp từ Tên vật liệu (không dựa vào tên cấu kiện).
+        /// </summary>
+        public static BimStandardPreset? FindPresetByMaterial(string? materialName, IEnumerable<BimStandardPreset>? presets)
+        {
+            if (string.IsNullOrWhiteSpace(materialName) || presets == null) return null;
+
+            var presetList = presets as IList<BimStandardPreset> ?? presets.ToList();
+            if (presetList.Count == 0) return null;
+
+            string normMat = NormalizeCompact(materialName);
+            string tokenMat = NormalizeTokens(materialName);
+            if (string.IsNullOrEmpty(normMat) || string.IsNullOrEmpty(tokenMat)) return null;
+
+            // 1. Khớp chính xác tên vật liệu
+            foreach (var p in presetList)
+            {
+                if (NormalizeCompact(p.MaterialName) == normMat)
+                    return p;
+            }
+
+            // 2. Khớp chính xác từ khóa
+            foreach (var p in presetList)
+            {
+                if (p.Keywords != null && p.Keywords.Any(kw => NormalizeCompact(kw) == normMat))
+                    return p;
+            }
+
+            // 3. Khớp cụm từ nguyên vẹn theo token (ưu tiên chuỗi dài nhất trước)
+            string paddedTokenMat = " " + tokenMat + " ";
+            var tokenCandidates = new List<(BimStandardPreset preset, int length)>();
+            foreach (var p in presetList)
+            {
+                string tMat = NormalizeTokens(p.MaterialName);
+                if (!string.IsNullOrEmpty(tMat) && paddedTokenMat.Contains(" " + tMat + " "))
+                {
+                    tokenCandidates.Add((p, tMat.Length));
+                }
+                if (p.Keywords != null)
+                {
+                    foreach (var kw in p.Keywords)
+                    {
+                        string tKw = NormalizeTokens(kw);
+                        if (!string.IsNullOrEmpty(tKw) && paddedTokenMat.Contains(" " + tKw + " "))
+                        {
+                            tokenCandidates.Add((p, tKw.Length));
+                        }
+                    }
+                }
+            }
+            if (tokenCandidates.Count > 0)
+            {
+                return tokenCandidates.OrderByDescending(x => x.length).First().preset;
+            }
+
+            // 4. Khớp chuỗi con (>= 4 ký tự, ưu tiên khóa dài nhất trước)
+            var subCandidates = new List<(BimStandardPreset preset, int length)>();
+            foreach (var p in presetList)
+            {
+                string cMat = NormalizeCompact(p.MaterialName);
+                if (cMat.Length >= 4 && normMat.Contains(cMat))
+                {
+                    subCandidates.Add((p, cMat.Length));
+                }
+                if (p.Keywords != null)
+                {
+                    foreach (var kw in p.Keywords)
+                    {
+                        string cKw = NormalizeCompact(kw);
+                        if (cKw.Length >= 4 && normMat.Contains(cKw))
+                        {
+                            subCandidates.Add((p, cKw.Length));
+                        }
+                    }
+                }
+            }
+            if (subCandidates.Count > 0)
+            {
+                return subCandidates.OrderByDescending(x => x.length).First().preset;
+            }
+
+            // 5. Viết tắt vật liệu giao thông thông dụng trên tên vật liệu
+            string? aliasCode = MatchTrafficMaterialAliasCode(tokenMat, normMat);
+            if (!string.IsNullOrEmpty(aliasCode))
+            {
+                var byCode = presetList.FirstOrDefault(p => string.Equals(p.Code, aliasCode, StringComparison.OrdinalIgnoreCase));
+                if (byCode != null) return byCode;
+            }
+
+            return null;
+        }
+
+        private static string? MatchTrafficMaterialAliasCode(string tokenMat, string normMat)
+        {
+            if (Regex.IsMatch(tokenMat, @"\b(BTNC|BTN|C)\s*12\.5\b") || normMat.Contains("BTNC125") || normMat.Contains("BTN125"))
+                return "1.1";
+            if (Regex.IsMatch(tokenMat, @"\b(BTNC|BTN|C)\s*16\b") || normMat.Contains("BTNC16") || normMat.Contains("BTN16"))
+                return "1.2";
+            if (Regex.IsMatch(tokenMat, @"\b(BTNC|BTN|C)\s*19\b") || normMat.Contains("BTNC19") || normMat.Contains("BTN19"))
+                return "1.3";
+            if (Regex.IsMatch(tokenMat, @"\bCPDD\s*(LOAI\s*1|L1|1)\b") || Regex.IsMatch(tokenMat, @"\bDMAX\s*25\b") || normMat.Contains("CPDDLOAI1") || normMat.Contains("CPDDL1"))
+                return "1.4";
+            if (Regex.IsMatch(tokenMat, @"\bCPDD\s*(LOAI\s*2|L2|2)\b") || Regex.IsMatch(tokenMat, @"\bDMAX\s*37\.5\b") || normMat.Contains("CPDDLOAI2") || normMat.Contains("CPDDL2"))
+                return "1.5";
+            if (Regex.IsMatch(tokenMat, @"\bK\s*90\b") || normMat.Contains("K90"))
+                return "1.6";
+            if (Regex.IsMatch(tokenMat, @"\bK\s*95\b") || normMat.Contains("K95"))
+                return "1.7";
+            if (Regex.IsMatch(tokenMat, @"\bK\s*98\b") || normMat.Contains("K98"))
+                return "1.8";
+            if (Regex.IsMatch(tokenMat, @"\bBTXM\b") || normMat.Contains("BTXM"))
+                return "1.17";
+            return null;
+        }
+        #endregion
     }
 }

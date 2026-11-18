@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
@@ -31,9 +32,13 @@ namespace Civil3DCsharp
         public byte B { get; set; }
         public string[] Keywords { get; set; } = Array.Empty<string>();
 
+        [JsonIgnore]
         public string DisplayName => $"[{Code}] {MaterialName} - RGB({R},{G},{B})";
+        [JsonIgnore]
         public DrawingColor DrawingColor => DrawingColor.FromArgb(R, G, B);
+        [JsonIgnore]
         public string HexCode => $"#{R:X2}{G:X2}{B:X2}";
+        [JsonIgnore]
         public string RgbText => $"({R}, {G}, {B})";
 
         public BimStandardPreset Clone()
@@ -105,171 +110,30 @@ namespace Civil3DCsharp
         private static int _lastSelectedTab = 0;
         #endregion
 
-        #region Bảng Mẫu Màu Chuẩn BIM / EIR BEP T27 (Bảng 8-7)
+        #region Bảng Mẫu Màu Chuẩn BIM / EIR BEP T27 (Đường Giao Thông)
         public static List<BimStandardPreset> GetDefaultPresets()
         {
+            const string defaultGroup = "ĐƯỜNG GIAO THÔNG";
             return new List<BimStandardPreset>
             {
-                // 1-Hệ thống đường giao thông (Bảng màu chuẩn mới)
-                new BimStandardPreset {
-                    Code = "1.1",
-                    GroupName = "1-Hệ thống đường giao thông",
-                    MaterialName = "Bê tông nhựa chặt 19",
-                    R = 80, G = 80, B = 80,
-                    Keywords = new[] { "BTNC19", "BTNC_19", "BTN19", "ASPHALT19", "C19", "MAT_DUONG_19", "BTN_19", "BTNC", "MAT_DUONG", "BE_TONG_NHUA" }
-                },
-                new BimStandardPreset {
-                    Code = "1.2",
-                    GroupName = "1-Hệ thống đường giao thông",
-                    MaterialName = "CPĐD loại 1 Dmax 25",
-                    R = 55, G = 108, B = 189,
-                    Keywords = new[] { "CPDD1", "CPDD_1", "CPDDLOAI1", "CPDD_LOAI_1", "BASE", "CPDD_L1", "DMAX25", "DMAX_25" }
-                },
-                new BimStandardPreset {
-                    Code = "1.3",
-                    GroupName = "1-Hệ thống đường giao thông",
-                    MaterialName = "CPĐD loại 2 Dmax 37.5",
-                    R = 61, G = 120, B = 210,
-                    Keywords = new[] { "CPDD2", "CPDD_2", "CPDDLOAI2", "CPDD_LOAI_2", "SUBBASE", "CPDD_L2", "DMAX37", "DMAX_37" }
-                },
-                new BimStandardPreset {
-                    Code = "1.4",
-                    GroupName = "1-Hệ thống đường giao thông",
-                    MaterialName = "Đất đắp nền K90",
-                    R = 0, G = 165, B = 82,
-                    Keywords = new[] { "K90", "K_90", "DATK90", "DAT_K90", "DAP_K90", "NEN_K90", "DAP_NEN_K90" }
-                },
-                new BimStandardPreset {
-                    Code = "1.5",
-                    GroupName = "1-Hệ thống đường giao thông",
-                    MaterialName = "Đất đắp nền K95",
-                    R = 255, G = 255, B = 128,
-                    Keywords = new[] { "K95", "K_95", "DATK95", "DAT_K95", "DAP_K95", "NEN_K95", "DAP_NEN_K95" }
-                },
-                new BimStandardPreset {
-                    Code = "1.6",
-                    GroupName = "1-Hệ thống đường giao thông",
-                    MaterialName = "Đất đắp nền K98",
-                    R = 70, G = 110, B = 50,
-                    Keywords = new[] { "K98", "K_98", "DATK98", "DAT_K98", "DAP_K98", "NEN_K98", "DAP_NEN_K98", "DAM_CHAT" }
-                },
-                new BimStandardPreset {
-                    Code = "1.7",
-                    GroupName = "1-Hệ thống đường giao thông",
-                    MaterialName = "Đào nền",
-                    R = 80, G = 80, B = 50,
-                    Keywords = new[] { "DAO", "DAO_NEN", "EXCAVATION", "CUT", "NEN_DAO", "TALUY_DAO" }
-                },
-                new BimStandardPreset {
-                    Code = "1.8",
-                    GroupName = "1-Hệ thống đường giao thông",
-                    MaterialName = "Bề mặt vỉa hè trồng cỏ",
-                    R = 101, G = 168, B = 67,
-                    Keywords = new[] { "TRONGCO", "TRONG_CO", "CO", "GRASS", "THAM_CO", "VIA_HE_CO" }
-                },
-                new BimStandardPreset {
-                    Code = "1.9",
-                    GroupName = "1-Hệ thống đường giao thông",
-                    MaterialName = "Bề mặt vỉa hè BTXM hoặc lát đá",
-                    R = 255, G = 128, B = 0,
-                    Keywords = new[] { "VIAHE", "VIA_HE", "LAT_GACH", "LAT_DA", "PAVEMENT", "SIDEWALK", "GACH_VIA_HE", "BE_MAT_VIA_HE", "VIA_HE_BTXM", "LATDA" }
-                },
-                new BimStandardPreset {
-                    Code = "1.10",
-                    GroupName = "1-Hệ thống đường giao thông",
-                    MaterialName = "Đá dăm đệm",
-                    R = 181, G = 53, B = 53,
-                    Keywords = new[] { "DADAM", "DA_DAM", "DEM", "AGGREGATE", "DADAMDEM", "DA_DAM_DEM" }
-                },
-                new BimStandardPreset {
-                    Code = "1.11",
-                    GroupName = "1-Hệ thống đường giao thông",
-                    MaterialName = "Tường chắn",
-                    R = 192, G = 192, B = 192,
-                    Keywords = new[] { "TUONGCHAN", "TUONG_CHAN", "RETAINING_WALL", "TUONG_CHAN_BT", "TUONG_CHAN_BTCT", "TUONG_CHAN_DAT", "RETAINING" }
-                },
-                new BimStandardPreset {
-                    Code = "1.12",
-                    GroupName = "1-Hệ thống đường giao thông",
-                    MaterialName = "Các cấu kiện BTXM",
-                    R = 192, G = 192, B = 192,
-                    Keywords = new[] { "BTXM", "BO_VIA", "DANH_RANG", "CONCRETE_STRUCTURE", "BOVIA", "TAM_DAN", "TAM_DAN_BTXM" }
-                },
-                new BimStandardPreset {
-                    Code = "1.13",
-                    GroupName = "1-Hệ thống đường giao thông",
-                    MaterialName = "Các loại cấu kiện khác",
-                    R = 128, G = 128, B = 128,
-                    Keywords = new[] { "CAUKIEN", "STRUCTURE", "OTHER", "CAU_KIEN", "PHU_TRO", "KHAC" }
-                },
-
-                // 2-Mạng lưới thoát nước mưa
-                new BimStandardPreset {
-                    Code = "2",
-                    GroupName = "2-Mạng lưới thoát nước mưa",
-                    MaterialName = "Mạng lưới thoát nước mưa",
-                    R = 0, G = 0, B = 255,
-                    Keywords = new[] { "MUA", "TNM", "THOATNUOCMUA", "THOAT_NUOC_MUA", "STORM", "RAIN", "DRAINAGE", "HO_GA_MUA", "CONG_MUA" }
-                },
-
-                // 3-Mạng lưới thoát nước thải
-                new BimStandardPreset {
-                    Code = "3",
-                    GroupName = "3-Mạng lưới thoát nước thải",
-                    MaterialName = "Mạng lưới thoát nước thải",
-                    R = 100, G = 50, B = 150,
-                    Keywords = new[] { "THAI", "TNT", "THOATNUOCTHAI", "THOAT_NUOC_THAI", "SEWER", "WASTE", "NUOCTHAI", "HO_GA_THAI", "CONG_THAI" }
-                },
-
-                // 4-Mạng lưới chiếu sáng
-                new BimStandardPreset {
-                    Code = "4",
-                    GroupName = "4-Mạng lưới chiếu sáng",
-                    MaterialName = "Mạng lưới chiếu sáng",
-                    R = 255, G = 150, B = 0,
-                    Keywords = new[] { "CHIEUSANG", "CHIEU_SANG", "CS", "LIGHTING", "DEN", "COT_DEN", "CAP_CS" }
-                },
-
-                // 5-Mạng lưới cấp điện
-                new BimStandardPreset {
-                    Code = "5",
-                    GroupName = "5-Mạng lưới cấp điện",
-                    MaterialName = "Mạng lưới cấp điện",
-                    R = 255, G = 250, B = 0,
-                    Keywords = new[] { "DIEN", "CAPDIEN", "CAP_DIEN", "POWER", "ELECTRIC", "HA_THE", "TRUNG_THE", "TBA" }
-                },
-
-                // 6-Mạng lưới thông tin liên lạc
-                new BimStandardPreset {
-                    Code = "6",
-                    GroupName = "6-Mạng lưới thông tin liên lạc",
-                    MaterialName = "Mạng lưới thông tin liên lạc",
-                    R = 0, G = 255, B = 0,
-                    Keywords = new[] { "TTLL", "THONGTIN", "THONG_TIN", "LIENLAC", "LIEN_LAC", "TELECOM", "CAP_QUANG", "BE_CAP" }
-                },
-
-                // 7-Phần cống ngang, cầu
-                new BimStandardPreset {
-                    Code = "7.1",
-                    GroupName = "7-Phần cống ngang, cầu",
-                    MaterialName = "Bê tông nhựa (BTNR 12.5, BTNC 12.5, BTNC 16, ...)",
-                    R = 102, G = 102, B = 102,
-                    Keywords = new[] { "BTNR", "BTNC12", "BTNC_12", "BTNR12", "ASPHALT_BRIDGE", "MAT_CAU" }
-                },
-                new BimStandardPreset {
-                    Code = "7.2",
-                    GroupName = "7-Phần cống ngang, cầu",
-                    MaterialName = "Bê tông cốt thép",
-                    R = 130, G = 130, B = 130,
-                    Keywords = new[] { "BTCT", "BETONGCOTTHEP", "BE_TONG_COT_THEP", "RC", "M400", "M300", "M350", "MO_TRU", "DAM_CAU", "THAN_CONG" }
-                },
-                new BimStandardPreset {
-                    Code = "7.3",
-                    GroupName = "7-Phần cống ngang, cầu",
-                    MaterialName = "Thép",
-                    R = 224, G = 223, B = 219,
-                    Keywords = new[] { "THEP", "STEEL", "GIA_CO", "COT_THEP", "LAN_CAN_THEP", "GIA_CO_THEP" }
-                }
+                new BimStandardPreset { Code = "1.1", GroupName = defaultGroup, MaterialName = "Bê tông nhựa chặt 12.5", R = 80, G = 80, B = 80, Keywords = new[] { "Bê tông nhựa chặt 12.5" } },
+                new BimStandardPreset { Code = "1.2", GroupName = defaultGroup, MaterialName = "Bê tông nhựa chặt 16", R = 80, G = 80, B = 80, Keywords = new[] { "Bê tông nhựa chặt 16" } },
+                new BimStandardPreset { Code = "1.3", GroupName = defaultGroup, MaterialName = "Bê tông nhựa chặt 19", R = 80, G = 80, B = 80, Keywords = new[] { "Bê tông nhựa chặt 19" } },
+                new BimStandardPreset { Code = "1.4", GroupName = defaultGroup, MaterialName = "CPĐD loại 1 Dmax 25", R = 55, G = 108, B = 189, Keywords = new[] { "CPĐD loại 1 Dmax 25" } },
+                new BimStandardPreset { Code = "1.5", GroupName = defaultGroup, MaterialName = "CPĐD loại 2 Dmax 37.5", R = 61, G = 120, B = 210, Keywords = new[] { "CPĐD loại 2 Dmax 37.5" } },
+                new BimStandardPreset { Code = "1.6", GroupName = defaultGroup, MaterialName = "Đất đắp nền K90", R = 0, G = 165, B = 82, Keywords = new[] { "Đất đắp nền K90" } },
+                new BimStandardPreset { Code = "1.7", GroupName = defaultGroup, MaterialName = "Đất đắp nền K95", R = 255, G = 255, B = 128, Keywords = new[] { "Đất đắp nền K95" } },
+                new BimStandardPreset { Code = "1.8", GroupName = defaultGroup, MaterialName = "Đất đắp nền K98", R = 70, G = 110, B = 50, Keywords = new[] { "Đất đắp nền K98" } },
+                new BimStandardPreset { Code = "1.9", GroupName = defaultGroup, MaterialName = "Đào nền", R = 80, G = 80, B = 50, Keywords = new[] { "Đào nền" } },
+                new BimStandardPreset { Code = "1.10", GroupName = defaultGroup, MaterialName = "Trồng cỏ", R = 101, G = 168, B = 67, Keywords = new[] { "Trồng cỏ" } },
+                new BimStandardPreset { Code = "1.11", GroupName = defaultGroup, MaterialName = "Vỉa hè", R = 255, G = 128, B = 0, Keywords = new[] { "Vỉa hè" } },
+                new BimStandardPreset { Code = "1.12", GroupName = defaultGroup, MaterialName = "Đá dăm đệm", R = 181, G = 53, B = 53, Keywords = new[] { "Đá dăm đệm" } },
+                new BimStandardPreset { Code = "1.13", GroupName = defaultGroup, MaterialName = "Tường chắn", R = 192, G = 192, B = 192, Keywords = new[] { "Tường chắn" } },
+                new BimStandardPreset { Code = "1.14", GroupName = defaultGroup, MaterialName = "Bó vỉa", R = 192, G = 192, B = 192, Keywords = new[] { "Bó vỉa" } },
+                new BimStandardPreset { Code = "1.15", GroupName = defaultGroup, MaterialName = "Bó lề", R = 192, G = 192, B = 192, Keywords = new[] { "Bó lề" } },
+                new BimStandardPreset { Code = "1.16", GroupName = defaultGroup, MaterialName = "Gờ phân cách", R = 192, G = 192, B = 192, Keywords = new[] { "Gờ phân cách" } },
+                new BimStandardPreset { Code = "1.17", GroupName = defaultGroup, MaterialName = "Các cấu kiện BTXM", R = 192, G = 192, B = 192, Keywords = new[] { "Các cấu kiện BTXM" } },
+                new BimStandardPreset { Code = "1.18", GroupName = defaultGroup, MaterialName = "Các loại cấu kiện khác", R = 128, G = 128, B = 128, Keywords = new[] { "Các loại cấu kiện khác" } }
             };
         }
         #endregion
