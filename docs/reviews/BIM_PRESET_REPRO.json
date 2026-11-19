@@ -1,0 +1,26 @@
+{
+  "Method": "Executed original LoadPresets and SavePresets methods extracted by Roslyn. Only storage directory and default-list provider replaced with isolated fixtures. Actual APPDATA not accessed. Expected: reopening preserves a valid saved custom preset list.",
+  "Results": [
+    {
+      "Version": "baseline",
+      "Sandbox": "C:\\Users\\ltt01\\AppData\\Local\\Temp\\codex-bim-probe-c7d9b3caf45f41f782cb07a74acf6a3c",
+      "Result": {
+        "Preserved": true,
+        "Loaded": [
+          "T\u01B0\u1EDDng ch\u1EAFn t\u00F9y ch\u1EC9nh",
+          "\u0110\u1EA5t \u0111\u1EAFp K90"
+        ]
+      }
+    },
+    {
+      "Version": "reviewed",
+      "Sandbox": "C:\\Users\\ltt01\\AppData\\Local\\Temp\\codex-bim-probe-3a72a1bbfe544c4b83d0b5e39afcdda8",
+      "Result": {
+        "Preserved": false,
+        "Loaded": [
+          "DEFAULT_SENTINEL"
+        ]
+      }
+    }
+  ]
+}

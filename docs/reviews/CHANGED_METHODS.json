@@ -1,0 +1,2998 @@
+{
+  "Baseline": "2f9a0c8",
+  "Method": "Compare method/constructor body tokens ignoring whitespace and comments; matching namespace, type, method and parameter declarations. Not semantic equivalence or runtime coverage.",
+  "ChangedOrAdded": [
+    {
+      "Key": "Civil3DCsharp.CAD.ET_DanhSoThuTu()",
+      "File": "MyFirstProject/Acad Tool/01.CAD.cs",
+      "Line": 111,
+      "Lines": 36,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_TongKichThuoc.AT_TongDoDai_Replace()",
+      "File": "MyFirstProject/Acad Tool/23.AT_TongKichThuoc_Replace.cs",
+      "Line": 19,
+      "Lines": 3,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_TongKichThuoc.AT_TongDoDai_Full()",
+      "File": "MyFirstProject/Acad Tool/23.AT_TongKichThuoc_Replace.cs",
+      "Line": 24,
+      "Lines": 3,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_TongKichThuoc.AT_TongDoDai_Replace2()",
+      "File": "MyFirstProject/Acad Tool/23.AT_TongKichThuoc_Replace.cs",
+      "Line": 29,
+      "Lines": 3,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_TongKichThuoc.AT_TongDoDai_Replace_CongThem()",
+      "File": "MyFirstProject/Acad Tool/23.AT_TongKichThuoc_Replace.cs",
+      "Line": 34,
+      "Lines": 3,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_TongKichThuoc.ET_TongDienTich_Full()",
+      "File": "MyFirstProject/Acad Tool/23.AT_TongKichThuoc_Replace.cs",
+      "Line": 39,
+      "Lines": 3,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_TongKichThuoc.AT_TongDienTich_Replace()",
+      "File": "MyFirstProject/Acad Tool/23.AT_TongKichThuoc_Replace.cs",
+      "Line": 44,
+      "Lines": 3,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_TongKichThuoc.AT_TongDienTich_Replace2()",
+      "File": "MyFirstProject/Acad Tool/23.AT_TongKichThuoc_Replace.cs",
+      "Line": 49,
+      "Lines": 3,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_TongKichThuoc.AT_TongDienTich_Replace_CongThem()",
+      "File": "MyFirstProject/Acad Tool/23.AT_TongKichThuoc_Replace.cs",
+      "Line": 54,
+      "Lines": 3,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_TongKichThuoc.Run(string command, Func\u003CDocument, CadSelectionForm\u003E createForm)",
+      "File": "MyFirstProject/Acad Tool/23.AT_TongKichThuoc_Replace.cs",
+      "Line": 58,
+      "Lines": 15,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_CN_CopyNoiDungText.CopyNoiDung()",
+      "File": "MyFirstProject/Acad Tool/26.AT_CN_CopyNoiDungText.cs",
+      "Line": 70,
+      "Lines": 146,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.DanhSoTextForm.DanhSoTextForm()",
+      "File": "MyFirstProject/Acad Tool/27.AT_Danh_SoThuTu_Text.cs",
+      "Line": 36,
+      "Lines": 15,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.DanhSoTextForm.RestoreLastSettings()",
+      "File": "MyFirstProject/Acad Tool/27.AT_Danh_SoThuTu_Text.cs",
+      "Line": 53,
+      "Lines": 7,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.DanhSoTextForm.SaveCurrentSettings()",
+      "File": "MyFirstProject/Acad Tool/27.AT_Danh_SoThuTu_Text.cs",
+      "Line": 62,
+      "Lines": 7,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_DanhSoThuTu_Text_Class.ET_DanhSoThuTu()",
+      "File": "MyFirstProject/Acad Tool/27.AT_Danh_SoThuTu_Text.cs",
+      "Line": 72,
+      "Lines": 2,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_DanhSoThuTu_Text_Class.ExecuteNumbering()",
+      "File": "MyFirstProject/Acad Tool/27.AT_Danh_SoThuTu_Text.cs",
+      "Line": 76,
+      "Lines": 65,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetCmd.GetOrCreatePropertySetDefinition(Transaction tr, Database db, string psetName, List\u003CPropertyFieldDef\u003E desiredDefs)",
+      "File": "MyFirstProject/Acad Tool/31.AT_CapNhatMauVaPropertySet.cs",
+      "Line": 226,
+      "Lines": 139,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetCmd.ExecuteUpdateAll(\r\n            List\u003CLayerBimRowModel\u003E rows,\r\n            bool updateColor,\r\n            bool updateDescription,\r\n            bool applyByLayer,\r\n            bool unlockLayers,\r\n            bool updatePropertySet,\r\n            bool onlyMissingProperties,\r\n            string projectTitle,\r\n            string projectLocation,\r\n            string projectComponentGroup,\r\n            string defaultCategory,\r\n            Action\u003Cstring\u003E log,\r\n            System.Windows.Forms.IWin32Window? owner = null)",
+      "File": "MyFirstProject/Acad Tool/31.AT_CapNhatMauVaPropertySet.cs",
+      "Line": 493,
+      "Lines": 667,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.BimPresetManager.LoadPresets()",
+      "File": "MyFirstProject/Acad Tool/BimPresetManager.cs",
+      "Line": 42,
+      "Lines": 36,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.BimPresetManager.ExportPresetsToExcel(string filePath, IEnumerable\u003CBimStandardPreset\u003E presets)",
+      "File": "MyFirstProject/Acad Tool/BimPresetManager.cs",
+      "Line": 114,
+      "Lines": 83,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.BimPresetManager.RemoveVietnameseDiacritics(string? input)",
+      "File": "MyFirstProject/Acad Tool/BimPresetManager.cs",
+      "Line": 355,
+      "Lines": 14,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.BimPresetManager.NormalizeCompact(string? input)",
+      "File": "MyFirstProject/Acad Tool/BimPresetManager.cs",
+      "Line": 370,
+      "Lines": 6,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.BimPresetManager.NormalizeTokens(string? input)",
+      "File": "MyFirstProject/Acad Tool/BimPresetManager.cs",
+      "Line": 377,
+      "Lines": 7,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.BimPresetManager.FindPresetByMaterial(string? materialName, IEnumerable\u003CBimStandardPreset\u003E? presets)",
+      "File": "MyFirstProject/Acad Tool/BimPresetManager.cs",
+      "Line": 388,
+      "Lines": 88,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.BimPresetManager.MatchTrafficMaterialAliasCode(string tokenMat, string normMat)",
+      "File": "MyFirstProject/Acad Tool/BimPresetManager.cs",
+      "Line": 477,
+      "Lines": 22,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauLayerForm.GetDefaultPresets()",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauLayerForm.cs",
+      "Line": 114,
+      "Lines": 25,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.DgvLayers_EditingControlShowing(object? sender, DataGridViewEditingControlShowingEventArgs e)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.cs",
+      "Line": 61,
+      "Lines": 17,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.VatLieuCombo_DropDownClosed(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.cs",
+      "Line": 79,
+      "Lines": 7,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.DgvLayers_CellValidating(object? sender, DataGridViewCellValidatingEventArgs e)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.cs",
+      "Line": 87,
+      "Lines": 12,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.DgvLayers_CellValueChanged(object? sender, DataGridViewCellEventArgs e)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.cs",
+      "Line": 100,
+      "Lines": 36,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.OnVatLieuCellChanged(DataGridViewRow row, LayerBimRowModel model)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.cs",
+      "Line": 137,
+      "Lines": 33,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.DgvLayers_CellClick(object? sender, DataGridViewCellEventArgs e)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.cs",
+      "Line": 171,
+      "Lines": 11,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.PromptCustomColor(LayerBimRowModel model, DataGridViewRow row)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.cs",
+      "Line": 183,
+      "Lines": 22,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.BtnAutoMatchAll_Click(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.cs",
+      "Line": 208,
+      "Lines": 21,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.BtnPickObject_Click(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.cs",
+      "Line": 230,
+      "Lines": 38,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.ReadPickedEntityPropertySet(Transaction tr, Entity ent)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.cs",
+      "Line": 269,
+      "Lines": 31,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.SetVisibleLayersChecked(bool isChecked)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.cs",
+      "Line": 301,
+      "Lines": 26,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.BtnExecute_Click(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.cs",
+      "Line": 330,
+      "Lines": 62,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.WriteCommandLineLog(string message)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.cs",
+      "Line": 393,
+      "Lines": 8,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.TxtHangMuc_TextChanged(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.cs",
+      "Line": 402,
+      "Lines": 14,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.CapNhatMauVaPropertySetForm_FormClosing(object? sender, FormClosingEventArgs e)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.cs",
+      "Line": 417,
+      "Lines": 12,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.SaveCurrentSettings()",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.cs",
+      "Line": 430,
+      "Lines": 38,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.RestoreLastSettings()",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.cs",
+      "Line": 469,
+      "Lines": 26,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.LoadDataFromDrawing()",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Data.cs",
+      "Line": 21,
+      "Lines": 141,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.ReadEntityPropertyHints(\r\n            Transaction tr,\r\n            Entity ent,\r\n            Dictionary\u003CObjectId, List\u003C(string normName, string rawName)\u003E\u003E pdefCache,\r\n            string layerName,\r\n            Dictionary\u003Cstring, string\u003E psetMaterialByLayer,\r\n            ref string projectTitle,\r\n            ref string location)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Data.cs",
+      "Line": 163,
+      "Lines": 57,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.ApplyMaterialColor(LayerBimRowModel model)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Data.cs",
+      "Line": 224,
+      "Lines": 26,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.PopulateVatLieuDropdownItems()",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Data.cs",
+      "Line": 251,
+      "Lines": 22,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.EnsureVatLieuComboItem(string value)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Data.cs",
+      "Line": 274,
+      "Lines": 7,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.PopulateLayersGrid()",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Data.cs",
+      "Line": 282,
+      "Lines": 1,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.FilterLayersGrid()",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Data.cs",
+      "Line": 284,
+      "Lines": 53,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.FormatEntityCount(LayerBimRowModel m)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Data.cs",
+      "Line": 338,
+      "Lines": 7,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.UpdateSummary()",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Data.cs",
+      "Line": 346,
+      "Lines": 12,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.PopulatePresetReferenceGrid()",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Excel.cs",
+      "Line": 17,
+      "Lines": 26,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.UpdatePresetStats()",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Excel.cs",
+      "Line": 44,
+      "Lines": 7,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.SyncGridToPresetsList()",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Excel.cs",
+      "Line": 52,
+      "Lines": 19,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.SyncPresetsToMainTab()",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Excel.cs",
+      "Line": 72,
+      "Lines": 12,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.DgvPresets_CellClick(object? sender, DataGridViewCellEventArgs e)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Excel.cs",
+      "Line": 85,
+      "Lines": 8,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.PromptPresetColor(int rowIndex)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Excel.cs",
+      "Line": 104,
+      "Lines": 25,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.DgvPresets_CellValueChanged(object? sender, DataGridViewCellEventArgs e)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Excel.cs",
+      "Line": 130,
+      "Lines": 23,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.BtnAddPreset_Click(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Excel.cs",
+      "Line": 154,
+      "Lines": 23,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.BtnDeletePreset_Click(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Excel.cs",
+      "Line": 178,
+      "Lines": 19,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.BtnSavePresets_Click(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Excel.cs",
+      "Line": 198,
+      "Lines": 15,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.BtnResetPresets_Click(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Excel.cs",
+      "Line": 214,
+      "Lines": 10,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.BtnImportPresetExcel_Click(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Excel.cs",
+      "Line": 225,
+      "Lines": 27,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.BtnExportPresetExcel_Click(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Excel.cs",
+      "Line": 253,
+      "Lines": 29,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.BtnExportExcel_Click(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Excel.cs",
+      "Line": 285,
+      "Lines": 85,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.BtnImportExcel_Click(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Excel.cs",
+      "Line": 371,
+      "Lines": 126,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.OpenExcelPrompt(string filePath, string titleMsg)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Excel.cs",
+      "Line": 498,
+      "Lines": 8,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.InitializeComponent()",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Layout.cs",
+      "Line": 56,
+      "Lines": 50,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.BuildTabMainCoordination()",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Layout.cs",
+      "Line": 107,
+      "Lines": 20,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.BuildProjectInfoGroup()",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Layout.cs",
+      "Line": 128,
+      "Lines": 62,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.BuildLayersGroup()",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Layout.cs",
+      "Line": 191,
+      "Lines": 70,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.BuildLayersDataGrid()",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Layout.cs",
+      "Line": 262,
+      "Lines": 107,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.BuildOptionsGroup()",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Layout.cs",
+      "Line": 370,
+      "Lines": 37,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.BuildTabPresetReference()",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Layout.cs",
+      "Line": 408,
+      "Lines": 89,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.BuildFooter()",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Layout.cs",
+      "Line": 498,
+      "Lines": 31,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.CreateToolbarButton(string text, DrawingColor bgColor)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Layout.cs",
+      "Line": 530,
+      "Lines": 21,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.DgvLayers_CellPainting(object? sender, DataGridViewCellPaintingEventArgs e)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Layout.cs",
+      "Line": 552,
+      "Lines": 31,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.DgvPresets_CellPainting(object? sender, DataGridViewCellPaintingEventArgs e)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Layout.cs",
+      "Line": 584,
+      "Lines": 16,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.TryParseThickness(string text, out double thickness)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Parsing.cs",
+      "Line": 84,
+      "Lines": 58,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.ParseLayerName(string layerName)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Parsing.cs",
+      "Line": 143,
+      "Lines": 67,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.IsBareNumber(string token)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Parsing.cs",
+      "Line": 211,
+      "Lines": 2,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.ExtractBeDay(string layerName)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Parsing.cs",
+      "Line": 224,
+      "Lines": 6,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.ExtractLegacyBeDayRegex(string layerName)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Parsing.cs",
+      "Line": 231,
+      "Lines": 18,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CapNhatMauVaPropertySetForm.TryConvertUnitThickness(string numText, string unitText, bool inferLargeAsCm, out double value)",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Parsing.cs",
+      "Line": 250,
+      "Lines": 15,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Acad_Tool.CopyNoiDungForm.CopyNoiDungForm()",
+      "File": "MyFirstProject/Acad Tool/CopyNoiDungForm.cs",
+      "Line": 29,
+      "Lines": 6,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Acad_Tool.CopyNoiDungForm.InitializeComponent()",
+      "File": "MyFirstProject/Acad Tool/CopyNoiDungForm.cs",
+      "Line": 37,
+      "Lines": 15,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Acad_Tool.CopyNoiDungForm.UpdateDescription()",
+      "File": "MyFirstProject/Acad Tool/CopyNoiDungForm.cs",
+      "Line": 54,
+      "Lines": 3,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Acad_Tool.CopyNoiDungForm.RestoreLastSettings()",
+      "File": "MyFirstProject/Acad Tool/CopyNoiDungForm.cs",
+      "Line": 59,
+      "Lines": 7,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Acad_Tool.CopyNoiDungForm.SaveCurrentSettings()",
+      "File": "MyFirstProject/Acad Tool/CopyNoiDungForm.cs",
+      "Line": 68,
+      "Lines": 5,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Acad_Tool.CopyNoiDungForm.BtnOK_Click(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Acad Tool/CopyNoiDungForm.cs",
+      "Line": 75,
+      "Lines": 7,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Acad_Tool.CopyNoiDungForm.BtnCancel_Click(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Acad Tool/CopyNoiDungForm.cs",
+      "Line": 84,
+      "Lines": 6,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool.CorridorSurfaceForm.BtnOK_Click(object sender, EventArgs e)",
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.Actions.cs",
+      "Line": 32,
+      "Lines": 79,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool.CorridorSurfaceForm.CorridorSurfaceForm()",
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.cs",
+      "Line": 64,
+      "Lines": 1,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool.CorridorSurfaceForm.CorridorSurfaceForm(CorridorSurfaceMode mode)",
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.cs",
+      "Line": 67,
+      "Lines": 12,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool.CorridorSurfaceForm.InitializeComponent()",
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.Layout.cs",
+      "Line": 13,
+      "Lines": 13,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool.CorridorSurfaceForm.BuildModeGroup()",
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.Layout.cs",
+      "Line": 28,
+      "Lines": 10,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool.CorridorSurfaceForm.BuildCorridorGroup()",
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.Layout.cs",
+      "Line": 40,
+      "Lines": 14,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool.CorridorSurfaceForm.BuildSurfaceGroup()",
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.Layout.cs",
+      "Line": 56,
+      "Lines": 16,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool.CorridorSurfaceForm.BuildCodesGroup()",
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.Layout.cs",
+      "Line": 74,
+      "Lines": 14,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool.CorridorSurfaceForm.BuildOptionsGroup()",
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.Layout.cs",
+      "Line": 90,
+      "Lines": 7,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool.CorridorSurfaceForm.BtnSelectCorridors_Click(object sender, EventArgs e)",
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.Selection.cs",
+      "Line": 21,
+      "Lines": 25,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool.CorridorSurfaceForm.UpdateSelectedCorridors()",
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.Selection.cs",
+      "Line": 61,
+      "Lines": 28,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool.CorridorSurfaceForm.ChangeMode()",
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.Settings.cs",
+      "Line": 35,
+      "Lines": 7,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool.CorridorSurfaceForm.SaveCurrentSettings()",
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.Settings.cs",
+      "Line": 44,
+      "Lines": 18,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool.CorridorSurfaceForm.RestoreLastSettings()",
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.Settings.cs",
+      "Line": 64,
+      "Lines": 43,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool.CorridorSurfaceForm.RestoreStyle(ComboBox combo, ObjectId id)",
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.Settings.cs",
+      "Line": 109,
+      "Lines": 6,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool.CorridorSurfaceForm.RestoreCodes(CheckedListBox list, string[] codes)",
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.Settings.cs",
+      "Line": 117,
+      "Lines": 4,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool.CorridorSurfaceForm.ValidateSelection()",
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.Settings.cs",
+      "Line": 123,
+      "Lines": 27,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool.CorridorSurfaceQuickPreset.AcceptsCount(CorridorSurfaceMode mode, int count)",
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceQuickPreset.cs",
+      "Line": 19,
+      "Lines": 2,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CTSV_TaoCorridorSurface_Commands.CTSV_TaoCorridorSurfaceMultiple()",
+      "File": "MyFirstProject/Civil Tool/CTSV_TaoCorridorSurface.Multiple.cs",
+      "Line": 32,
+      "Lines": 2,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CTSV_TaoCorridorSurface_Commands.RunSurfaceForm(CorridorSurfaceMode initialMode)",
+      "File": "MyFirstProject/Civil Tool/CTSV_TaoCorridorSurface.Multiple.cs",
+      "Line": 36,
+      "Lines": 28,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CTSV_TaoCorridorSurface_Commands.ExecuteConfigured(CorridorSurfaceForm form)",
+      "File": "MyFirstProject/Civil Tool/CTSV_TaoCorridorSurface.Multiple.cs",
+      "Line": 67,
+      "Lines": 91,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CTSV_TaoCorridorSurface_Commands.CreateConfiguredSurfaces(Corridor corridor, CorridorSurfaceForm form,\r\n            Transaction tr, List\u003CObjectId\u003E allCreatedSurfaces)",
+      "File": "MyFirstProject/Civil Tool/CTSV_TaoCorridorSurface.Multiple.cs",
+      "Line": 160,
+      "Lines": 68,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CTSV_TaoCorridorSurface_Commands.CTSV_TaoCorridorSurfaceSingle()",
+      "File": "MyFirstProject/Civil Tool/CTSV_TaoCorridorSurface.Single.cs",
+      "Line": 32,
+      "Lines": 3,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CTSV_TaoCorridorSurface_Commands.ExecuteQuickSingle(ObjectId corridorId)",
+      "File": "MyFirstProject/Civil Tool/CTSV_TaoCorridorSurface.Single.cs",
+      "Line": 37,
+      "Lines": 80,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.AT_ExportKmlCustom()",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom.cs",
+      "Line": 29,
+      "Lines": 288,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ResolveDisplaySrs(string sourceSrsWkt)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom.cs",
+      "Line": 318,
+      "Lines": 16,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.PromptOutputFilePath(Autodesk.AutoCAD.ApplicationServices.Document doc)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom.cs",
+      "Line": 335,
+      "Lines": 25,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.PreprocessStandaloneTextsAndLabels(\r\n            Autodesk.AutoCAD.ApplicationServices.Document doc,\r\n            Database db,\r\n            HashSet\u003CObjectId\u003E textIdsToProcess,\r\n            Dictionary\u003CObjectId, List\u003CList\u003CPoint3d\u003E\u003E\u003E textOutlinesCache,\r\n            Dictionary\u003CObjectId, string\u003E labelTextsCache,\r\n            Dictionary\u003CObjectId, Point3d\u003E labelLocationsCache,\r\n            Dictionary\u003CObjectId, List\u003CList\u003CPoint3d\u003E\u003E\u003E labelLeadersCache)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom.cs",
+      "Line": 361,
+      "Lines": 32,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ExportCogoPoint(\r\n            CogoPoint cogoPoint, Transaction tr, XNamespace ns, XElement documentNode,\r\n            MgCoordinateSystemTransform transform, MgGeometryFactory geoFactory,\r\n            ref int successPoints, ref int failed)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom.cs",
+      "Line": 394,
+      "Lines": 19,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.SaveAndLaunchKml(\r\n            string filePath, XElement kmlRoot, Editor ed,\r\n            int successHatches, int successLines, int successPoints, int failed)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom.cs",
+      "Line": 414,
+      "Lines": 44,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.SafeGetHatchPatternName(Hatch hatch)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Hatch.cs",
+      "Line": 20,
+      "Lines": 5,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.SafeGetEntityLayer(AcadEntity ent)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Hatch.cs",
+      "Line": 26,
+      "Lines": 5,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ResolveHatchStyleInfo(\r\n            Hatch hatch, Transaction tr, BlockExportContext? blockCtx,\r\n            int defaultOpacityPercent, bool respectCadTransparency)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Hatch.cs",
+      "Line": 46,
+      "Lines": 59,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.GetPointsFromHatch(Hatch hatch, Matrix3d? transform = null, Transaction? tr = null)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Hatch.cs",
+      "Line": 106,
+      "Lines": 13,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ExtractHatchPolygonHierarchy(Hatch hatch, Transaction? tr, Matrix3d? combinedTransform)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Hatch.cs",
+      "Line": 120,
+      "Lines": 44,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.BuildPolygonHierarchyFromLoops(\r\n            List\u003CList\u003CPoint2d\u003E\u003E loops, List\u003Cdouble\u003E absAreas, double elevation, Matrix3d ocsToWcs, HatchStyle hStyle)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Hatch.cs",
+      "Line": 165,
+      "Lines": 62,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ExtractLoopsFromHatch2d(Hatch hatch)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Hatch.cs",
+      "Line": 228,
+      "Lines": 18,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ExtractPolylineLoop2d(BulgeVertexCollection bvc)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Hatch.cs",
+      "Line": 247,
+      "Lines": 14,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.SampleBulgeArc2d(Point2d p1, Point2d p2, double bulge, List\u003CPoint2d\u003E output)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Hatch.cs",
+      "Line": 262,
+      "Lines": 25,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ExtractCurveLoop2d(Curve2dCollection curves)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Hatch.cs",
+      "Line": 288,
+      "Lines": 10,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.SampleCurve2dSegment(Curve2d c)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Hatch.cs",
+      "Line": 299,
+      "Lines": 27,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ChainCurveSegments2d(List\u003CList\u003CPoint2d\u003E\u003E segments)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Hatch.cs",
+      "Line": 327,
+      "Lines": 25,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ExtractLoopsFromAssociatedCurves2d(Hatch hatch, Transaction tr)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Hatch.cs",
+      "Line": 353,
+      "Lines": 31,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.NormalizeClosedLoop2d(List\u003CPoint2d\u003E raw)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Hatch.cs",
+      "Line": 385,
+      "Lines": 12,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ComputeSignedArea2d(List\u003CPoint2d\u003E ring)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Hatch.cs",
+      "Line": 398,
+      "Lines": 7,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.IsPointInPolygon2d(Point2d pt, List\u003CPoint2d\u003E ring)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Hatch.cs",
+      "Line": 406,
+      "Lines": 11,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ToWorldRing3d(List\u003CPoint2d\u003E ring2d, double elevation, Matrix3d ocsToWcs, bool ccw)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Hatch.cs",
+      "Line": 418,
+      "Lines": 10,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ExtractHatchPatternSegments(Hatch hatch, Matrix3d? combinedTransform, out bool exceededLimit)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Hatch.cs",
+      "Line": 429,
+      "Lines": 55,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ExportHatchEnhanced(\r\n            Hatch hatch, string name, Transaction tr, BlockExportContext? blockCtx,\r\n            KmlHatchExportMode hatchMode, int hatchOpacityPercent, bool respectCadTransparency,\r\n            double hatchLineWidth, XNamespace ns, XElement documentNode,\r\n            MgCoordinateSystemTransform transform, MgGeometryFactory geoFactory,\r\n            ref int successHatches, ref int successLines, ref int failed)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Hatch.cs",
+      "Line": 485,
+      "Lines": 67,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.BuildHatchPolygonPlacemark(\r\n            Hatch hatch, string name, DrawColor lineRgb, DrawColor fillRgb, byte fillAlpha,\r\n            double lineWidth, List\u003CXElement\u003E kmlPolys, XNamespace ns)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Hatch.cs",
+      "Line": 553,
+      "Lines": 8,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.BuildPolygonStyle(XNamespace ns, DrawColor lineRgb, DrawColor fillRgb, byte fillAlpha, double lineWidth)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Hatch.cs",
+      "Line": 562,
+      "Lines": 9,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.BuildKmlPolygons(\r\n            List\u003CHatchPolygon3d\u003E polygons, XNamespace ns, MgCoordinateSystemTransform transform, MgGeometryFactory geoFactory)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Hatch.cs",
+      "Line": 572,
+      "Lines": 22,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ExtractPrimitivesFromCollection(\r\n            DBObjectCollection collection, Transaction tr,\r\n            System.Text.StringBuilder textAccumulator, List\u003CList\u003CPoint3d\u003E\u003E geometryList)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 51,
+      "Lines": 59,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ProcessCivilLabel(\r\n            Autodesk.Civil.DatabaseServices.Label civLabel, Transaction tr,\r\n            out string labelText, out Point3d labelLocation, out Point3d anchorLocation, out List\u003CList\u003CPoint3d\u003E\u003E leaderGeometry)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 111,
+      "Lines": 56,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ExportCivilLabel(\r\n            Autodesk.Civil.DatabaseServices.Label civLabel, string labelText, Point3d labelLocation,\r\n            List\u003CList\u003CPoint3d\u003E\u003E leaderGeometry, List\u003CList\u003CPoint3d\u003E\u003E textOutlines, string colorHex,\r\n            XNamespace ns, XElement documentNode, MgCoordinateSystemTransform transform, MgGeometryFactory geoFactory,\r\n            ref int successLines, ref int successPoints, ref int failed, double lineWidth)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 168,
+      "Lines": 44,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.CollectTextIds(Transaction tr, IEnumerable\u003CObjectId\u003E selectedIds, HashSet\u003CObjectId\u003E textIds)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 213,
+      "Lines": 12,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ExportTextAsVector(\r\n            List\u003CList\u003CPoint3d\u003E\u003E? cachedPoints, string textString, string colorHex,\r\n            XNamespace ns, XElement documentNode, MgCoordinateSystemTransform transform, MgGeometryFactory geoFactory,\r\n            ref int successLines, ref int failed, double width, Matrix3d? combinedTransform = null, Point3d? fallbackPoint = null)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 226,
+      "Lines": 50,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.TransformPointList(List\u003CPoint3d\u003E points, Matrix3d mat)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 277,
+      "Lines": 6,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.CreateChildBlockContext(\r\n            BlockReference blockRef, Transaction tr, BlockExportContext? parentCtx)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 284,
+      "Lines": 30,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ResolveEffectiveLayerId(AcadEntity ent, Transaction tr, BlockExportContext? blockCtx)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 315,
+      "Lines": 10,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.IsEntityVisibleForExport(AcadEntity ent, Transaction tr, BlockExportContext? blockCtx)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 326,
+      "Lines": 22,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.IsBlockReferenceVisibleAndResolved(\r\n            BlockReference blockRef, Transaction tr, BlockExportContext? parentCtx,\r\n            out BlockTableRecord? btr, out string? skipReason)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 349,
+      "Lines": 39,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.IsLayerHidden(Transaction tr, ObjectId layerId)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 389,
+      "Lines": 11,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.GetLayerName(Transaction tr, ObjectId layerId)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 401,
+      "Lines": 10,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.GetLayerColor(Transaction tr, ObjectId layerId)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 412,
+      "Lines": 12,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.GetLayerAlpha(Transaction tr, ObjectId layerId)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 425,
+      "Lines": 17,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ResolveTransparencyByte(\r\n            Transparency trans, Transaction tr, ObjectId effectiveLayerId, BlockExportContext? blockCtx)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 443,
+      "Lines": 9,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ResolveEntityAlpha(AcadEntity ent, Transaction tr, BlockExportContext? blockCtx)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 453,
+      "Lines": 9,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ResolveFillAlpha(\r\n            AcadEntity ent, Transaction tr, BlockExportContext? blockCtx, int defaultOpacityPercent, bool respectCadTransparency)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 463,
+      "Lines": 12,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ResolveEntityRgb(AcadEntity ent, Transaction tr, BlockExportContext? blockCtx = null)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 476,
+      "Lines": 5,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.AcadColorToRgb(\r\n            AcadColor? color, Transaction tr, ObjectId effectiveLayerId, BlockExportContext? blockCtx = null)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 482,
+      "Lines": 25,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.FormatKmlColor(DrawColor rgb, byte alpha = 255)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 508,
+      "Lines": 2,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.GetKmlColorString(AcadEntity ent, Transaction tr, BlockExportContext? blockCtx = null)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 511,
+      "Lines": 2,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.PreprocessBlockTexts(\r\n            Document doc,\r\n            IEnumerable\u003CObjectId\u003E selectedIds,\r\n            bool overrideTextColor,\r\n            string customTextColorHex,\r\n            HashSet\u003Cstring\u003E warnedXrefs)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 514,
+      "Lines": 28,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.AddBlockTextItem(\r\n            Dictionary\u003CObjectId, List\u003CBlockTextExportItem\u003E\u003E result,\r\n            ObjectId topBlockId, string text, string colorHex,\r\n            Point3d fallbackPosition, List\u003CList\u003CPoint3d\u003E\u003E outlines)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 543,
+      "Lines": 18,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.CollectBlockTextsRecursive(\r\n            ObjectId topBlockId, BlockReference blockRef, Transaction tr, BlockExportContext? parentCtx,\r\n            HashSet\u003CObjectId\u003E ancestors, bool overrideTextColor, string customTextColorHex,\r\n            Dictionary\u003CObjectId, List\u003CBlockTextExportItem\u003E\u003E result, HashSet\u003Cstring\u003E warnedXrefs)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 562,
+      "Lines": 71,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ProcessBlockReference(\r\n            BlockReference blockRef, Transaction tr, MgCoordinateSystemTransform transform, MgGeometryFactory geoFactory,\r\n            XNamespace ns, XElement documentNode, BlockExportContext? parentCtx, HashSet\u003CObjectId\u003E ancestorBtrIds,\r\n            KmlHatchExportMode hatchMode, int hatchOpacityPercent, bool respectCadTransparency,\r\n            double blockWidth, double hatchLineWidth, HashSet\u003Cstring\u003E warnedXrefs,\r\n            ref int successHatches, ref int successLines, ref int successPoints, ref int failed)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 634,
+      "Lines": 104,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ExportSolidOrFacePolygon(\r\n            AcadEntity ent, string name, Transaction tr, BlockExportContext? blockCtx,\r\n            int defaultOpacityPercent, bool respectCadTransparency, double lineWidth,\r\n            XNamespace ns, XElement documentNode, MgCoordinateSystemTransform transform, MgGeometryFactory geoFactory,\r\n            ref int successHatches, ref int failed)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 739,
+      "Lines": 38,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ExportRegionEntity(\r\n            AcadRegion region, string name, Transaction tr, BlockExportContext? blockCtx,\r\n            double lineWidth, XNamespace ns, XElement documentNode, MgCoordinateSystemTransform transform, MgGeometryFactory geoFactory,\r\n            ref int successLines, ref int failed)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 778,
+      "Lines": 37,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ExportGeometryList(\r\n            List\u003CPoint3d\u003E points, string placemarkName, string colorHex,\r\n            XNamespace ns, XElement documentNode, MgCoordinateSystemTransform transform, MgGeometryFactory geoFactory,\r\n            ref int successLines, ref int failed, double width)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 816,
+      "Lines": 16,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.BuildKmlLineString(\r\n            IEnumerable\u003CPoint3d\u003E pts, XNamespace ns, MgCoordinateSystemTransform transform, MgGeometryFactory geoFactory, int minPoints = 2)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 833,
+      "Lines": 6,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.BuildWgsCoordString(\r\n            IEnumerable\u003CPoint3d\u003E? pts, MgCoordinateSystemTransform transform, MgGeometryFactory geoFactory, int minPoints = 2)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 840,
+      "Lines": 17,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.GetPointsFromCurve(Curve curve, Transaction? tr)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 858,
+      "Lines": 60,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.GetPointsFromAlignment(Alignment alignment, Transaction tr)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 919,
+      "Lines": 48,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.TransformPoint(Point3d pt, MgCoordinateSystemTransform transform, MgGeometryFactory geoFactory)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 968,
+      "Lines": 16,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.HasBulges(Polyline polyline)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 996,
+      "Lines": 6,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.GetMLeaderVertices(MLeader mLeader, int leaderLineIndex)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Line": 1003,
+      "Lines": 11,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.BuildVectorTextOutlines(\r\n            AcadEntity ent,\r\n            Transaction tr,\r\n            Matrix3d? extraTransform = null)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_TextOutlines.cs",
+      "Line": 16,
+      "Lines": 11,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.BuildDbTextOutlines(\r\n            DBText dbText, Transaction tr, Matrix3d? extraTransform)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_TextOutlines.cs",
+      "Line": 28,
+      "Lines": 49,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.BuildMTextOutlines(\r\n            MText mText, Transaction tr, Matrix3d? extraTransform)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_TextOutlines.cs",
+      "Line": 78,
+      "Lines": 38,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ResolveFontFamilyName(Transaction tr, ObjectId textStyleId)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_TextOutlines.cs",
+      "Line": 117,
+      "Lines": 25,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.IsValidFontFamily(string familyName)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_TextOutlines.cs",
+      "Line": 143,
+      "Lines": 11,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ExtractCleanMTextLines(string? input)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_TextOutlines.cs",
+      "Line": 155,
+      "Lines": 14,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.RenderLinesToLocal2d(\r\n            string[] lines, string fontName, double cadHeight, double widthFactor, double lineStepFactor,\r\n            out double minX, out double maxX, out double minY, out double maxY)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_TextOutlines.cs",
+      "Line": 170,
+      "Lines": 67,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.CreateSafeFontFamily(string fontName)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_TextOutlines.cs",
+      "Line": 238,
+      "Lines": 9,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.AT_ExportKmlCustom_Commands.ProjectLocal2dLoopsToWorld(\r\n            List\u003CList\u003CPoint2d\u003E\u003E localLoops, double dx, double dy,\r\n            Point3d origin, Vector3d xDir, Vector3d yDir, Matrix3d? extraTransform)",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_TextOutlines.cs",
+      "Line": 248,
+      "Lines": 18,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.CTC_Xuat_Solid_Tu_Corridor()",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.cs",
+      "Line": 53,
+      "Lines": 79,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.BuildExportRequest(ExtractCorridorSolidsForm form)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.cs",
+      "Line": 133,
+      "Lines": 28,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.PrintStartSummary(Editor ed, Corridor sourceCorridor, ExportRequest req)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.cs",
+      "Line": 162,
+      "Lines": 25,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.ExecuteInsertIntoCurrentDrawing(\r\n            Database db, Transaction tr, Editor ed, Corridor sourceCorridor, ExportRequest req)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.cs",
+      "Line": 188,
+      "Lines": 38,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.ExecuteAddToExistingDrawing(Editor ed, Corridor sourceCorridor, ExportRequest req)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.cs",
+      "Line": 227,
+      "Lines": 54,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.ExecuteAddToNewDrawing(Editor ed, Corridor sourceCorridor, ExportRequest req)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.cs",
+      "Line": 282,
+      "Lines": 54,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.PostProcessClonedEntities(\r\n            Database destDb,\r\n            Transaction destTr,\r\n            ObjectIdCollection tempIds,\r\n            IdMapping idMap,\r\n            Dictionary\u003CObjectId, string\u003E entityLayerMap,\r\n            string corridorName,\r\n            bool attachXData)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.cs",
+      "Line": 337,
+      "Lines": 38,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.UpdateCountsAndLayer(\r\n            Database db,\r\n            Transaction tr,\r\n            HashSet\u003Cstring\u003E existingLayers,\r\n            Dictionary\u003CObjectId, string\u003E entityLayerMap,\r\n            ObjectId lookupId,\r\n            CadEntity ent,\r\n            ExportStats stats)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.cs",
+      "Line": 376,
+      "Lines": 19,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.WithProgressMeter(string title, int limit, Action\u003CProgressMeter?\u003E action)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.cs",
+      "Line": 396,
+      "Lines": 25,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.PrintCompletionSummary(\r\n            Editor ed, string corridorName, ExportRequest req, ExportStats stats, double elapsedSeconds)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.cs",
+      "Line": 422,
+      "Lines": 67,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.GetObjTypeDescription(OutputObjectType type)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.cs",
+      "Line": 490,
+      "Lines": 7,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.GetDestinationDescription(OutputDestination dest)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.cs",
+      "Line": 498,
+      "Lines": 7,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.ExportCorridorSolidsSafe(\r\n            Corridor corridor, ExportCorridorSolidsParams solidsParams, Database targetDb)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.Helpers.cs",
+      "Line": 20,
+      "Lines": 16,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.IsFileOpenInAutoCad(string filePath)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.Helpers.cs",
+      "Line": 37,
+      "Lines": 19,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.SetDatabaseUnitsToMeters(Database targetDb)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.Helpers.cs",
+      "Line": 57,
+      "Lines": 38,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.CapturePropertySetDefinitionIds(Database db)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.Helpers.cs",
+      "Line": 96,
+      "Lines": 18,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.CleanAllPropertySetsInDatabase(Database db, bool purgeDefinitions)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.Helpers.cs",
+      "Line": 115,
+      "Lines": 27,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.RemoveAllPropertySetsFromEntity(CadEntity ent, Transaction tr)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.Helpers.cs",
+      "Line": 143,
+      "Lines": 59,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.ClearRegAppXDataIfPresent(CadEntity ent)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.Helpers.cs",
+      "Line": 203,
+      "Lines": 26,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.PurgeCorridorPropertySetDefinitionsInNewDb(Database db, Transaction tr)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.Helpers.cs",
+      "Line": 230,
+      "Lines": 4,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.PurgeNewlyAddedPropertySetDefinitions(Database db, Transaction tr, HashSet\u003CObjectId\u003E preExistingDefIds)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.Helpers.cs",
+      "Line": 235,
+      "Lines": 42,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.ReadComponentLayerInfo(Database db)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.Helpers.cs",
+      "Line": 278,
+      "Lines": 59,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.GetCachedPropertyIds(\r\n            Transaction tr,\r\n            PropertySet pset,\r\n            Dictionary\u003CObjectId, (int SubPropId, int CodePropId)\u003E cache)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.Helpers.cs",
+      "Line": 338,
+      "Lines": 38,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.ReadPropertyString(PropertySet pset, int propId)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.Helpers.cs",
+      "Line": 377,
+      "Lines": 12,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.SanitizeLayerName(string name)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.Helpers.cs",
+      "Line": 390,
+      "Lines": 15,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.LoadExistingLayerNames(Database db, Transaction tr)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.Helpers.cs",
+      "Line": 406,
+      "Lines": 14,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.EnsureLayerExists(Database db, Transaction tr, HashSet\u003Cstring\u003E existingLayers, string layerName)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.Helpers.cs",
+      "Line": 421,
+      "Lines": 14,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.CollectEntitiesInModelSpace(Database db)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.Helpers.cs",
+      "Line": 436,
+      "Lines": 16,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.ApplyMetadata(CadEntity ent, string corridorName)",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.Helpers.cs",
+      "Line": 465,
+      "Lines": 11,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.ExportKmlSettingsForm.HatchModeItem.HatchModeItem(KmlHatchExportMode mode, string displayText)",
+      "File": "MyFirstProject/Civil Tool 2/ExportKmlSettingsForm.cs",
+      "Line": 37,
+      "Lines": 5,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.ExportKmlSettingsForm.HatchModeItem.ToString()",
+      "File": "MyFirstProject/Civil Tool 2/ExportKmlSettingsForm.cs",
+      "Line": 43,
+      "Lines": 1,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.ExportKmlSettingsForm.ExportKmlSettingsForm(Document? doc = null)",
+      "File": "MyFirstProject/Civil Tool 2/ExportKmlSettingsForm.cs",
+      "Line": 99,
+      "Lines": 9,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.ExportKmlSettingsForm.BuildLayout()",
+      "File": "MyFirstProject/Civil Tool 2/ExportKmlSettingsForm.cs",
+      "Line": 109,
+      "Lines": 105,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.ExportKmlSettingsForm.CreateWidthInput(decimal defaultVal)",
+      "File": "MyFirstProject/Civil Tool 2/ExportKmlSettingsForm.cs",
+      "Line": 215,
+      "Lines": 6,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.ExportKmlSettingsForm.LoadInitialSelection()",
+      "File": "MyFirstProject/Civil Tool 2/ExportKmlSettingsForm.cs",
+      "Line": 222,
+      "Lines": 36,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.ExportKmlSettingsForm.UpdateSelectionStatusText()",
+      "File": "MyFirstProject/Civil Tool 2/ExportKmlSettingsForm.cs",
+      "Line": 259,
+      "Lines": 14,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.ExportKmlSettingsForm.BtnPickOnCad_Click(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Civil Tool 2/ExportKmlSettingsForm.cs",
+      "Line": 274,
+      "Lines": 27,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.ExportKmlSettingsForm.BtnPickAfter_Click(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Civil Tool 2/ExportKmlSettingsForm.cs",
+      "Line": 302,
+      "Lines": 6,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.ExportKmlSettingsForm.ChkOverrideColor_CheckedChanged(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Civil Tool 2/ExportKmlSettingsForm.cs",
+      "Line": 309,
+      "Lines": 5,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.ExportKmlSettingsForm.ChooseColor()",
+      "File": "MyFirstProject/Civil Tool 2/ExportKmlSettingsForm.cs",
+      "Line": 315,
+      "Lines": 9,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.ExportKmlSettingsForm.RestoreLastSettings()",
+      "File": "MyFirstProject/Civil Tool 2/ExportKmlSettingsForm.cs",
+      "Line": 325,
+      "Lines": 26,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.ExportKmlSettingsForm.SaveCurrentSettings()",
+      "File": "MyFirstProject/Civil Tool 2/ExportKmlSettingsForm.cs",
+      "Line": 352,
+      "Lines": 29,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.ExportKmlSettingsForm.BtnOk_Click(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Civil Tool 2/ExportKmlSettingsForm.cs",
+      "Line": 382,
+      "Lines": 7,
+      "Kind": "added"
+    },
+    {
+      "Key": "Civil3DCsharp.ExportKmlSettingsForm.OnFormClosing(FormClosingEventArgs e)",
+      "File": "MyFirstProject/Civil Tool 2/ExportKmlSettingsForm.cs",
+      "Line": 390,
+      "Lines": 5,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.ExtractCorridorSolidsForm(Database db)",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Line": 66,
+      "Lines": 9,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.CacheCurrentDrawingPathInfo()",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Line": 76,
+      "Lines": 35,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.OnFormShown(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Line": 112,
+      "Lines": 16,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.LoadData()",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Line": 129,
+      "Lines": 41,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.OnCorridorChanged()",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Line": 171,
+      "Lines": 25,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.ApplyCorridorSummaryAndCodes(ExtractCorridorComboItem item, bool loadUncachedOnlyWhenFiltering)",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Line": 197,
+      "Lines": 25,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.EnsureCodesLoadedForCurrentCorridor(bool forceReload)",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Line": 223,
+      "Lines": 55,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.NormalizeCodes(string[]? rawCodes)",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Line": 279,
+      "Lines": 10,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.ClearCodeLists()",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Line": 290,
+      "Lines": 18,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.PopulateCodeLists(string[] shapes, string[] links)",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Line": 309,
+      "Lines": 29,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.GenerateDefaultFilePath(string corridorName)",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Line": 339,
+      "Lines": 13,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.SetFilePathControls(string path, bool fromUser)",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Line": 353,
+      "Lines": 15,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.OnFilePathTextChanged(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Line": 369,
+      "Lines": 24,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.BtnPickCorridor_Click(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Line": 394,
+      "Lines": 26,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.SelectCorridorById(ObjectId id)",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Line": 421,
+      "Lines": 15,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.BtnBrowse_Click(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Line": 437,
+      "Lines": 33,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.TrySetInitialDirectory(FileDialog dialog, string currentPath)",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Line": 471,
+      "Lines": 18,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.SetAllChecked(CheckedListBox list, bool check)",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Line": 490,
+      "Lines": 19,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.QueueValidateForm()",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Line": 510,
+      "Lines": 11,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.ValidateForm()",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Line": 522,
+      "Lines": 38,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.ValidateOutputPathSyntax(string path)",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Line": 561,
+      "Lines": 37,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.SetValidationError(string message)",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Line": 599,
+      "Lines": 5,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.SetStatus(string message, Color color)",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Line": 605,
+      "Lines": 5,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.BtnExtract_Click(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Line": 611,
+      "Lines": 41,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.VerifyOutputFileOnDisk()",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Line": 653,
+      "Lines": 61,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorComboItem.ExtractCorridorComboItem(string name, ObjectId id, int baselineCount, int regionCount, bool isOutOfDate)",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Line": 724,
+      "Lines": 8,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.InitializeComponent()",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.Layout.cs",
+      "Line": 69,
+      "Lines": 50,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.BuildSidebar()",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.Layout.cs",
+      "Line": 122,
+      "Lines": 38,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.BuildBottomBar()",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.Layout.cs",
+      "Line": 161,
+      "Lines": 59,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.InitializeStep1_Codes()",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.Layout.cs",
+      "Line": 221,
+      "Lines": 98,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.BuildCodesGroup()",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.Layout.cs",
+      "Line": 320,
+      "Lines": 63,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.BuildCodeTabPage(\r\n            string title,\r\n            out CheckedListBox listBox,\r\n            out WinFormsButton btnSelectAll,\r\n            out WinFormsButton btnDeselectAll)",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.Layout.cs",
+      "Line": 384,
+      "Lines": 51,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.InitializeStep2_Property()",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.Layout.cs",
+      "Line": 436,
+      "Lines": 44,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.InitializeStep3_Output()",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.Layout.cs",
+      "Line": 481,
+      "Lines": 104,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.LstSteps_DrawItem(object? sender, DrawItemEventArgs e)",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.Layout.cs",
+      "Line": 586,
+      "Lines": 39,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.SwitchStep(int index)",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.Layout.cs",
+      "Line": 626,
+      "Lines": 18,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.UpdateDestinationState()",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.Layout.cs",
+      "Line": 645,
+      "Lines": 55,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.UpdateCodeFilterState()",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.Layout.cs",
+      "Line": 701,
+      "Lines": 27,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.ShowHelpDialog()",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.Layout.cs",
+      "Line": 729,
+      "Lines": 19,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.TryGetCachedCodes(Database db, ObjectId corridorId, out string[] shapes, out string[] links)",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.Settings.cs",
+      "Line": 39,
+      "Lines": 14,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.SetCachedCodes(Database db, ObjectId corridorId, string[] shapes, string[] links)",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.Settings.cs",
+      "Line": 54,
+      "Lines": 5,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.SaveCurrentSettings()",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.Settings.cs",
+      "Line": 60,
+      "Lines": 64,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.RestoreLastSettings()",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.Settings.cs",
+      "Line": 125,
+      "Lines": 90,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.ResetToDefaults()",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.Settings.cs",
+      "Line": 216,
+      "Lines": 52,
+      "Kind": "changed"
+    },
+    {
+      "Key": "Civil3DCsharp.Civil3DToolsExtensionApplication.Initialize()",
+      "File": "MyFirstProject/Extensions/Civil3DToolsExtensionApplication.cs",
+      "Line": 28,
+      "Lines": 7,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.ToolPaletteDataReader.GetDefaultCommands()",
+      "File": "MyFirstProject/Menu form/ToolPaletteDataReader.cs",
+      "Line": 220,
+      "Lines": 263,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.ToolPaletteLoader.EnsurePaletteLoaded()",
+      "File": "MyFirstProject/Menu form/ToolPaletteLoader.cs",
+      "Line": 51,
+      "Lines": 19,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.ToolPaletteLoader.CancelIdleSubscription()",
+      "File": "MyFirstProject/Menu form/ToolPaletteLoader.cs",
+      "Line": 71,
+      "Lines": 5,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.ToolPaletteLoader.OnApplicationIdleLoadPalette(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Menu form/ToolPaletteLoader.cs",
+      "Line": 77,
+      "Lines": 29,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.ToolPaletteLoader.RemoveLegacyClassicMenus()",
+      "File": "MyFirstProject/Menu form/ToolPaletteLoader.cs",
+      "Line": 110,
+      "Lines": 47,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.ToolPaletteLoader.ShowPaletteInternal(bool silent)",
+      "File": "MyFirstProject/Menu form/ToolPaletteLoader.cs",
+      "Line": 180,
+      "Lines": 24,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.ToolPaletteLoader.HidePaletteInternal()",
+      "File": "MyFirstProject/Menu form/ToolPaletteLoader.cs",
+      "Line": 223,
+      "Lines": 20,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.ToolPaletteLoader.ReloadPaletteInternal()",
+      "File": "MyFirstProject/Menu form/ToolPaletteLoader.cs",
+      "Line": 262,
+      "Lines": 13,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.ToolPaletteLoader.EnsureSinglePaletteSet(out bool reusedExisting)",
+      "File": "MyFirstProject/Menu form/ToolPaletteLoader.cs",
+      "Line": 341,
+      "Lines": 122,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.ToolPaletteLoader.IsPaletteSetAlive(PaletteSet? ps)",
+      "File": "MyFirstProject/Menu form/ToolPaletteLoader.cs",
+      "Line": 464,
+      "Lines": 13,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.ToolPaletteLoader.DisposeDuplicatePaletteSet(PaletteSet dupPs)",
+      "File": "MyFirstProject/Menu form/ToolPaletteLoader.cs",
+      "Line": 478,
+      "Lines": 7,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.ToolPaletteLoader.CreatePaletteSet()",
+      "File": "MyFirstProject/Menu form/ToolPaletteLoader.cs",
+      "Line": 486,
+      "Lines": 25,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Shared.Cad.TextNumbering.TryAssign(DBObject openedForWrite, int number, string prefix, string suffix)",
+      "File": "MyFirstProject/Shared/Cad/TextNumbering.cs",
+      "Line": 9,
+      "Lines": 14,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Shared.Cad.TextNumberingCore.Format(int number, string prefix, string suffix)",
+      "File": "MyFirstProject/Shared/Cad/TextNumberingCore.cs",
+      "Line": 7,
+      "Lines": 1,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Shared.Cad.TextNumberingCore.TryGetNext(int number, out int next)",
+      "File": "MyFirstProject/Shared/Cad/TextNumberingCore.cs",
+      "Line": 10,
+      "Lines": 7,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Shared.UI.CadSelectionForm.CadSelectionForm(Document document, string title, string description,\r\n            string sourcePrompt, string? sourceDxfFilter, CadSelectionDestination destination,\r\n            string destinationPrompt, CadSelectionState state)",
+      "File": "MyFirstProject/Shared/UI/CadSelectionForm.cs",
+      "Line": 38,
+      "Lines": 5,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Shared.UI.CadSelectionForm.CadSelectionForm(Document document, string title, string description,\r\n            string sourcePrompt, string? sourceDxfFilter, CadSelectionDestination destination,\r\n            string destinationPrompt, CadSelectionState state, Control? presetControl)",
+      "File": "MyFirstProject/Shared/UI/CadSelectionForm.cs",
+      "Line": 45,
+      "Lines": 16,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Shared.UI.CadSelectionForm.ConfigureSelection(string description, string sourcePrompt, string? filter,\r\n            CadSelectionDestination destination, string destinationPrompt, CadSelectionState state)",
+      "File": "MyFirstProject/Shared/UI/CadSelectionForm.cs",
+      "Line": 63,
+      "Lines": 22,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Shared.UI.CadSelectionForm.UpdateDestinationLayout()",
+      "File": "MyFirstProject/Shared/UI/CadSelectionForm.cs",
+      "Line": 87,
+      "Lines": 6,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Shared.UI.CadSelectionForm.BuildLayout(string title, string description, Control? presetControl)",
+      "File": "MyFirstProject/Shared/UI/CadSelectionForm.cs",
+      "Line": 119,
+      "Lines": 28,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Shared.UI.CadSelectionForm.RestoreLastSettings(bool restoreSize = true)",
+      "File": "MyFirstProject/Shared/UI/CadSelectionForm.cs",
+      "Line": 235,
+      "Lines": 16,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.AT.TongDaiLuong.AT_Tong_Dai_Luong_Command.Execute()",
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/AT_Tong_Dai_Luong.Command.cs",
+      "Line": 17,
+      "Lines": 20,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.AT.TongDaiLuong.TongDaiLuongPreset.Find(string command)",
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongCore.cs",
+      "Line": 26,
+      "Lines": 1,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.AT.TongDaiLuong.TongDaiLuongCore.Build(TongDaiLuongPreset preset, IReadOnlyList\u003Cstring\u003E objectIds, string existingText = \u0022\u0022)",
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongCore.cs",
+      "Line": 33,
+      "Lines": 13,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.AT.TongDaiLuong.TongDaiLuongForm.TongDaiLuongForm(Document document)",
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongForm.cs",
+      "Line": 13,
+      "Lines": 1,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.AT.TongDaiLuong.TongDaiLuongForm.TongDaiLuongForm(Document document, ComboBox selector)",
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongForm.cs",
+      "Line": 16,
+      "Lines": 10,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.AT.TongDaiLuong.TongDaiLuongForm.ChangePreset()",
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongForm.cs",
+      "Line": 33,
+      "Lines": 6,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.AT.TongDaiLuong.TongDaiLuongForm.CreatePresetSelector()",
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongForm.Layout.cs",
+      "Line": 9,
+      "Lines": 8,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.AT.TongDaiLuong.TongDaiLuongForm.Current(ComboBox selector)",
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongForm.Layout.cs",
+      "Line": 19,
+      "Lines": 1,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.AT.TongDaiLuong.TongDaiLuongForm.Description(TongDaiLuongPreset preset)",
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongForm.Layout.cs",
+      "Line": 22,
+      "Lines": 4,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.AT.TongDaiLuong.TongDaiLuongForm.SourcePrompt(TongDaiLuongPreset preset)",
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongForm.Layout.cs",
+      "Line": 28,
+      "Lines": 1,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.AT.TongDaiLuong.TongDaiLuongForm.Destination(TongDaiLuongPreset preset)",
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongForm.Layout.cs",
+      "Line": 31,
+      "Lines": 2,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.AT.TongDaiLuong.TongDaiLuongForm.DestinationPrompt(TongDaiLuongPreset preset)",
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongForm.Layout.cs",
+      "Line": 35,
+      "Lines": 2,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.AT.TongDaiLuong.TongDaiLuongForm.RestoreLastSettings()",
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongForm.Settings.cs",
+      "Line": 14,
+      "Lines": 1,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.AT.TongDaiLuong.TongDaiLuongForm.SaveCurrentSettings()",
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongForm.Settings.cs",
+      "Line": 17,
+      "Lines": 5,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.AT.TongDaiLuong.TongDaiLuongService.Execute(Document document, TongDaiLuongOptions options)",
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongService.cs",
+      "Line": 16,
+      "Lines": 36,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.AT.TongDaiLuong.TongDaiLuongService.CreateLegacyText(TongDaiLuongOptions options, string field)",
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongService.cs",
+      "Line": 54,
+      "Lines": 10,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.CTC_Tao_Corridor_Theo_Cau_Kien_Command.Execute()",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/CTC_Tao_Corridor_Theo_Cau_Kien.Command.cs",
+      "Line": 20,
+      "Lines": 21,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BtnPickCorridor_Click(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.CanvasPick.cs",
+      "Line": 18,
+      "Lines": 6,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BtnPickAssembly_Click(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.CanvasPick.cs",
+      "Line": 25,
+      "Lines": 5,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BtnPickOffsetTargets_Click(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.CanvasPick.cs",
+      "Line": 31,
+      "Lines": 8,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BtnAddFeatureLines_Click(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.CanvasPick.cs",
+      "Line": 40,
+      "Lines": 5,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BtnAddAlignments_Click(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.CanvasPick.cs",
+      "Line": 46,
+      "Lines": 5,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.AddPickedRows(List\u003CObjectId\u003E ids, BaselineSourceType type)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.CanvasPick.cs",
+      "Line": 52,
+      "Lines": 40,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BtnRemoveRows_Click(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.CanvasPick.cs",
+      "Line": 93,
+      "Lines": 10,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BtnZoomRows_Click(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.CanvasPick.cs",
+      "Line": 104,
+      "Lines": 16,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.PickSingle(string prompt, Type allowedClass)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.CanvasPick.cs",
+      "Line": 121,
+      "Lines": 11,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.PickMany(string prompt, Func\u003CDBObject, bool\u003E accept)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.CanvasPick.cs",
+      "Line": 133,
+      "Lines": 22,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.TaoCorridorTheoCauKienForm(Database db, Editor ed)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.cs",
+      "Line": 68,
+      "Lines": 9,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.LoadCatalogs()",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.cs",
+      "Line": 78,
+      "Lines": 17,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.GetSelectedCorridorId()",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.cs",
+      "Line": 96,
+      "Lines": 5,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.GetSelectedAssemblyId()",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.cs",
+      "Line": 102,
+      "Lines": 5,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.GetSelectedSurfaceId()",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.cs",
+      "Line": 108,
+      "Lines": 5,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.SelectAssembly(ObjectId id)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.cs",
+      "Line": 114,
+      "Lines": 5,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.SelectSurface(ObjectId id)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.cs",
+      "Line": 120,
+      "Lines": 5,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.SetOffsetTargets(IEnumerable\u003CObjectId\u003E ids)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.cs",
+      "Line": 126,
+      "Lines": 8,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.OnCorridorChanged(bool applyCorridorSettings)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.cs",
+      "Line": 136,
+      "Lines": 28,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.AddRow(BaselineItem item)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.cs",
+      "Line": 165,
+      "Lines": 36,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.GetProfilesCached(ObjectId alignmentId)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.cs",
+      "Line": 202,
+      "Lines": 17,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.DgvBaselines_CellValueChanged(object? sender, DataGridViewCellEventArgs e)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.cs",
+      "Line": 220,
+      "Lines": 9,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.GetGridItems()",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.cs",
+      "Line": 230,
+      "Lines": 9,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.UpdateUiState()",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.cs",
+      "Line": 240,
+      "Lines": 17,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BtnExecute_Click(object? sender, EventArgs e)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.cs",
+      "Line": 258,
+      "Lines": 42,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BuildLayout()",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.Layout.cs",
+      "Line": 18,
+      "Lines": 36,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BuildCorridorGroup()",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.Layout.cs",
+      "Line": 55,
+      "Lines": 20,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BuildCommonGroup()",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.Layout.cs",
+      "Line": 76,
+      "Lines": 38,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BuildBaselineGroup()",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.Layout.cs",
+      "Line": 115,
+      "Lines": 37,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BuildBaselineGrid()",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.Layout.cs",
+      "Line": 153,
+      "Lines": 38,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BuildFooter()",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.Layout.cs",
+      "Line": 192,
+      "Lines": 27,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.Flow(params Control[] controls)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.Layout.cs",
+      "Line": 220,
+      "Lines": 13,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.SaveCurrentSettings()",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.Settings.cs",
+      "Line": 26,
+      "Lines": 15,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.RememberProcessedCorridor(ObjectId corridorId)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.Settings.cs",
+      "Line": 43,
+      "Lines": 7,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.RestoreLastSettings()",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.Settings.cs",
+      "Line": 51,
+      "Lines": 31,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.RestorePendingItems(ObjectId selectedId)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.Settings.cs",
+      "Line": 84,
+      "Lines": 17,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.ProcessItem(\r\n            Transaction tr,\r\n            Database db,\r\n            Editor ed,\r\n            TaoCorridorTheoCauKienOptions options,\r\n            ClassifiedTargets targets,\r\n            Corridor corridor,\r\n            BaselineItem item,\r\n            RunCounters counters)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Baselines.cs",
+      "Line": 15,
+      "Lines": 45,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.FindBaselineByName(Corridor corridor, string name)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Baselines.cs",
+      "Line": 61,
+      "Lines": 9,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.SyncAlignmentProfile(Editor ed, Baseline baseline, BaselineItem item)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Baselines.cs",
+      "Line": 72,
+      "Lines": 17,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.AddFeatureLineBaseline(\r\n            Transaction tr, Database db, Editor ed, Corridor corridor, BaselineItem item)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Baselines.cs",
+      "Line": 90,
+      "Lines": 21,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.AddAlignmentBaseline(Transaction tr, Editor ed, Corridor corridor, BaselineItem item)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Baselines.cs",
+      "Line": 112,
+      "Lines": 18,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.CloneFeatureLineAsIndependent(Transaction tr, Database db, FeatureLine srcFl, string desiredName)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Baselines.cs",
+      "Line": 142,
+      "Lines": 34,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.SelectDesignProfileId(Transaction tr, Alignment align)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Baselines.cs",
+      "Line": 178,
+      "Lines": 21,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.Execute(Database db, Editor ed, TaoCorridorTheoCauKienOptions options)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.cs",
+      "Line": 29,
+      "Lines": 52,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.ResolveTargetCorridor(\r\n            Transaction tr, CivilDocument cdoc, TaoCorridorTheoCauKienOptions options, Editor ed)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.cs",
+      "Line": 82,
+      "Lines": 25,
+      "Kind": "changed"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.RemoveUnlistedBaselines(Corridor corridor, TaoCorridorTheoCauKienOptions options, Editor ed)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.cs",
+      "Line": 109,
+      "Lines": 26,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.RebuildCorridor(Editor ed, Corridor corridor)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.cs",
+      "Line": 136,
+      "Lines": 15,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.WriteCompletionSummary(Editor ed, string corridorName, string assemblyName, RunCounters c)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.cs",
+      "Line": 152,
+      "Lines": 10,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.ClassifyTargets(Transaction tr, TaoCorridorTheoCauKienOptions options)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Regions.cs",
+      "Line": 23,
+      "Lines": 21,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.IsAlive(ObjectId id)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Regions.cs",
+      "Line": 45,
+      "Lines": 1,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.AddFullLengthRegion(\r\n            Transaction tr,\r\n            Editor ed,\r\n            TaoCorridorTheoCauKienOptions options,\r\n            ClassifiedTargets targets,\r\n            Baseline baseline,\r\n            string displayName)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Regions.cs",
+      "Line": 47,
+      "Lines": 16,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.ApplyCommonSettings(\r\n            Transaction tr,\r\n            Editor ed,\r\n            TaoCorridorTheoCauKienOptions options,\r\n            ClassifiedTargets targets,\r\n            BaselineRegion region,\r\n            bool isNewRegion)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Regions.cs",
+      "Line": 65,
+      "Lines": 23,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.ApplyTargets(BaselineRegion region, ClassifiedTargets targets, Editor ed)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Regions.cs",
+      "Line": 109,
+      "Lines": 22,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.TryApplyTargets(BaselineRegion region, ClassifiedTargets targets, bool includeOffsets)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Regions.cs",
+      "Line": 133,
+      "Lines": 46,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.ReportSurfaceTargets(BaselineRegion region, ClassifiedTargets targets, (int Slots, int Assigned) r, Editor ed)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Regions.cs",
+      "Line": 180,
+      "Lines": 7,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.ToCollection(List\u003CObjectId\u003E ids)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Regions.cs",
+      "Line": 188,
+      "Lines": 9,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.ReadCorridorSnapshot(Database db, ObjectId corridorId)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Snapshot.cs",
+      "Line": 14,
+      "Lines": 23,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.DescribeBaseline(Transaction tr, Baseline bl)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Snapshot.cs",
+      "Line": 38,
+      "Lines": 24,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.ReadRegionSettings(BaselineRegion rg, CorridorSnapshot snap, HashSet\u003CObjectId\u003E offsetSet)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Snapshot.cs",
+      "Line": 64,
+      "Lines": 41,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.DescribeEntity(Transaction tr, ObjectId id)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Snapshot.cs",
+      "Line": 107,
+      "Lines": 12,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.GetProfiles(Transaction tr, Alignment align)",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Snapshot.cs",
+      "Line": 121,
+      "Lines": 10,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.CTS_Dich_Chuyen_Coc_Command.Execute()",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/CTS_Dich_Chuyen_Coc.Command.cs",
+      "Line": 12,
+      "Lines": 9,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocCore.Calculate(MoveMode mode, IReadOnlyList\u003Cdouble\u003E stations,\n        double value, double first, double second, double start, double end)",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocCore.cs",
+      "Line": 13,
+      "Lines": 36,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocCore.Same(double first, double second)",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocCore.cs",
+      "Line": 51,
+      "Lines": 2,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocCore.RequireFinite(params double[] values)",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocCore.cs",
+      "Line": 55,
+      "Lines": 5,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocForm.DichChuyenCocForm(Database db, Editor ed)",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocForm.cs",
+      "Line": 23,
+      "Lines": 7,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocForm.Dispose(bool disposing)",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocForm.cs",
+      "Line": 32,
+      "Lines": 5,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocForm.ChangeMode()",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocForm.cs",
+      "Line": 39,
+      "Lines": 6,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocForm.InvalidatePreview()",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocForm.cs",
+      "Line": 47,
+      "Lines": 7,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocForm.PickTargets()",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocForm.cs",
+      "Line": 56,
+      "Lines": 14,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocForm.ValidatePickedLines(ObjectId[] ids)",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocForm.cs",
+      "Line": 72,
+      "Lines": 14,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocForm.PickReference(bool second)",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocForm.cs",
+      "Line": 88,
+      "Lines": 15,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocForm.PickPoints()",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocForm.cs",
+      "Line": 105,
+      "Lines": 15,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocForm.ShowPreview()",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocForm.cs",
+      "Line": 122,
+      "Lines": 14,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocForm.ExecutePreview()",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocForm.cs",
+      "Line": 138,
+      "Lines": 16,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocForm.RunUi(Action action)",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocForm.cs",
+      "Line": 156,
+      "Lines": 11,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocForm.BuildLayout()",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocForm.Layout.cs",
+      "Line": 20,
+      "Lines": 35,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocForm.PickButton(string text, Action action)",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocForm.Layout.cs",
+      "Line": 57,
+      "Lines": 7,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocForm.UpdateSummary()",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocForm.Layout.cs",
+      "Line": 66,
+      "Lines": 11,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocForm.ReadOptionsFromControls()",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocForm.Settings.cs",
+      "Line": 17,
+      "Lines": 2,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocForm.SaveMode()",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocForm.Settings.cs",
+      "Line": 21,
+      "Lines": 5,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocForm.RestoreLastSettings()",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocForm.Settings.cs",
+      "Line": 28,
+      "Lines": 8,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocForm.RestoreMode(MoveMode mode)",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocForm.Settings.cs",
+      "Line": 38,
+      "Lines": 17,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocForm.SaveCurrentSettings()",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocForm.Settings.cs",
+      "Line": 57,
+      "Lines": 5,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocService.EnsureActiveDrawing(Database db, ObjectId expectedIdentity)",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocService.cs",
+      "Line": 27,
+      "Lines": 7,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocService.Preview(Database db, DichChuyenCocOptions options)",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocService.cs",
+      "Line": 36,
+      "Lines": 8,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocService.Execute(Database db, DichChuyenCocOptions options, MovePreview shown)",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocService.cs",
+      "Line": 46,
+      "Lines": 16,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocService.Matches(MovePreview a, MovePreview b)",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocService.cs",
+      "Line": 64,
+      "Lines": 13,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocService.Read(Database db, Transaction tr, DichChuyenCocOptions options)",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocService.cs",
+      "Line": 79,
+      "Lines": 32,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocService.ReadLine(Database db, Transaction tr, ObjectId id)",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocService.cs",
+      "Line": 113,
+      "Lines": 6,
+      "Kind": "added"
+    },
+    {
+      "Key": "MyFirstProject.Commands.CTS.DichChuyenCoc.DichChuyenCocService.ReadReference(Database db, Transaction tr, ObjectId id, ObjectId alignmentId)",
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocService.cs",
+      "Line": 121,
+      "Lines": 6,
+      "Kind": "added"
+    }
+  ],
+  "Removed": [
+    "Civil3DCsharp.AT_TongKichThuoc.TryReadTotalsInput(\r\n            Func\u003CDocument, MyFirstProject.Shared.UI.CadSelectionForm\u003E createForm,\r\n            out Document document, out ObjectId[] sourceIds, out ObjectId targetId, out Point3d point)",
+    "Civil3DCsharp.CapNhatMauVaPropertySetForm.BuildTabMainCoordination(DrawingFont regularFont, DrawingFont boldFont)",
+    "Civil3DCsharp.CapNhatMauVaPropertySetForm.BuildTabPresetReference(DrawingFont regularFont, DrawingFont boldFont)",
+    "Civil3DCsharp.CapNhatMauVaPropertySetForm.PopulatePresetDropdowns()",
+    "Civil3DCsharp.CapNhatMauVaPropertySetForm.UpdateStats()",
+    "Civil3DCsharp.CapNhatMauVaPropertySetForm.DgvPresets_CellContentClick(object? sender, DataGridViewCellEventArgs e)",
+    "Civil3DCsharp.CapNhatMauVaPropertySetForm.BtnPickPresetColor_Click(object? sender, EventArgs e)",
+    "Civil3DCsharp.CapNhatMauVaPropertySetForm.DgvLayers_CellContentClick(object? sender, DataGridViewCellEventArgs e)",
+    "Civil3DCsharp.CapNhatMauVaPropertySetForm.TryAutoInferColorForModel(LayerBimRowModel model)",
+    "Civil3DCsharp.CapNhatMauVaPropertySetForm.TryAutoInferColorFromNames(LayerBimRowModel model, DataGridViewRow row)",
+    "Civil3DCsharp.CapNhatMauVaPropertySetForm.FindBestMatchingPreset(string layerName)",
+    "Civil3DCsharp.CapNhatMauVaPropertySetForm.NormalizeString(string input)",
+    "Civil3DCsharp.CapNhatMauVaPropertySetForm.BtnApplyBatchPreset_Click(object? sender, EventArgs e)",
+    "Civil3DCsharp.CapNhatMauVaPropertySetForm.BtnApplyBatchBeDay_Click(object? sender, EventArgs e)",
+    "Civil3DCsharp.CapNhatMauVaPropertySetForm.SetAllLayersChecked(bool isChecked)",
+    "Civil3DCsharp.CapNhatMauVaPropertySetForm.AppendLog(string message)",
+    "Civil3DCsharp.CapNhatMauVaPropertySetForm.CreateFlatButton(string text, int width, DrawingColor bgColor, DrawingFont font)",
+    "Civil3DCsharp.ExportKmlSettingsForm.ExportKmlSettingsForm()",
+    "Civil3DCsharp.ExportKmlSettingsForm.InitializeComponent()",
+    "Civil3DCsharp.ExportKmlSettingsForm.ChkOverrideColor_CheckedChanged(object sender, EventArgs e)",
+    "Civil3DCsharp.ExportKmlSettingsForm.PnlColorPreview_Click(object sender, EventArgs e)",
+    "Civil3DCsharp.ExportKmlSettingsForm.BtnChooseColor_Click(object sender, EventArgs e)",
+    "Civil3DCsharp.ExportKmlSettingsForm.BtnOk_Click(object sender, EventArgs e)",
+    "Civil3DCsharp.AT_ExportKmlCustom_Commands.ExtractPrimitivesFromCollection(\r\n            DBObjectCollection collection,\r\n            Transaction tr,\r\n            System.Text.StringBuilder textAccumulator,\r\n            List\u003CList\u003CPoint3d\u003E\u003E geometryList)",
+    "Civil3DCsharp.AT_ExportKmlCustom_Commands.ProcessCivilLabel(\r\n            Autodesk.Civil.DatabaseServices.Label civLabel,\r\n            Transaction tr,\r\n            out string labelText,\r\n            out Point3d labelLocation,\r\n            out Point3d anchorLocation,\r\n            out List\u003CList\u003CPoint3d\u003E\u003E leaderGeometry)",
+    "Civil3DCsharp.AT_ExportKmlCustom_Commands.ExportCivilLabel(\r\n            Autodesk.Civil.DatabaseServices.Label civLabel,\r\n            string labelText,\r\n            Point3d labelLocation,\r\n            List\u003CList\u003CPoint3d\u003E\u003E leaderGeometry,\r\n            List\u003CList\u003CPoint3d\u003E\u003E textOutlines,\r\n            string colorHex,\r\n            XNamespace ns,\r\n            XElement documentNode,\r\n            MgCoordinateSystemTransform transform,\r\n            MgGeometryFactory geoFactory,\r\n            ref int successLines,\r\n            ref int successPoints,\r\n            ref int failed,\r\n            double lineWidth)",
+    "Civil3DCsharp.AT_ExportKmlCustom_Commands.GetPointsFromHatch(Hatch hatch, Matrix3d? transform = null)",
+    "Civil3DCsharp.AT_ExportKmlCustom_Commands.ExportHatch(\r\n            Hatch hatch,\r\n            string name,\r\n            string colorHex,\r\n            XNamespace ns,\r\n            XElement documentNode,\r\n            MgCoordinateSystemTransform transform,\r\n            MgGeometryFactory geoFactory,\r\n            ref int successLines,\r\n            ref int failed,\r\n            double lineWidth,\r\n            Matrix3d? combinedTransform = null)",
+    "Civil3DCsharp.AT_ExportKmlCustom_Commands.CollectTextIds(\r\n            Transaction tr,\r\n            ObjectIdCollection selectedIds,\r\n            HashSet\u003CObjectId\u003E textIds)",
+    "Civil3DCsharp.AT_ExportKmlCustom_Commands.ExportTextAsVector(\r\n            List\u003CList\u003CPoint3d\u003E\u003E cachedPoints,\r\n            string textString,\r\n            string colorHex,\r\n            XNamespace ns,\r\n            XElement documentNode,\r\n            MgCoordinateSystemTransform transform,\r\n            MgGeometryFactory geoFactory,\r\n            ref int successLines,\r\n            ref int failed,\r\n            double width,\r\n            Matrix3d? combinedTransform = null,\r\n            Point3d? fallbackPoint = null)",
+    "Civil3DCsharp.AT_ExportKmlCustom_Commands.ProcessBlockReference(\r\n            Document doc,\r\n            BlockReference blockRef,\r\n            Transaction tr,\r\n            MgCoordinateSystemTransform transform,\r\n            MgGeometryFactory geoFactory,\r\n            XNamespace ns,\r\n            XElement documentNode,\r\n            ref int successLines,\r\n            ref int failed,\r\n            Matrix3d parentTransform,\r\n            double blockWidth,\r\n            Dictionary\u003CObjectId, List\u003CList\u003CPoint3d\u003E\u003E\u003E textOutlinesCache,\r\n            Dictionary\u003CObjectId, string\u003E labelTextsCache,\r\n            HashSet\u003CObjectId\u003E visitedBlocks)",
+    "Civil3DCsharp.AT_ExportKmlCustom_Commands.ExplodeBlockReferenceRecursive(\r\n            BlockReference blockRef,\r\n            Transaction tr,\r\n            ref List\u003CAcadEntity\u003E resultEntities)",
+    "Civil3DCsharp.AT_ExportKmlCustom_Commands.ExportGeometryList(\r\n            List\u003CPoint3d\u003E points,\r\n            string placemarkName,\r\n            string colorHex,\r\n            XNamespace ns,\r\n            XElement documentNode,\r\n            MgCoordinateSystemTransform transform,\r\n            MgGeometryFactory geoFactory,\r\n            ref int successLines,\r\n            ref int failed,\r\n            double width)",
+    "Civil3DCsharp.AT_ExportKmlCustom_Commands.GetPointsFromCurve(Curve curve, Transaction tr)",
+    "Civil3DCsharp.AT_ExportKmlCustom_Commands.GetKmlColorString(AcadEntity ent, Transaction tr, BlockReference parentBlock = null)",
+    "Civil3DCsharp.AT_ExportKmlCustom_Commands.ExplodeEntityToPrimitives(DBObject ent, Transaction tr, List\u003CDBObject\u003E primitives)",
+    "Civil3DCsharp.AT_ExportKmlCustom_Commands.GetTextOutlines(Document doc, ObjectId textId)",
+    "Civil3DCsharp.AT_ExportKmlCustom_Commands.ZoomToExtentsHelper(Editor ed, Extents3d ext, double factor)",
+    "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.CleanAllPropertySetsInDatabase(Database db, bool isNewOrTempDb)",
+    "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.PurgeCorridorPropertySetDefinitions(Database db, Transaction tr)",
+    "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.EnsureLayerExists(Database db, Transaction tr, string layerName)",
+    "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.ApplyMetadata(CadEntity ent, string corridorName, bool attachXData)",
+    "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.ShowExportResult(Editor ed, string corridorName, string outputFilePath, int solidCount, int bodyCount, int totalEntities, bool attachXData, bool openAfterExport, bool openFolderAfterExport)",
+    "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.GetObjTypeDescription(MyFirstProject.Civil_Tool_2.OutputObjectType type)",
+    "Civil3DCsharp.CTC_Xuat_Solid_Tu_Corridor_Commands.GetDestinationDescription(MyFirstProject.Civil_Tool_2.OutputDestination dest)",
+    "MyFirstProject.Civil_Tool_2.ExtractCorridorSolidsForm.BtnBrowseFolder_Click(object? sender, EventArgs e)",
+    "MyFirstProject.Civil_Tool_2.ExtractCorridorComboItem.ExtractCorridorComboItem(string name, ObjectId id)",
+    "MyFirstProject.ClassicMenu.EnsureMenuLoaded()",
+    "MyFirstProject.ClassicMenu.OnIdleLoadMenu(object? sender, EventArgs e)",
+    "MyFirstProject.ClassicMenu.ShowMenu()",
+    "MyFirstProject.ClassicMenu.CreateMenuGeneric(string menuName, Action\u003Cdynamic\u003E buildAction)",
+    "MyFirstProject.ClassicMenu.BuildCivilToolStructure(dynamic menu)",
+    "MyFirstProject.ClassicMenu.BuildAcadToolStructure(dynamic menu)",
+    "MyFirstProject.ClassicMenu.AddMenuItem(dynamic menu, string label, string command)",
+    "MyFirstProject.ClassicMenu.AddHeader(dynamic menu, string label)",
+    "MyFirstProject.Shared.UI.CadSelectionForm.BuildLayout(string title, string description)",
+    "MyFirstProject.Shared.UI.CadSelectionForm.RestoreLastSettings()",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.RefreshStyleLayerFilterComboBox()",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BtnSelectByGroup_Click(object? sender, EventArgs e)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.GetTargetRowIndices()",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BtnApplyBatchAssembly_Click(object? sender, EventArgs e)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BtnApplyBatchSurface_Click(object? sender, EventArgs e)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BtnPickSiteFromFl_Click(object? sender, EventArgs e)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BtnRescanSite_Click(object? sender, EventArgs e)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BtnAddAlignmentComponent_Click(object? sender, EventArgs e)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BtnAddFeatureLineComponent_Click(object? sender, EventArgs e)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BtnPickAssemblyForRow_Click(object? sender, EventArgs e)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BtnPickOffsetTargetsForRow_Click(object? sender, EventArgs e)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BtnClearOffsetTargetsForRow_Click(object? sender, EventArgs e)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BtnZoomToRow_Click(object? sender, EventArgs e)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.CollectGridBaselineEntityIds()",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.PickEntitiesOnCanvas(string promptMessage, Type allowedClass)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.DescribeSingleBaselineEntity(Transaction tr, ObjectId id, out string styleName, out string layerName)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BtnPickExistingCorridor_Click(object? sender, EventArgs e)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BtnMergeExistingCorridors_Click(object? sender, EventArgs e)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.AppendCorridorRegionsToGrid(\r\n            Transaction tr, Corridor corr, ObjectId corrId, HashSet\u003CObjectId\u003E existingEntities)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.ExtractRegionTargets(BaselineRegion rg, out ObjectId surfTargetId, out List\u003CObjectId\u003E offsetTargetIds)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.UpdateComponentListVisibility()",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.AddRowToGrid(CorridorComponentRowItem item)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.LockExistingRegionStationCells(DataGridViewRow gridRow, CorridorComponentRowItem item)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.DgvComponents_CellValueChanged(object? sender, DataGridViewCellEventArgs e)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.SyncGridRowToModel(int rowIndex)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BtnRemoveSelectedRow_Click(object? sender, EventArgs e)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.UpdateSummaryLabel()",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BuildComponentsGroup()",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BuildBatchAssignToolbar()",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BuildEmptyListNotice()",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BuildComponentsGrid()",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.SetupDataGridViewColumns()",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BuildSubActionsBar()",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BuildHeaderBanner()",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BuildGeneralGroup()",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BuildSiteSourceRow()",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BuildTargetCorridorRow()",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BuildDefaultParamsRow()",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BuildFooterBar()",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.LoadDrawingCatalogs()",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.LoadCorridorsAndRecipes(Transaction tr, CivilDocument cdoc)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.ScanSitesAndFeatureLines(Transaction tr, CivilDocument cdoc)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.PopulateSiteComboBox()",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.PopulateCorridorComboBox()",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.OnTargetCorridorSelectionChanged()",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.OnSiteSelectionChanged()",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.ScanSiteAndPopulateGrid()",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.LoadExistingCorridorOnlyToGrid(ObjectId corrId)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.GetSelectedSiteItem()",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.GetSelectedTargetCorridorId()",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.SafeGetStyleName(FeatureLine fl)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.SuggestNewCorridorNameForSite(SiteCatalogItem site)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.SelectSiteByRecipe(SiteCorridorRecipe recipe)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.ApplyRecipeDefaultsToForm(SiteCorridorRecipe recipe)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BuildCorridorFlBaselineLookup(\r\n            Corridor corridor, SiteCorridorRecipe? recipe)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.AddBaselineEntry(Dictionary\u003CObjectId, List\u003CBaseline\u003E\u003E map, ObjectId id, Baseline bl)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.CountOrphanDeletedBaselines(\r\n            Transaction tr, Corridor corridor, SiteCatalogItem site, SiteCorridorRecipe? recipe)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.PopulateRowFromExistingBaselines(\r\n            Transaction tr, CorridorComponentRowItem item, List\u003CBaseline\u003E baselines)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BuildLearnedRulesLookup(SiteCorridorRecipe? recipe)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.SeedRulesFromExistingRows(\r\n            Dictionary\u003Cstring, StyleLayerRuleConfig\u003E learnedRules, List\u003CCorridorComponentRowItem\u003E existingRows)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.BuildPerFlLookup(SiteCorridorRecipe? recipe)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.ApplySuggestedConfigForNewFl(\r\n            CorridorComponentRowItem item,\r\n            string flName,\r\n            string flHandle,\r\n            string styleName,\r\n            string layerName,\r\n            Dictionary\u003Cstring, SavedFeatureLineConfig\u003E perFlMap,\r\n            Dictionary\u003Cstring, StyleLayerRuleConfig\u003E learnedRules)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.ApplySavedRuleValues(\r\n            CorridorComponentRowItem item, bool isEnabled, string asmHandle, bool useDefSurf,\r\n            bool disableSurf, string surfHandle, List\u003Cstring\u003E offsetHandles, double freqT, double freqC)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienForm.TryMatchAssemblyByKeywords(string styleName, string layerName, string flName)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.CaptureExistingBaselineSnapshot(\r\n            Database db, Corridor corridor, Dictionary\u003Cstring, string\u003E clonedMap)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.AddBaselineToMap(Dictionary\u003CObjectId, List\u003CBaseline\u003E\u003E map, ObjectId id, Baseline bl)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.ProcessComponentRow(\r\n            Transaction tr,\r\n            Database db,\r\n            Editor ed,\r\n            TaoCorridorTheoCauKienOptions options,\r\n            CorridorComponentRowItem row,\r\n            Corridor targetCorridor,\r\n            ExistingBaselineSnapshot snapshot,\r\n            HashSet\u003CObjectId\u003E handledPreExisting,\r\n            Dictionary\u003Cstring, string\u003E runtimeClonedMap,\r\n            ref int addedBaselines,\r\n            ref int addedRegions,\r\n            ref int keptExistingRegions)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.ProcessFeatureLineEntity(\r\n            Transaction tr,\r\n            Database db,\r\n            Editor ed,\r\n            TaoCorridorTheoCauKienOptions options,\r\n            CorridorComponentRowItem row,\r\n            Corridor targetCorridor,\r\n            ObjectId entityId,\r\n            ExistingBaselineSnapshot snapshot,\r\n            HashSet\u003CObjectId\u003E handledPreExisting,\r\n            Dictionary\u003Cstring, string\u003E runtimeClonedMap,\r\n            ref int addedBaselines,\r\n            ref int addedRegions,\r\n            ref int keptExistingRegions)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.ProcessAlignmentEntity(\r\n            Transaction tr,\r\n            Editor ed,\r\n            TaoCorridorTheoCauKienOptions options,\r\n            CorridorComponentRowItem row,\r\n            Corridor targetCorridor,\r\n            ObjectId entityId,\r\n            ExistingBaselineSnapshot snapshot,\r\n            HashSet\u003CObjectId\u003E handledPreExisting,\r\n            ref int addedBaselines,\r\n            ref int addedRegions,\r\n            ref int keptExistingRegions)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.SelectDesignProfileId(Transaction tr, Alignment align, ObjectId explicitProfileId)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.CloneMapFromRecipe(SiteCorridorRecipe? recipe)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.RemoveStaleManagedBaselines(\r\n            Transaction tr,\r\n            Database db,\r\n            Editor ed,\r\n            Corridor targetCorridor,\r\n            TaoCorridorTheoCauKienOptions options,\r\n            SiteCorridorRecipe? previousRecipe,\r\n            Dictionary\u003Cstring, string\u003E clonedMap)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.CollectActiveFeatureLineIds(\r\n            Database db, TaoCorridorTheoCauKienOptions options, Dictionary\u003Cstring, string\u003E clonedMap)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.CollectManagedFeatureLineIds(\r\n            Database db, SiteCorridorRecipe? recipe, Dictionary\u003Cstring, string\u003E clonedMap)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.BelongsToSelectedSite(Transaction tr, ObjectId flId, TaoCorridorTheoCauKienOptions options)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.DeleteMergedSourceCorridors(\r\n            Transaction tr,\r\n            Editor ed,\r\n            TaoCorridorTheoCauKienOptions options,\r\n            Corridor targetCorridor,\r\n            int totalProcessed)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.RebuildCorridorIfNeeded(Editor ed, TaoCorridorTheoCauKienOptions options, Corridor corr)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.WriteCompletionSummary(\r\n            Editor ed,\r\n            string corridorName,\r\n            int addedBaselines,\r\n            int addedRegions,\r\n            int keptExistingRegions,\r\n            int removedBaselines)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.GetHandleHex(ObjectId id)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.TryResolveHandle(Database db, string? handleHex, out ObjectId id)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.TryReadCorridorRecipe(Corridor corridor, Transaction tr, out SiteCorridorRecipe? recipe)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.SaveCorridorRecipe(Corridor corridor, Transaction tr, SiteCorridorRecipe recipe)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.BuildUpdatedRecipe(\r\n            TaoCorridorTheoCauKienOptions options,\r\n            SiteCorridorRecipe? previousRecipe,\r\n            Dictionary\u003Cstring, string\u003E runtimeClonedMap)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.MakeStyleLayerKey(string? styleName, string? layerName)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.CreateAndConfigureRegion(\r\n            Editor ed,\r\n            TaoCorridorTheoCauKienOptions options,\r\n            CorridorComponentRowItem row,\r\n            Corridor targetCorridor,\r\n            Baseline baseline,\r\n            string entityDisplayName)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.UpdatePreExistingBaselineRegions(\r\n            Editor ed,\r\n            TaoCorridorTheoCauKienOptions options,\r\n            CorridorComponentRowItem row,\r\n            List\u003CBaseline\u003E existingBaselines,\r\n            ref int keptExistingRegions)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.ResolveDesiredSurfaceId(TaoCorridorTheoCauKienOptions options, CorridorComponentRowItem row)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.FindNonOverlappingOrEmptyBaseline(\r\n            Corridor corridor,\r\n            bool isFeatureLine,\r\n            ObjectId primaryId,\r\n            ObjectId profileId,\r\n            double reqStart,\r\n            double reqEnd)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.ApplyComponentTargets(\r\n            BaselineRegion region,\r\n            ObjectId surfaceId,\r\n            List\u003CObjectId\u003E offsetElevationIds,\r\n            Editor ed)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.ApplySelectiveTargetsOnExistingRegion(\r\n            BaselineRegion region,\r\n            TaoCorridorTheoCauKienOptions options,\r\n            CorridorComponentRowItem row,\r\n            Editor ed)",
+    "MyFirstProject.Commands.CTC.TaoCorridorTheoCauKien.TaoCorridorTheoCauKienService.ApplyTargetsCore(\r\n            BaselineRegion region,\r\n            bool updateSurface,\r\n            ObjectId surfaceId,\r\n            bool updateOffsets,\r\n            List\u003CObjectId\u003E? offsetElevationIds,\r\n            Editor ed)"
+  ]
+}

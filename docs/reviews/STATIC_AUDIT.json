@@ -1,0 +1,4102 @@
+{
+  "Files": [
+    {
+      "File": "CAD_Reloader/NetReloadCommands.cs",
+      "Lines": 722,
+      "SHA256": "6A0ADBF32D5ED311427EC823D515BBF8F55A5A3EFCD600BC369FC3169A1BFD4B",
+      "Changed": false
+    },
+    {
+      "File": "CAD_Reloader/NetReloadForm.cs",
+      "Lines": 496,
+      "SHA256": "782E573C45509C1E7ADC7EC38CAD7FAC6E83C1DC1222E41209DD4BFE40CDC3FD",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/01.CAD.cs",
+      "Lines": 874,
+      "SHA256": "94677D0816271F71242C36D5947FD69EE3D459EBC518C8BA801B547290321D03",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/02.AT_Solid_frompolyline.cs",
+      "Lines": 593,
+      "SHA256": "B4231F89D86FABAAAF836AA01C5405F3144968CB850AFC5FD4F513FF85343718",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/03.Command_XUATBANG_ToaDoPolyline.cs",
+      "Lines": 478,
+      "SHA256": "EB8A6E4538C359C6B99F6A012116C759AF05879D75E10F3D4474127734D5094A",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/05.AT_TaoOutline.cs",
+      "Lines": 322,
+      "SHA256": "8030B1E0698F16BBE0DE163773A00251D0244FB33FDB532785F349E52BD842B9",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/07.CA_CopyVaDichTiengAnh.cs",
+      "Lines": 404,
+      "SHA256": "EAE2CAA5ACA49457FAEE9F5BC7CF102F2E042E40E579CC733ED2F18BE87FB531",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/08.AT_DocNgang.cs",
+      "Lines": 426,
+      "SHA256": "55E6DA6FF97DC0B2728E85BBEDE71EDB566D3388B551599327EE2D5A27A5AF22",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/09.AT_Xref_all_file.cs",
+      "Lines": 626,
+      "SHA256": "C5C35E0D78EE0594A064C3A2B87503DB66D2420860A939E12B4237C8A58DA8AB",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/10.AT_XuatXref.cs",
+      "Lines": 187,
+      "SHA256": "65F41FA4A164F218B13B5C55BBD4839131C753471CCDB7616488A27E0EB29790",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/11.AT_XoayDoiTuong_TheoViewport.cs",
+      "Lines": 217,
+      "SHA256": "CD3417804A9674BEFD7DC7DE62754A800EF74CF3D5262FF8509836E3230A38F0",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/12.AT_BoTri_ViewPort_TheoHinh.cs",
+      "Lines": 769,
+      "SHA256": "427D284A08F3E40A634EDD39BBDA691EFE083058448AE358509C55DB04275F18",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/13.AT_Xoay_ViewPort_Theo2Diem.cs",
+      "Lines": 459,
+      "SHA256": "FB3B3580C03E3812D2DE23ECC22F0702ED8B848F3E014105BB625B09B074E14C",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/14.AT_TaoBlock_TungDoiTuong.cs",
+      "Lines": 384,
+      "SHA256": "573EB65E3466CDD718927C53C318F7031026B36E53D5538F1A6BCE311DA14AF9",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/15.AT_InModel_HangLoat.cs",
+      "Lines": 978,
+      "SHA256": "269D176280006AB7FD1B0DE7DF36520D811539AFABF7708D6987CC4A333B9939",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/16.AT_TextToSolid.cs",
+      "Lines": 2099,
+      "SHA256": "629B9C3A09C2188722E9CA6D6C3CD29D5C47FE56E2F9647D5955BEFF21DCA031",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/17.AT_InBanVe_TheoBlock.cs",
+      "Lines": 1252,
+      "SHA256": "84B15E13082BFBE31AC4A72FDFB1CC5854F03614B338DE0857E01CCEAEB82530",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/18.AT_Danh_SoThuTu_ChoBlock.cs",
+      "Lines": 857,
+      "SHA256": "12C23DBEC53EA62B9EB123F64C2F079F42EF780018B967212F7C61863117CCF1",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/19.AT_DIM_DUONGCONG.CS",
+      "Lines": 132,
+      "SHA256": "44713C28BEF4AD2037D453BC3D59B3909519D7C56EC882599E0B721244C5E2C1",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/20.AT_TXTEXP.cs",
+      "Lines": 283,
+      "SHA256": "7189E26AC8236E370D630DF2A9F4AFDE44090D456BC17A3DBDE82353D17DCDE2",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/21.AT_CanLe_cho_text.cs",
+      "Lines": 405,
+      "SHA256": "6493BD47146278A9214F06E4242FE0A83768B483251629F97A10F6997F918AD0",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/22.AT_Copy_Array.cs",
+      "Lines": 335,
+      "SHA256": "E4832DD35C73E230AD84CE9B4961F4EFF4362970AC111F4A57D20823D8877A3B",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/23.AT_TongKichThuoc_Replace.cs",
+      "Lines": 74,
+      "SHA256": "9372B3188D7B9465B07381AAFA57103AC2E27D4CAC0EEB3ABEA04758D6A01047",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/24.AT_ThemDoiTuongMau.cs",
+      "Lines": 696,
+      "SHA256": "1DBB4C244EF480508D9732961F816F1D626ED3FC2513171405C3A65FF9D3591F",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/26.AT_ChuanHoaBang.cs",
+      "Lines": 484,
+      "SHA256": "13A66333E159C51FCD514773D86F0FE7FDC6BD19639E0D0C74EDB5FCC9F42687",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/26.AT_CN_CopyNoiDungText.cs",
+      "Lines": 263,
+      "SHA256": "C59F914A37C655DD950E3196C2165DD8EABFC3B319C1F5A035DC91A2EC90F000",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/27.AT_Danh_SoThuTu_Text.cs",
+      "Lines": 143,
+      "SHA256": "9DAE6764D8C3C891897868DCA5BD8255A35D943DC5C1D32A61AED69948BD0B46",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/28.AT_XuatBang_CadRaExcel.cs",
+      "Lines": 1055,
+      "SHA256": "14C3E76C0A80C3A6648783A858C96E94D1E503171C0F33814791CCDED5FABEAB",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/29.AT_ChuanHoaBanVe.cs",
+      "Lines": 775,
+      "SHA256": "271511BF60A0AD93E667F9A089DEE0B422FC8E244DBE81D4F9E0224EA8E6BFD7",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/30.AT_CapNhatMauLayer.cs",
+      "Lines": 170,
+      "SHA256": "A150F9563B159EB898C708B329EEB18E54335CE2247B723AC4F31705E0EE5ADC",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/31.AT_CapNhatMauVaPropertySet.cs",
+      "Lines": 1178,
+      "SHA256": "2506A5866531A3DCB11AD6610DFECEF384BD04F1AE0FFB482AC34AA43BC63066",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/32.AT_TatVPFreezeLayer.cs",
+      "Lines": 418,
+      "SHA256": "FC41E0379F09C2A6D6B8C71D1DF90744B57D7A279904692FB35462129EAF70E9",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/33.AT_CutSolidBodyToClipboard.cs",
+      "Lines": 195,
+      "SHA256": "2D3A386D46F0AFFD34C483D4AB8523D3D6A27777202D59119237CDFB82CD14C4",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/34.AT_Clip3dSolid.cs",
+      "Lines": 1190,
+      "SHA256": "79207503A95B141768F4B787409F3FD3034DF6D6B2BAB60947916CB870059BDA",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/36.AT_ChonTheoLayer.cs",
+      "Lines": 46,
+      "SHA256": "F26CD9BC88B2E263D410DE2D729A19499455A26D95509A737B28D2FB2C73C3F5",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/37.AT_ChuyenDoiLayer.cs",
+      "Lines": 46,
+      "SHA256": "D92F56F813900079FE646687B0AB9B980C32D13CDA133DD08483DB2A4563BD0B",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/38.AT_KhoiDongMcpBridge.cs",
+      "Lines": 3690,
+      "SHA256": "4B05647D4C0A6F16EF07156CDF4E77C54C56C2AD920CEA8FC31614782252CA07",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/38.AT_McpBridge_TableAndPropertySets.cs",
+      "Lines": 1189,
+      "SHA256": "21519A95472D53A69AC82EBBE5E8A088A05FD8FB27DE169565145FEED14B2BB0",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/39.AT_GanLenhLayer.cs",
+      "Lines": 61,
+      "SHA256": "C8F7A494C65F750D5AEA79157E81D264D749AA673A25E088734033C5190CD048",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/40.AT_ChuyenDoiTyLeNhanh.cs",
+      "Lines": 62,
+      "SHA256": "179BBACBB335CB6F4C3FA3D6C00F4549A60EA99B344C00B99ABD5AD33F1C55E7",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/ArcLabelForm.cs",
+      "Lines": 105,
+      "SHA256": "38F608FBB1FDD15123B93D7EB93D667BD61166B91B922859271C7E326A771A71",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/ArcLabelForm.Designer.cs",
+      "Lines": 165,
+      "SHA256": "2B31C461191CBF122235936A9DB4AA323934D29550B27DA16BE6254C67A2E00E",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/AT_Tong_Dien_Tich_FullForm.cs",
+      "Lines": 19,
+      "SHA256": "8BC0CC4ED02316AC1B2B88132C0D0C4B91C3FEB3FEE19042D6F5418598D4A747",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/AT_Tong_Dien_Tich_Replace_2Form.cs",
+      "Lines": 19,
+      "SHA256": "A812A43DB8547D990DB5E90C3B851A1FE67BF641D913237BB10F20583D2E8C4C",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/AT_Tong_Dien_Tich_Replace_Cong_ThemForm.cs",
+      "Lines": 19,
+      "SHA256": "B24D2B22713FB2F1B4D9705D19BB157D69A6A0642788C8DB41FD4D09129D4933",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/AT_Tong_Dien_Tich_ReplaceForm.cs",
+      "Lines": 19,
+      "SHA256": "F894ED84F587322B2A5E6457312DB0D0ADA71AD54533524C14AB90CE4126339B",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/AT_Tong_Do_Dai_FullForm.cs",
+      "Lines": 19,
+      "SHA256": "ED0C4B7275B29CFD2BAF47FC0B687A4045612684AF37FB263FAC424C577EE118",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/AT_Tong_Do_Dai_Replace_2Form.cs",
+      "Lines": 19,
+      "SHA256": "D85910B002F4E285F1A8C7DB9F5C20737244148A4D57F1F3589E066FC6982D04",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/AT_Tong_Do_Dai_Replace_Cong_ThemForm.cs",
+      "Lines": 19,
+      "SHA256": "7C9CD00D880A9D5CF2ED05F274ABE4EED84F29BAE32DB0F17560FBA6A0B71F15",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/AT_Tong_Do_Dai_ReplaceForm.cs",
+      "Lines": 19,
+      "SHA256": "D93EC3E0F9666313EA4118DBF9649CA8F86AFF14E5CEDD1473FE8FE2EF7D38B1",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/BimPresetManager.cs",
+      "Lines": 502,
+      "SHA256": "EC06A823C7C49B5E38B3AF03A0783210ADEE1DD3496735B530A014F5D201804D",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/CanLeTextForm.cs",
+      "Lines": 238,
+      "SHA256": "C4DDC777E4A87F57E537A8DFAD187AB9F5950D7DEDD5C9E96DEDABFB21EAE698",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/CapNhatMauLayerForm.cs",
+      "Lines": 1245,
+      "SHA256": "0E3B264B241662E63F13AA6F714D3B34743254C924BA994FE80CD12B4B1EF3BE",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.cs",
+      "Lines": 498,
+      "SHA256": "9ABC8AF2780BDFF589143319CAA045CFAA32186844E3F30B431A1B22FDAA9314",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Data.cs",
+      "Lines": 360,
+      "SHA256": "094BBCF8036CDBC819B8788687E253AE4C0EBE6288E590F0B59280925BE287B7",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Excel.cs",
+      "Lines": 509,
+      "SHA256": "FB06BCB7D7F8BDEB55F48B985A10B6CEB5A2037775430D49095E77C8B4C7EA88",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Layout.cs",
+      "Lines": 602,
+      "SHA256": "CEC99D271DD5AD4139B20865C0A654186C7C6C3EB1A4F608D6BB9DB3C09DEF20",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Parsing.cs",
+      "Lines": 267,
+      "SHA256": "4D1F8D3B1792583FB31B5E418FA77E28B4828DE02404F6D27FB17D2B07983251",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/ChonTheoLayerForm.cs",
+      "Lines": 1495,
+      "SHA256": "27DB6CDA927D4B3211A7E314AFCBFB59B8E2D3BAD729E268A2815D85E4F0D1C7",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/ChuanHoaBangForm.cs",
+      "Lines": 916,
+      "SHA256": "FE989B8E6985114E7890B131AB17840F54A5136A4698B2232779C09C92D29FED",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/ChuanHoaBanVeForm.cs",
+      "Lines": 546,
+      "SHA256": "5FE0E35D1BA2272BF1E773AD5A8D2323BF9BE4B49D0E5E530129D64FDBD9A135",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/ChuyenDoiLayerForm.cs",
+      "Lines": 1730,
+      "SHA256": "C61C7059C427A2A3D25417D87A20020FDE23B9776F530F4A8DA16BC077CFD410",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/ChuyenDoiTyLeNhanhForm.cs",
+      "Lines": 979,
+      "SHA256": "DBC74C86CBF7E7BEC681DD40430DB3412D8F7ABE326CB846B1906BDE4EBADA04",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/Clip3dSolidForm.cs",
+      "Lines": 718,
+      "SHA256": "261E86E94102D47087640E05550309FC1814D224F2B109881003C3E0945EF9DD",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/CopyNoiDungForm.cs",
+      "Lines": 91,
+      "SHA256": "9C1290419863D338202274D31626AC1624A2DA6E73577A7F4441830CDD8E7982",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/GanLenhLayerForm.cs",
+      "Lines": 1029,
+      "SHA256": "329CED06921C2E941A93E032A0B4584DC284E933C682A2318D9D0CDB486840D7",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/KhoiDongMcpBridgeForm.cs",
+      "Lines": 301,
+      "SHA256": "A6DD648867C0677F4EFA7C046A4BA175C4DCA6979D707AE185846F5951FAE8A7",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/PropertySetPresetManager.cs",
+      "Lines": 174,
+      "SHA256": "E07E1E39E4624A4C0DB2724D486AA974B4E627C54BE18497D330BDEA1C75BDF7",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/TatVPFreezeLayerForm.cs",
+      "Lines": 1139,
+      "SHA256": "38C8AE7DA2DEFE0C22C575946E9C407DBD7C53E10A5C9E9EF46DF86729A45AA5",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/XoayDoiTuongTheoViewportForm.cs",
+      "Lines": 20,
+      "SHA256": "83DB508224C4EA5E09680A3D42ABE7CE766DECC6C31E4E88CEDEF3A410926FD7",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/XoayDoiTuongTheoViewportV2Form.cs",
+      "Lines": 20,
+      "SHA256": "D0473D6B12FF04D54643DF25B029A6876D9AD770E62D46CA242F25B5FF1CF9A3",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/XuatBangCadRaExcelForm.cs",
+      "Lines": 1082,
+      "SHA256": "3FC89DBAF7B2AE13E362A65A427B116F1296968E16E9917C7C0F5359BFC2E2C1",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/1.CTS_Them_MaterialList.cs",
+      "Lines": 552,
+      "SHA256": "E1E293AF8AE57ED84F79FB5F2DBC9F54376830FC6136512801F614E5D3A2DD7F",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/10.CTP_Bosung_Coc_trenTracdoc.cs",
+      "Lines": 225,
+      "SHA256": "28ECDADB44E32277B4868A0A9A37100C081F85FA7A9C39F4FFF6049156613036",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/11.CTSV_TongChieuDai_CatNgang.cs",
+      "Lines": 531,
+      "SHA256": "7E6E0807F0654812AB72BE6DE98D0C9CDB0FEF684D23C0B274228374F7D7BAE2",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/12.CTSV_Bosung_CatNgang.cs",
+      "Lines": 392,
+      "SHA256": "787A57457AB61C7EB4F343499B581738202A14ADD8E4A48DD15C49E4B5AF4916",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Hatch.cs",
+      "Lines": 596,
+      "SHA256": "1CF86D46FC2262A60335AE19F7F70FCBB16DD154A8E89AD061CD45838D3DD764",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Lines": 1016,
+      "SHA256": "88EAF672F52B347816F559C4F9E199D45C4FB78535C6A7F923D28E6A11357FA5",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_TextOutlines.cs",
+      "Lines": 268,
+      "SHA256": "22CF24CA8616A5572AE8F7B801EB947157741DC019ECC553EFF42DCE8375E8A5",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom.cs",
+      "Lines": 460,
+      "SHA256": "9BBDBAB0AFD68D156CE81EC165AD73722629E27E18FC2F8E042C137B646C96E9",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/14.CTC_ChonDoan_Corridor.cs",
+      "Lines": 890,
+      "SHA256": "622EEB67C5E3FEAFDD3EBCB7B461657ABAEA073F11F4C9DEE93713AC54BDED8D",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/15.CTC_PhanChia_Corridor_TheoProfile.cs",
+      "Lines": 163,
+      "SHA256": "543B0776D2825E9210EBD3E786BB4944D8CD56DB45A0C96BEFA40AF0AFB4B031",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/16.CTC_ThemSection_TatCaRegion.cs",
+      "Lines": 150,
+      "SHA256": "7609DCACF4F240671B2B571EB25A0DC8AA48D577D83E6F8CFDEF595F8CA2BFA9",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/17.CTC_NhanBan_Corridor.cs",
+      "Lines": 579,
+      "SHA256": "789A10A081C5CACFD7445691FCA8582169E845485FD941B53B43E9FA8EED4A2C",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/18.CTC_BatTat_CorridorRegion_Polyline.cs",
+      "Lines": 126,
+      "SHA256": "E5260AFEF831D93CF898190164995B297C12D8F9CA938DC0E715774F61D054BD",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.cs",
+      "Lines": 507,
+      "SHA256": "AFB109104B00DE373BB70FCE0B5E5A8EEF3CA90EB1B1E3DFD5E8C2A52393CC19",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.Helpers.cs",
+      "Lines": 478,
+      "SHA256": "502624D6D79261B0D713A18E4D0E0DAA7A7D9DD40FC1FC3BBE92F1FF640B8B0D",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/2.CTSV_Them_BangKL_CatNgang.cs",
+      "Lines": 621,
+      "SHA256": "6FA6C8AD28E23E2C1A61B19C72E7D65EC83357350D1C0CDB06EB984723814B93",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/20.CTC_Xoa_Region_BiTat.cs",
+      "Lines": 184,
+      "SHA256": "4B2CA6F21C104326DC5A0B95F3718BE691F19800286091C7A3B1B69F56F48968",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/21.CT_Tao_3d_Solid_Tu_Feature_Line.cs",
+      "Lines": 576,
+      "SHA256": "DF415943103E2072FA96378EAF3F98BD643568A3205DD540DD12B8065AC24783",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/23.CTC_Trich_Xuat_Ranh_Gioi_Corridor.cs",
+      "Lines": 549,
+      "SHA256": "AFF5E4E5B5A95F10F4A37CE136F4BFAAA26BBCA2B37F0D1B9D1DFF23DDD5BCB9",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/24.CTT_Trich_Xuat_Solid_Ket_Cau_Ao_Duong.cs",
+      "Lines": 441,
+      "SHA256": "469471337DA43A4D920F69352FD34B4E55ADB0A3EBD9D0634D1C6DCC133CEAB5",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/25.CTC_Quan_Ly_Subassembly_DotNet.cs",
+      "Lines": 1415,
+      "SHA256": "0F7902A30F7C47BE284156E21D0AEE7083EB50D6B7696FD5FE0304D6B24FF41E",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/26.CTC_Ngat_Lien_Ket_Solid_Corridor.cs",
+      "Lines": 393,
+      "SHA256": "8FCDA7C79624FF5F7242EB1E43F84380C591B04DAEAEBBA19D6FDC057612B195",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/3.CTSV_Chon_section_static.cs",
+      "Lines": 154,
+      "SHA256": "20008F117A03FC7069F12DFE0D3556633F03A1FBCACE475DBDE049F597D58053",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/5.AT_Botri_Viewport_theo2diem.cs",
+      "Lines": 390,
+      "SHA256": "10A36F70222673C3EB78D3EB326FDA374F0C12B7AAA71568523D65661F3B10D0",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/6.CTS_Phatsinhcoc_thucong.cs",
+      "Lines": 284,
+      "SHA256": "9C1F65362240D2F6F5DE4617D6F97DE5F227ECA97334FFE7A2C635AF275E7335",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/7.CTP_Polyline_To_Profile.cs",
+      "Lines": 562,
+      "SHA256": "6AAAE38E4ABC95F2ED0EE11A6E48FA529799F5896D3D16D93E19F7BB0E52DAEE",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/8.CTP_Profile_To_Polyline.cs",
+      "Lines": 233,
+      "SHA256": "44D51B821C7A07A8C6811729C2CB075DFD98295152527760C66479FB7DB8929B",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/8.CTSV_thaydoi_MSS.cs",
+      "Lines": 89,
+      "SHA256": "3866EABACBC156B01A0CE788876153310494DAC877A3CBC117BEC788B535E1D7",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/9.CTSV_SapXep_LayoutSectionview.cs",
+      "Lines": 341,
+      "SHA256": "D7A27CF899ABFE0E1740EE88C9323CD30FFE52EA25539C1C63D72EE86EEF5433",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/AdjustProfileForm.cs",
+      "Lines": 356,
+      "SHA256": "0DD3E8BB27C628E9D0A369DA41310DFF246C5494CA2629F8B5CDE623532250DC",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/BangThongKeParcelForm.cs",
+      "Lines": 1632,
+      "SHA256": "B73314AA357231A321894B547F9CFE4E130AC0953DA9712AA41AA5F59CF5FEC8",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/BatTatCorridorRegionPolylineForm.cs",
+      "Lines": 1120,
+      "SHA256": "52420513EAD5BE139471969475BAED1DC794CAD3F2E81993068621AC1B727F0B",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/BoSungCocForm.cs",
+      "Lines": 314,
+      "SHA256": "8A7FA4ED0DFEDEE57F0238FB98625B9298CB53F7F8F9FB225C0FA5B6328ADE50",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/CTA_GanNhan_DauCuoiTyten.cs",
+      "Lines": 126,
+      "SHA256": "67654A6337BCAF5FA74AC08A92FF770AE97C412EFD8CDED5C563E4BA9CF7448F",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/CTPA_BangThongKeParcel.cs",
+      "Lines": 552,
+      "SHA256": "43AFCA0BF7264009468669174FE3AF3972ED666B56B8D2E09B709BF8B3104D9F",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/CTPA_DoiTen_Parcel.cs",
+      "Lines": 142,
+      "SHA256": "73A2D6AA203D54E0C0817FD747D15DA86BC6DCF0E91A59F55E216D74AF8D161B",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/DauCuoiTuyenForm.cs",
+      "Lines": 202,
+      "SHA256": "0C162E1D6D7220F398F3049F9BD4148C8079FCEB2B038204831F79075B2471CD",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/DauCuoiTuyenForm.Designer.cs",
+      "Lines": 175,
+      "SHA256": "87A64B22E414159F2A881E67D04E8F8C88ACD24662FE517A5731F1F9E7881A08",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/DoiTenParcelForm.cs",
+      "Lines": 480,
+      "SHA256": "F0BB79EFE070F877854B55121B0EAFBCF44EFBF9EA2DBF7813A58A4D456EFD3A",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/ExportKmlSettingsForm.cs",
+      "Lines": 397,
+      "SHA256": "45065957B3439683D72E8CF3425F2887D7FA9B639E1C2D1CC162F28EB1ED9640",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Lines": 736,
+      "SHA256": "82A17939B7BBA1644456193768F854F08AA74B6863447C894E32D39755292993",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.Layout.cs",
+      "Lines": 750,
+      "SHA256": "7F1BC94164F37F12DD008512EF186F54DE69A74F9F04AA74BA9726DBCEA215A7",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.Settings.cs",
+      "Lines": 270,
+      "SHA256": "48EAEC2C6CF8E49DB253137181486D82C092ED1C01FF32A50F0D267F6501F2F2",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/LinkLengthForm.cs",
+      "Lines": 357,
+      "SHA256": "E50FBE665FDC567622FD721DC3A6F3856D89963D06D893D31FDF79272D5757C5",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/MaterialListForm.cs",
+      "Lines": 541,
+      "SHA256": "DD020B3929E23E6FE5EFCB934F20083DF1FE65AE5AA58F95F01401F6F7DD4162",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/NgatLienKetSolidCorridorForm.cs",
+      "Lines": 1101,
+      "SHA256": "CC9A86DB837594D91427E17572314E2DBD4212C631FAD2CCDF572DE689014A02",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/NhanBanCorridorForm.cs",
+      "Lines": 699,
+      "SHA256": "22A7E0E4931180688E5BF6C08067084D7FCC12F4B9BC138CAF1D490AD4BDEB3E",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/PhanChiaCorridorForm.cs",
+      "Lines": 185,
+      "SHA256": "B940B9F37ABC2474680A4090AE29BF01EEA2D2D23F3C8B1EEB92F23F61892B22",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/PhanChiaCorridorForm.Designer.cs",
+      "Lines": 184,
+      "SHA256": "336F3B5BAD268515FC88350A2D425D0AE1B1ABDE25E957B9A75E367B63983C13",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/PhatSinhCocThuCongForm.cs",
+      "Lines": 374,
+      "SHA256": "6BA47512DF28E542E604BBBB769E8929AF85F3D4692FD0BB5BABC7E1A0CEDF70",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/QuanLySubassemblyDotNetForm.cs",
+      "Lines": 1010,
+      "SHA256": "9C6005CBD40A57BB68C79E4547571AAA6CF8560E4D9CD67477E445257B5C611C",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/SapXepLayoutForm.cs",
+      "Lines": 285,
+      "SHA256": "37B6C777C02ADD3FE7649BB842479C8CCC6DD29DCA38954F04E6F3716A3FB1DA",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/Tao3dSolidTuFeatureLineForm.cs",
+      "Lines": 825,
+      "SHA256": "B1C0BA04CFF0C0523800CC24FFD856C64458D0E50D10642B9EE50C0848235A2E",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/ThemSectionCorridorForm.cs",
+      "Lines": 955,
+      "SHA256": "A51C492CA4713743D286FA216F18D3E2DEAB9DCBF7AED6FB2D1CC2158CE95F9C",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/TrichXuatRanhGioiCorridorForm.cs",
+      "Lines": 1162,
+      "SHA256": "21EFFBC0CD0CA47DB905A8995691C97802FB664AB6EBAB5371115B11869FDA02",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/TrichXuatSolidKetCauAoDuongForm.cs",
+      "Lines": 1741,
+      "SHA256": "D5313B6D599F376F5EFEF19B0630EB13B83322DD2B42EAC56C124A89BF67C120",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/VolumeTableForm.cs",
+      "Lines": 634,
+      "SHA256": "C0ACE460492DBE2EAC4C704BDD26230AED52F8862A30967B73DA55963624879E",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/XoaRegionBiTatForm.cs",
+      "Lines": 955,
+      "SHA256": "E801F58EDB53D08AF6BB8DFD448B2347956F2B0E074A8B7038C201187D63C649",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/01.Corridor.cs",
+      "Lines": 177,
+      "SHA256": "4338350A363304F26199AAD22EC5399C601655BFF8C8A2ECC7225816E10E0C19",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/01.Corridor.Designer.cs",
+      "Lines": 100,
+      "SHA256": "7A0A597AED0B714FC3513C170D8E282AC41C527167E5E0CC05DECEEBA7432922",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/04.PipeAndStructures.cs",
+      "Lines": 347,
+      "SHA256": "AFE7C3ED913158B25979F44994A5303A5959DCEF8F07AE8B32AC5515088B68E4",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/05.Point.cs",
+      "Lines": 241,
+      "SHA256": "FFB3A7C6557A3F5524D3071415A8239285A95CB75B9A9BA7617B59CAF326CE02",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/05.Point.Designer.cs",
+      "Lines": 100,
+      "SHA256": "B02FB9A7E98F13696BF56D387A98510C90067D5E3747B0C69E79158A3543FE64",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/06.ProfileAndProfileView.cs",
+      "Lines": 555,
+      "SHA256": "0B956C1E40E4498CF72F0171F24B5408DCA14872B0BB11BB9EFE3D468A5CF2B3",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/07.Sampleline.cs",
+      "Lines": 1906,
+      "SHA256": "2206F3FE32641818DF0FA58EE278C591CCBF7BB5CA15F6FFC346EC82B7BC8544",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/08.CTSV_FitKhungIn.cs",
+      "Lines": 253,
+      "SHA256": "58CFF1F64262C88865CDE7448C267210092D07688247259FCA36CCF853FED61F",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/08.Sectionview.cs",
+      "Lines": 1106,
+      "SHA256": "4A47BBE2FC243DA9C21D5B7C9BB8E86FFC8746FA0B6B6B8D7327B55AA00508DA",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/09.CTSV_HieuChinh.cs",
+      "Lines": 107,
+      "SHA256": "C94690D0AAE74A6628B7553F88D281E64BF5E74A621198C159A08E0D5EC82F45",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/09.Surfaces.cs",
+      "Lines": 126,
+      "SHA256": "E716E44BD561153180F272EC3302F84FE7FA17C18BB2570396B2034F8591C9F6",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/10.Property Sets.cs",
+      "Lines": 147,
+      "SHA256": "C5818A855B6B989846D01B150FD0B6C21A3F1E3C318620F29D7EA1F519522C63",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/11.OffsetAlignment.cs",
+      "Lines": 351,
+      "SHA256": "90878B0988FDB97F343D362F55245437A540AA8B36208BDF162B2DADAC98E097",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/12.CTC_DieuChinh_PhanDoan.cs",
+      "Lines": 464,
+      "SHA256": "811AA8E9889BA172C5405055168FCCB67A949CC6447E30D1FEB6C45555178A16",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/13.CTSV_DieuChinh_DuongTuNhien.cs",
+      "Lines": 571,
+      "SHA256": "997C0498CD6337DD03404794C941304CA77366ACF5E36077759CE0F4A24C3FD9",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/14.CTA_BangThongKeCacTuyenDuong.cs",
+      "Lines": 395,
+      "SHA256": "C43EB26C8B7C224810A16D8AEBBEA3F367C9CE33F8773EBBADD128C16ED7EB9F",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/15.CTPi_DieuChinh_BeMat_ThamChieu.cs",
+      "Lines": 309,
+      "SHA256": "7FDC21475B7A4DECFA5C213C5B2107D1FD821E9D7D06F58E6E3622A5E7CDF963",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/16.CTSV_KhoiLuongCatNgang.cs",
+      "Lines": 1060,
+      "SHA256": "8C1C7F076B2B41C8754B7EE6F9282066C82563AB9D21A40A9AEA2F31822D548D",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/17.CTPo_DoiTen_CogoPoint_fromAlignment.cs",
+      "Lines": 114,
+      "SHA256": "FB88E1FBC84DF93B389A66BD4088DB329A069956FEADEF0DFABC3B95E30CA893",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/17.CTSV_XuatKhoiLuongRaExcel.cs",
+      "Lines": 1931,
+      "SHA256": "45207BBB844FBDA3B3E94B8E87ABEE1E5B75ACCA2F17F17E3741397D7F502BD6",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/19.AT_PolylineFromSection.cs",
+      "Lines": 436,
+      "SHA256": "8FEA2042035E912F11EBF01B33969B9045B6E862971C41A5583CE0AD7972830F",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/20.CT_ThongTinDoiTuong.cs",
+      "Lines": 140,
+      "SHA256": "D7010298690A1BAA6E0253AA9881B0A284592D8878EEEC70D874145E3401695C",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/21.CTSU_CaoDoMatPhang_TaiCogopoint.cs",
+      "Lines": 483,
+      "SHA256": "90A5276F300B24D12375A0E11FC8A15925C261346C2109937B34A916D4C3EE8A",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/22.CTP_ThayDoi_profile_Band.cs",
+      "Lines": 1052,
+      "SHA256": "B80BD4955E02A2B5B362912A0AB785DCA6A8D99E9DB0FE960D23BC0B2F884E0E",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/23.CTSV_VeTracNgangThietKe.cs",
+      "Lines": 1359,
+      "SHA256": "53CCA5BA95F0F9FEF51A5CD0AC89DE8BE7CB640B0E1ECE2D697D5A2DB3C6E339",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/24.CTS_ThayDoi_BeRong_Sampleline.cs",
+      "Lines": 601,
+      "SHA256": "AE046B3E6766C3D9B9A57358F5B81DFA2CAEFFEF0605D5B6C11A9DD0177EAF79",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/24.CTSV_TaoCorridorSurface.cs",
+      "Lines": 42,
+      "SHA256": "66D9192F0F97E35178FC21340276085BEEF951BA1662FC862B5355D653974DFD",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/25.CTPI_ThayDoi_CaoDo_DayCong.cs",
+      "Lines": 830,
+      "SHA256": "6BFDBEDDF393F4405FB58AEE7E8283CDF92539EF235AE53C34F278D532ACF905",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/26.CTC_TaoCorridor_ChoTuyenDuong.cs",
+      "Lines": 1005,
+      "SHA256": "97D92904C6D6490755863FD05998F1DF122257354086EE7A5B6F4CA38CC9DBB8",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/28.CTC_TaoCooridor_DuongDoThi_RePhai.cs",
+      "Lines": 1665,
+      "SHA256": "888F80E8B1D25D0540C92E2C7F98DD8AB3A1F5A05C6E8DBBC3C5A4C0C121D58E",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/29.CT_TaoCogoPoint_FromExcel.cs",
+      "Lines": 208,
+      "SHA256": "4D4A18419037455A90BF5197E6E50D9DBDC23D7CD09DB8C6DF50379605DD8834",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/30.CTPO_DoiTen_Cogopoint.cs",
+      "Lines": 144,
+      "SHA256": "205686030B340EE0D39450E9FF5EA6E8238AA02C2A426639A39E6C95196E6F15",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/31.CTS_HieuChinh_KhoangCachCoc.cs",
+      "Lines": 181,
+      "SHA256": "B62E35051E8D84C3C90AADEEBC1C24BD27600C3D7A818D73AF10F040222DF7EB",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/32.CTA_DieuChinh_BanKinh_ConnectedAlignemnt.cs",
+      "Lines": 324,
+      "SHA256": "EC9345D16D3CC1065EA33E5BD0CED2302A9CACBAFE0E079E8ACD3AB37861A428",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/33.CTA_BoTriCongNam.cs",
+      "Lines": 349,
+      "SHA256": "89A56F3B82CD3C844A3C820B55D6251E13EA30C0AAFB5B9CCBF99BF7C90D2924",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/33.CTA_KiemTraTimTuyen.cs",
+      "Lines": 28,
+      "SHA256": "897E27063FD734ED856A0DD7E9B360207A82015B24EBE20D4861AA0813BF8C5D",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/34.CTA_DeXuatCatNgang.cs",
+      "Lines": 134,
+      "SHA256": "D15B88C8B24D9CA82F1756F49464F9BFEEF3DB94C7FAC5B77E7079C1F5ADB895",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/35.CTP_KiemTraProfile.cs",
+      "Lines": 31,
+      "SHA256": "5E1F10C02795EBFA626E489C82BD4D14AD33252197ABFB180D473CB72012D348",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/36.CTP_DieuChinhDuongDo.cs",
+      "Lines": 1050,
+      "SHA256": "AE5F09EE754A384436828ACAA9BC60E0CB6B3F045853DCDF503722F7ED401AC4",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/37.CTP_BoTri_CongDung.cs",
+      "Lines": 903,
+      "SHA256": "D8B2CEB1C3C55535121D5449AF5338C52C47874DF57F44B5A65D59F487D28156",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/38.CTSV_HieuChinhTextChong.cs",
+      "Lines": 1036,
+      "SHA256": "8C8AB9FB771E1473DD011950E9A5B91EA04959B2789315B0B8719D0DBCCBDCA0",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/39.CTSU_TaoMatPhang_EG_TK.cs",
+      "Lines": 546,
+      "SHA256": "C3A76BAE4374E5CB4897E0CB86F502B910F8467E638BA07F3D82428D91CCB258",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/40.CTSU_DieuChinh_EG_TK.cs",
+      "Lines": 444,
+      "SHA256": "7B79DEE68D1FBB8F98C0F539EFB1729A40D2D55FE8DEFF37CB8048DCEAE2293F",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/41.CTS_DieuChinh_Orthogonal.cs",
+      "Lines": 255,
+      "SHA256": "3B9AD1C3D7FDFE0494AC4A36C2D8EA8E92AD4FF01302AC07EE5E88E4BAD3C3A5",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/42.CTS_XuatToaDocCoc.cs",
+      "Lines": 692,
+      "SHA256": "AA7010EC4087A572599B193872A2587DF1F8486EE66B86EDDA5FB7DCD9770916",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/43.CTPO_ThemMoTa_CogoPoint.cs",
+      "Lines": 176,
+      "SHA256": "9BE60E7CB34A2ECE51E580C6A8853F8B8EED7AEAB02509D72B513B25AD9A8941",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/44.CTS_BoSung_Coc_DataShortcut.cs",
+      "Lines": 668,
+      "SHA256": "BB5804FDC16473AC4058EAEFF3945392E38D36B6B0F7C2E09B9DE247A40371C9",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/45.CTS_BoSung_Coc_DataShortcut_Ref.cs",
+      "Lines": 549,
+      "SHA256": "BC0E3E6E8FD634396E7200367CB6A9F4D6EF0347C80AF714F257031C3CA7EE66",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/46.CTS_PhatSinhCoc_TheoBang.cs",
+      "Lines": 80,
+      "SHA256": "DDD0F046368E1BEEA458A5369EA84001232C2DAF6A913DD17284DD337DB591BA",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/47.CTPO_TaoCogoPoint_TongHop.cs",
+      "Lines": 1320,
+      "SHA256": "3DC277B8C0949160B42B5DE35B2389A90FAEB64B7AD3D936D1E8B9F82782483D",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/47.CTS_DoiTenCoc_QuyTac.cs",
+      "Lines": 74,
+      "SHA256": "5E117292B9894245D4E8F5B5687761CC5F93E1E3DAA9851C588E2F83BB6CDA2D",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/49.CTP_Dich_Chuyen_Label_Chan_Trong_Band.cs",
+      "Lines": 449,
+      "SHA256": "A8B62F78EFABC774BDEE320F66EAD3971017D64CDE771698DDDF0C47E72FEB23",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/AddAllSectionForm.cs",
+      "Lines": 478,
+      "SHA256": "352B4935C8C90F9EFDC05ADEF1EF04CF4EAA7E5A662FE71B87D3463C9AD0748C",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/AlignmentSelectionForm.cs",
+      "Lines": 462,
+      "SHA256": "60659C71058362DE47F71FDBF9DA48278D924E3EBBF2A1D56139352F792480A6",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/AssemblySelectionForm.cs",
+      "Lines": 304,
+      "SHA256": "A545BC692CB036D9EA79AE153002B5361D08A875D53B476832117A0A8B219073",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/BoSungCocDataShortcutForm.cs",
+      "Lines": 416,
+      "SHA256": "93F668C50AD71D5B28C580E0D12BC9F0CB0D8E4E625B64B1514E869804A176A3",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/BoTriCongDungForm.cs",
+      "Lines": 627,
+      "SHA256": "EB72B82CD143FBBCAB9CB6B4AB492A1F98B2138F89AAD7C57B9F9BF6A7578889",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/BoTriCongDungForm.Designer.cs",
+      "Lines": 572,
+      "SHA256": "D83295F0C926B2A04FFABE9A71EBDF1A663EA59174590423EBA770FA8B0F336D",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/BoTriCongNamForm.cs",
+      "Lines": 181,
+      "SHA256": "3FE332173030BDB0D958CE27AAF6A585167E84F76E046596E1FD2C98235D8EF7",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/BoTriCongNamForm.Designer.cs",
+      "Lines": 315,
+      "SHA256": "6B45661ACA269FB57A0AE046CE13DD7A94AB0BA58EE648E26F733DCF1359BD67",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/ChenCocTrenTracDocForm.cs",
+      "Lines": 577,
+      "SHA256": "C7C83EBCCB2B329BF3B925036BA0731AD78B7C92CD168AA104E710A7958C45CC",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/CorridorItem.cs",
+      "Lines": 30,
+      "SHA256": "9240C793506C8090A48814EA9008B9276D3B23BEBF8A305479726E3E6E2351C2",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/CorridorRePhai_InputForm.cs",
+      "Lines": 829,
+      "SHA256": "A2E692F6063AF696F71AAE52C2E7532DAF71AE68DE349D47E5AC845799334B9E",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.Actions.cs",
+      "Lines": 114,
+      "SHA256": "FB4394C33CCBE17238E3F625ED5529A9844FDEC2C00A8A741683A1257C28682B",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.Codes.cs",
+      "Lines": 142,
+      "SHA256": "A1252C60ADDE3B228201AF2AFEA96A5F4AEBC72E8C547FAA98F1E14058220C19",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.cs",
+      "Lines": 82,
+      "SHA256": "6C71AC60EB97C23263549EC359B623A2C6F27613FD9B1E71BA49303B168D225A",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.Data.cs",
+      "Lines": 221,
+      "SHA256": "DF5281D147EC41D484A2DF72235591B17FF00DE3CF6D005CE9BC5AB378A6E1FC",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.Layout.cs",
+      "Lines": 98,
+      "SHA256": "213A403CE3F90C69D0894962445D60829F90A290E4C414640971E0F480B8E9E8",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.Selection.cs",
+      "Lines": 92,
+      "SHA256": "891DD89ED1426E7A997A59D8EA6D9A70A17A4657BEEA3C9FECC164B38D09033A",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.Settings.cs",
+      "Lines": 150,
+      "SHA256": "7CDE3F601FCA64314D575BCDCD695ABABED7C423D89179554E8D629A01801D4D",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceQuickPreset.cs",
+      "Lines": 22,
+      "SHA256": "2C93E5D4669FDCB18F84CDC8349B2645C486F1B0B8C3CB0189F30DDC2006BF83",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/CTSV_TaoCorridorSurface.Messages.cs",
+      "Lines": 121,
+      "SHA256": "99AB239297EE2BD6D582BB5C18E2C100720B87A5F36EBABEF9BF60DD1581DE19",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/CTSV_TaoCorridorSurface.Multiple.cs",
+      "Lines": 230,
+      "SHA256": "44A59FAC6BA9496DCE5B3C9FB83EF5697A1CBF5B8434DF087C6FF4A80824F302",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/CTSV_TaoCorridorSurface.Single.cs",
+      "Lines": 120,
+      "SHA256": "56BD2A28B678199B632D8F0FE98C12D01F3ABA402009FF3A248E63ECC7674D2C",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/CTSV_TaoCorridorSurface.Sources.cs",
+      "Lines": 157,
+      "SHA256": "D2FAF4F30FA96AAB117B0F868C25B0CB7018306F681D9884C8D2191EA0D7033F",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/CTSV_TaoCorridorSurface.Styles.cs",
+      "Lines": 163,
+      "SHA256": "DC5DC0675F36C0C9C836831DCDEE34158271029532F15BEC7079F1743C2DDE7B",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/CTSV_TaoCorridorSurface.Surfaces.cs",
+      "Lines": 275,
+      "SHA256": "043741D68E5349EF8D95E09F37354DD7069503421A133636034E88EB3FA0A639",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/DesignStandardManager.cs",
+      "Lines": 1280,
+      "SHA256": "853E7D464D6EFDF3B0D8295BD0F8E2836850A1EAAFEF086CDDAA8D4A55D7A037",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/DeXuatCatNgangForm.cs",
+      "Lines": 537,
+      "SHA256": "52967ED9FDFAD804DC56E66BC4C641BD6FF9787989823B584FDA2BB712480323",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/DeXuatCatNgangForm.Designer.cs",
+      "Lines": 775,
+      "SHA256": "A000EC1770B95975AB5F054DD24AFCFC7D7FF884595A3E718D0A521CD2E17AC1",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/DichChuyenLabelChanTrongBandForm.cs",
+      "Lines": 761,
+      "SHA256": "335A85B4626C1EE41A787861058D9A5E76DCB4F1236A4A5CB8276D6E6C3D2705",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/DieuChinhBanKinhForm.cs",
+      "Lines": 312,
+      "SHA256": "D558A90639FCB5689B326EFCDF46B036A36B2FB385EDF05D4CC40F36A7D02993",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/DieuChinhDuongDoForm.cs",
+      "Lines": 789,
+      "SHA256": "FFA13C62094D3E53CD8C1E97D1E20373E56DE7EF31B3AC16553FA38707A667D9",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/DoiTenCocQuyTacForm.cs",
+      "Lines": 1406,
+      "SHA256": "26C544C5354EFC4B42BE2B7566CF21896865871F2B0DC509E575AEBDECF835DF",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/DoiTenCogopointForm.cs",
+      "Lines": 415,
+      "SHA256": "34DA62C4C37C8A4D3FFEB638181FDAA3E9EF13238F6061F72492F1550E8D8EED",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/DoiTenCogopointPreviewForm.cs",
+      "Lines": 569,
+      "SHA256": "88256366492AB0A40AFBD1BF155933D29D70D37A1CB7CE997B85BF2C95C3288F",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/FitKhungInForm.cs",
+      "Lines": 393,
+      "SHA256": "E8BF37A21BCE84AAFA0B90F5A551A7FD94C5BE289DD56D7F8FAC746CAD389010",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/FixDuongTuNhienTheoCocForm.cs",
+      "Lines": 1884,
+      "SHA256": "B71EE81D78A6068DDDE4AA05C6F4ABEBA49658F170F87C64547BBFB37B1466B3",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/GanNhanNutGiaoForm.cs",
+      "Lines": 568,
+      "SHA256": "4A370059EAB7B923C2D135900A3F30F333FE034A0795F799E44AF269428117C3",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/HieuChinhKhoangCachCocForm.cs",
+      "Lines": 216,
+      "SHA256": "1BCF8B4A44F379329745E1F332FA0A10A458F984B4C307C5B867306AFC91E2A1",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/ImportCogoPointExcelForm.cs",
+      "Lines": 241,
+      "SHA256": "6819733C503E71FCA716B9EFEA014E9C773C130F5B6DB5D373C2A9BD63C43CDF",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/MaterialOrderForm.cs",
+      "Lines": 368,
+      "SHA256": "38F0CD823E947A3A839B70897AF95FB6F732BB407238738B902D164033261107",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/OffsetAlignmentForm.cs",
+      "Lines": 282,
+      "SHA256": "77B13F192219B7F85E471A98E58F92F1A9BCB7FBC25700BCF7D620B1087A49DF",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/PhatSinhCocForm.cs",
+      "Lines": 291,
+      "SHA256": "7DEC3868F89E7942A44B7DD45418C92AC2397079D365B6C8E7D563205D24DFC6",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/PhatSinhCocTheoBangForm.cs",
+      "Lines": 1858,
+      "SHA256": "47AF4932E5FDC5ECDE592E4DA214F8625170546E71F9F6ABD5758C0B0A0696D6",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/PipeDiameterSelectionForm.cs",
+      "Lines": 110,
+      "SHA256": "1C56BF528F28CE4379B8E369FF5A73613242EA0F1EF75FA75214908BE71D1B35",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/PipeDiameterSelectionForm.Designer.cs",
+      "Lines": 135,
+      "SHA256": "E98CF7EBD325F670A4C2B2CC45F9A4645EABA197EA917EABD8AE30950E977344",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/SectionVatLieuForm.cs",
+      "Lines": 70,
+      "SHA256": "73CA79FC3EAA8E7DB4258B92D22EEDFC564880518038CC5346661F4EEE3FAF59",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/SectionVatLieuForm.Designer.cs",
+      "Lines": 147,
+      "SHA256": "6517F12122F004071F09116A75AAB8E85AD582AE63A524331C0CF94D762E7309",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/SectionViewDesignForm.cs",
+      "Lines": 1440,
+      "SHA256": "66A8451E17BADCEFC3930D4F28E305DE7C63B31145E64E1E7F70073C43DE880A",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/SubassemblyTargetConfigForm.cs",
+      "Lines": 639,
+      "SHA256": "CFF60A2EAD4ECE2089E692B17DF0D108E9BA11E42A2879A80A2F47BD0BA45962",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/SurfaceReferenceForm.cs",
+      "Lines": 176,
+      "SHA256": "7B40DCB40A92DB66D39976A4B24CB965927C442E366EA0A6375C761E9D76E334",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/SurfaceReferenceForm.Designer.cs",
+      "Lines": 214,
+      "SHA256": "B16626AC4485F7C570506CFC89ED51C97D6BC4AC89D69231563998E80382C12F",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/TaoCogoPointForm.cs",
+      "Lines": 1554,
+      "SHA256": "6AA57BD87012A58AEAB2D0A25BF3488301075D2961237BD89E652E6EC23CA304",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/TestSubassemblyTargetConfigForm.cs",
+      "Lines": 280,
+      "SHA256": "BB36201D7CCCF9AFC3907F86F5856E3FCAD6CE025540CFA751F8467A625021EF",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/ThemMoTaCogoPointForm.cs",
+      "Lines": 380,
+      "SHA256": "6FD070D1648DEDACD298916205445E25DF2F0D582FDCFCE0C3B84230F28D2392",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/UpdateLayoutSectionviewForm.cs",
+      "Lines": 492,
+      "SHA256": "49D2E4C600FC920D868E228B0C49CD01A91F358EAC79DA8EDA845EA537FE77BD",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/UpdatePropertySetForm.cs",
+      "Lines": 726,
+      "SHA256": "DCC7382B4CAA91A8182DFD86224D0EB26DCE4D090AA8F95DEA4906C75A55EAB9",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/VeTracDocTatCaTuyenForm.cs",
+      "Lines": 588,
+      "SHA256": "5D09ED198B5A94AE5DED30AFA3C06F1642581D2C64096CFCA2BCCA738A362F61",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/AT_Tong_Dai_Luong.Command.cs",
+      "Lines": 39,
+      "SHA256": "00866AAA218749F32B974812D7BCA51114318C545AF1FB945AA7457BA598DE32",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongCore.cs",
+      "Lines": 47,
+      "SHA256": "8D6D03F981906BAC209F33EF4211E32A295C3BD60A907FA2E60B35A656260C41",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongForm.cs",
+      "Lines": 39,
+      "SHA256": "430B8A9AB893B1328232D54FFF5065F6FF66CEC46E78121C868AD7A158E5D863",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongForm.Layout.cs",
+      "Lines": 37,
+      "SHA256": "2D94CF21B4F4A8BBDB9D29984A953FD7CD416FC93ECD663EF51CEBFE850D0DB6",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongForm.Settings.cs",
+      "Lines": 22,
+      "SHA256": "839E15D1F1AE64945745D999E95CB1F3E2321A2159F08568C242826064E43ABB",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongOptions.cs",
+      "Lines": 13,
+      "SHA256": "DE2B173727302FD899B82265E507B780E148B8C4FF3CBBF3F3AD6E43E45B48C6",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongService.cs",
+      "Lines": 64,
+      "SHA256": "EFF19A837AE4023C87B9B1DC017AE577C7E662EC030CCB5B8343BBC3CA52473D",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/BangTraTieuChuanTamNhinForm.cs",
+      "Lines": 161,
+      "SHA256": "4D0F85C6F31F0ECA88C12F21F4006C685366945ED3948C4904080F51D4651E94",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/CTA_Kiem_Tra_Tam_Nhin.Command.cs",
+      "Lines": 39,
+      "SHA256": "DA798A99DEAA11E069071866BA2621071F14956711E6E6680865438627175F15",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/KiemTraTamNhinForm.Analysis.cs",
+      "Lines": 253,
+      "SHA256": "2180980697F6BDC0651944BEB641A9F42A221AA4E02BAF3073AC4D1ED8B87FD2",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/KiemTraTamNhinForm.Cad.cs",
+      "Lines": 181,
+      "SHA256": "669A96AF7DC0313895E4516A4CA75B85750434D55A5B93C6EB1A199DF65887B3",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/KiemTraTamNhinForm.cs",
+      "Lines": 155,
+      "SHA256": "4A62297D54F8DC6CE51FFDB31812820041155D21B48CECF002797FDEB72C1890",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/KiemTraTamNhinForm.Data.cs",
+      "Lines": 179,
+      "SHA256": "49FE1F4093C23F1E14568A8FF81BBC31C9690E071FFBF32EAC483A60AB5D2977",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/KiemTraTamNhinForm.Export.cs",
+      "Lines": 67,
+      "SHA256": "4F814960DC713E008CB5B37E92467CDE809E1FBD5998DE00C5B7C66066B23D95",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/KiemTraTamNhinForm.Interaction.cs",
+      "Lines": 226,
+      "SHA256": "C693CB30797D83362C471ABC4FEDF176963803B7458D06E50B92842833A38D1E",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/KiemTraTamNhinForm.Layout.cs",
+      "Lines": 233,
+      "SHA256": "5CC6B2A716AA62B1DDA4441EA87651199F8A4A084C4AC5842EBBBD28FBD9096D",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/KiemTraTamNhinForm.Layout.Source.cs",
+      "Lines": 168,
+      "SHA256": "1C07EE0D9D9103EE20D7B8BC77FE33639573B0FA1E63B1B50B061FB0696003A5",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/KiemTraTamNhinForm.Layout.Standard.cs",
+      "Lines": 247,
+      "SHA256": "897AFE02368D21E87CA903A617220C419BED98F1AA7F08EB4A5A308696303B57",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/KiemTraTamNhinForm.Settings.cs",
+      "Lines": 179,
+      "SHA256": "E0F6F7FB8F38A35A11733B6D3842A4D8D0D89B4E0C0E56AB1AD01BB4631E4DD8",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/KiemTraTamNhinForm.Standards.cs",
+      "Lines": 220,
+      "SHA256": "8E742C4BAB17ADC39D4BE2A9732B7A74B23179D0F7B516B7974ECD6F65AC4354",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/ObjectIdItem.cs",
+      "Lines": 12,
+      "SHA256": "99FB9A19BA136CD8BB81DA4980C2DABE5EFD8BEA4C1D0750F877D96C30252DE1",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/SightCheckItem.cs",
+      "Lines": 44,
+      "SHA256": "326BEA919AC8B7CF3AFC660F23A0A3E3232174327A0CCAE40D4C4B93A782D774",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/SightDistanceEngine.Alignment.cs",
+      "Lines": 114,
+      "SHA256": "4CEB7FEE32C31B1F36B3200D7F90B49F71EBE057C46CAF61AC13E9445106F4E0",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/SightDistanceEngine.AlignmentGeometry.cs",
+      "Lines": 180,
+      "SHA256": "BC182FA552DB8C16A20CCE6F53D4B284DFE2866B1B0C686BDF35861106412A84",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/SightDistanceEngine.Checks.cs",
+      "Lines": 56,
+      "SHA256": "24331AE612D4DEBC7871FFB59035D892F18D4FBA3BFCC67D8C1FC735B5221223",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/SightDistanceEngine.cs",
+      "Lines": 103,
+      "SHA256": "3610739BD65C9CE40A1344FD1E46B38582658413C10AA768C9495D79623AE87E",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/SightDistanceEngine.Curve.cs",
+      "Lines": 164,
+      "SHA256": "A20DD4677DE4793018C4963E8DF9A72065A6FC53B076D23A9D55825DD25AEF90",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/SightDistanceEngine.CurveGeometry.cs",
+      "Lines": 123,
+      "SHA256": "B56E707916F13C018B2A9731FBD6B29533FA3CAD17952DA32C4675C5FADDE801",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/SightDistanceEngine.Drawing.cs",
+      "Lines": 271,
+      "SHA256": "A33AFD818E36FE2DBBC2A48300DB9E09B76476D3DDBFE1E28BCBEBF90C18622B",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/SightDistanceEngine.Export.cs",
+      "Lines": 133,
+      "SHA256": "3F85C413244E86943CA3E0FE435AE61F342EAA9515848D207C29E2C9968CF3C5",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/SightEnums.cs",
+      "Lines": 33,
+      "SHA256": "F4F47DE3479D575FB4585EAF20A773EEF2DF4EF8AD2946B576DEE353171B3BF2",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/SightStandardDefinition.cs",
+      "Lines": 106,
+      "SHA256": "5594199A3F6B1A5A02593BA195A004EDA4B766897D5ADF69EC661E59CD6F9B6C",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/SightStandardEntry.cs",
+      "Lines": 40,
+      "SHA256": "E54705D9CF95585482B19921E4C968BC7461B8E55399830E2B7626FCDBB2E1E8",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/SightStandardRepo.cs",
+      "Lines": 128,
+      "SHA256": "64516548E65A9618E5050B47AFA658365B240A2C6415CDD17D5804E52ED86FC7",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/CTC_Tao_Corridor_Theo_Cau_Kien.Command.cs",
+      "Lines": 43,
+      "SHA256": "DBBCC48D623A7FE0DAA667445717DD856A673D54DD91590F19042DC81506D3A1",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.CanvasPick.cs",
+      "Lines": 157,
+      "SHA256": "783C63DA603C4FA97758451AA1CFF676810EB395F565DCEBB4AEB3BBCFDC9EA0",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.cs",
+      "Lines": 302,
+      "SHA256": "B56FCE71267261C65F61A385F66D67F17AA41474151FB30F46B92B60905AE32B",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.Layout.cs",
+      "Lines": 235,
+      "SHA256": "B7B0166AACE7954FECFADB882C5C5A78748AB00BB87127AF657640D0B743E9EE",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.Settings.cs",
+      "Lines": 103,
+      "SHA256": "2C60A6BE461197D4558144BB67E4BFF78F6A02417EC31F8B254E3F6AE95C7353",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienOptions.cs",
+      "Lines": 67,
+      "SHA256": "33FFB63FD223FD4629EA86E953000B2E680DDBF58625B3B78CACD69780C246FD",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Baselines.cs",
+      "Lines": 213,
+      "SHA256": "51183671F356A1354454870099AC86C8CFD6E7264F33DC2E7381E155BA26E912",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.cs",
+      "Lines": 164,
+      "SHA256": "6B63ED2B6F260EBC37F6B84273031D480CB5A8908845FC1AAAB46B005ED29CA7",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Regions.cs",
+      "Lines": 211,
+      "SHA256": "ADA4A43234F1EB68540F87EAA055D1E802963DDAEA6E170191A1A9ADB40F8D2B",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Snapshot.cs",
+      "Lines": 133,
+      "SHA256": "B40126C80AE778BF1B2DCE54EF5CC90CB237D7C729A8E896FA5441D07A54B832",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/CTS_Dich_Chuyen_Coc.Command.cs",
+      "Lines": 22,
+      "SHA256": "4BFD9BEFEA24F60C8B8B862B39D0EC5477AC5BCAB1A04FAE60BE5FFCE7C38C6C",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocCore.cs",
+      "Lines": 61,
+      "SHA256": "04809017552F2C89AEDDBF067D97E87BEF6684CF1D8FED5AA66550018AEBB143",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocForm.cs",
+      "Lines": 169,
+      "SHA256": "C61E0EDDF14CCCB7DCDDA435BC8E586C250B32322240F79FCB302B360340E64A",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocForm.Layout.cs",
+      "Lines": 78,
+      "SHA256": "56E1E076AF8606490D4DE46B4363AECEC591071ECEE0B1A686C1E0EC1A421CB4",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocForm.Settings.cs",
+      "Lines": 63,
+      "SHA256": "62F47D8BA14AD1B2BCFA4DD6485B0089BDB03A3B8EFFFACD0BD78A1947C0F755",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocOptions.cs",
+      "Lines": 19,
+      "SHA256": "465640AF84C15CB8A5F813DEBA8087B7C1E39277B230CAFB28DC0B55A68F6531",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocService.cs",
+      "Lines": 129,
+      "SHA256": "BCC431C5E92C6E78A1093485EDEFD2DDF9DBBA5DC711E57A312F04678BC9D1AA",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/CTT_Tao_Mat_Phang_Tu_Feature_Line.Command.cs",
+      "Lines": 53,
+      "SHA256": "96A0B7ECB646C21710E68816046E2842FBC8BFD2757ABF86405BD7F5D35E18F4",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/Geometry/Polygon2D.cs",
+      "Lines": 119,
+      "SHA256": "9160D8E0D8767B53D11922798CC25B03D718530A06E64D7993D6ADB0F9C8C0C7",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/Sync/FeatureLineDynamicSyncManager.Engine.cs",
+      "Lines": 564,
+      "SHA256": "35F17E1C2E2A10EAABA363C253CD7C8996C25EF5518B3C81ED8983B54F45BA4F",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/Sync/FeatureLineDynamicSyncManager.Events.cs",
+      "Lines": 407,
+      "SHA256": "5B12511A95F962914A5F9DD80EA714FF79C8C6D3081764EDC4987A88FD4AB81C",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/Sync/TaoMatPhangService.Recipe.cs",
+      "Lines": 485,
+      "SHA256": "F845DAD6D52D7DBAC16197E2F32CC0C973E2AF4D3D7576E520ED50E772A9F26B",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/Sync/TaoMatPhangService.RecipeRebuild.cs",
+      "Lines": 348,
+      "SHA256": "78910FAEE88FA3B5457AE5DF743BBD9B91B43F768D8E734909AE2B0A7D29CE73",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/TaoMatPhangModels.cs",
+      "Lines": 127,
+      "SHA256": "B7F035B3024BE336873304BE7C128BB6ACA27750E047B74607923FD91E7CA408",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/TaoMatPhangService.Clipping.cs",
+      "Lines": 218,
+      "SHA256": "CFBC3D5ABCC227C8CDC2F800B8CB137F9F9527B602643995FB112E9219FF6711",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/TaoMatPhangService.Create.cs",
+      "Lines": 431,
+      "SHA256": "C6458D15835D4E98316B34D26752C72F0AFA60A6317BCC20EAE59A4E539A52B2",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/TaoMatPhangService.CurveExtraction.cs",
+      "Lines": 343,
+      "SHA256": "B556164131F9446B16469A04E99FDFD3BE99B87A0ADA015E4D1A617BB1F33609",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/TaoMatPhangService.PasteComposite.cs",
+      "Lines": 297,
+      "SHA256": "185C16E44D12A8A9D572A3D6E8C1F33858440C68F3E367ACC55B7F25B4EE6B12",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/TaoMatPhangService.Reconcile.cs",
+      "Lines": 324,
+      "SHA256": "7878E1C733705146C7B3422997748F83F60010DB17F78CD910102A64A07A8E9E",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/TaoMatPhangService.Regions.cs",
+      "Lines": 411,
+      "SHA256": "04BC1BCBD25E2FA5AF4E3180A3D1FC92B3380F835A7CF1858123D4F2447CB216",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/TaoMatPhangService.SubSurface.cs",
+      "Lines": 500,
+      "SHA256": "E38D61CECB63735CEF08C52B7365144E2F5DCAB2BB4FFB05EE40D7A886EADA7D",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/TaoMatPhangService.SubSurfaceNaming.cs",
+      "Lines": 106,
+      "SHA256": "5DD759492764AB8A5845E7109B955EA4036B8BEF95C3E5C09869ABC94EB43CA3",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/TaoMatPhangService.Supplement.cs",
+      "Lines": 658,
+      "SHA256": "37DA22B003219B6D859B0AFAF156E8FA2A18688432E911F87B02FD742163E5AE",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/TaoMatPhangService.SurfaceUtils.cs",
+      "Lines": 364,
+      "SHA256": "F279A1418DF53CD4032F930591A9E5B5001017DEEBC5F7E1C1F45CB54A3378A4",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/TaoMatPhangService.Trimming.cs",
+      "Lines": 423,
+      "SHA256": "393DC5A5D35E1153B7186B37F18C95D121341155D345CD1F263BBADE42F7C97F",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/Topology/CurveVertexAttachmentMap.cs",
+      "Lines": 186,
+      "SHA256": "B004DB7007515A8D0CE4E15CA41F827E2DF0E862B95B60A8D45D7F86BC5A39ED",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/Topology/SpatialBorderAndVertexLookup.cs",
+      "Lines": 169,
+      "SHA256": "2B476781E4A816504704AFC2C4572BF6C148DCA61D0320755881BDA053212A35",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/Topology/SpatialSegmentGrid.cs",
+      "Lines": 219,
+      "SHA256": "6B317A8F96339F9AFA6B7AA15334EE9F1CBF3F0E9400F2FF6E0CA59EB24C5966",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/Topology/SpatialTriangleGrid2D.cs",
+      "Lines": 255,
+      "SHA256": "5335A444B477F28A7200608DE80CB401138A0354EBCAD1EAFAEF146DD9D996DE",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/Topology/TinTopologyGraph.cs",
+      "Lines": 214,
+      "SHA256": "80AA0FCA163F2D4B03AF880804B6DB0EAB2C42919361831A490BD51C368C3EC6",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/UI/SelectedFeatureLineBoundaryItem.cs",
+      "Lines": 45,
+      "SHA256": "F0B8DEDB7082169509E8AFB48D1E81F9B5E40B56E5343C65E958F15165892979",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/UI/TaoMatPhangTuFeaturelineForm.cs",
+      "Lines": 181,
+      "SHA256": "9483B6A352E9B65C8FCBF433E0393402F135272B64F3F8E0604BAC83DDF81AF6",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/UI/TaoMatPhangTuFeaturelineForm.Execute.cs",
+      "Lines": 303,
+      "SHA256": "4EF937E89E480813914DF547FB736082F953535F92BA5A9ED9D9D0BEFB7AC435",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/UI/TaoMatPhangTuFeaturelineForm.Layout.BoundaryMesh.cs",
+      "Lines": 297,
+      "SHA256": "44E98A4DC08DF9EA7AFD786F7C3E5860E3E58DD1AA1826BD97A9181AC7295F54",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/UI/TaoMatPhangTuFeaturelineForm.Layout.cs",
+      "Lines": 401,
+      "SHA256": "2493765FD8655516FF0DBF80218F501EF0124CA8188FDDC7786C18FBEBF07EF7",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/UI/TaoMatPhangTuFeaturelineForm.Layout.Target.cs",
+      "Lines": 382,
+      "SHA256": "B3D26B3107FC83DB38FBEBC0F02071A1B1DD98E79BF7DE45BF32AD888A7E224A",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/UI/TaoMatPhangTuFeaturelineForm.Scan.cs",
+      "Lines": 326,
+      "SHA256": "7C46A9A4C126FFE98F6F111FD1B5F25F5BCB36A8F41772A8AF886DC96DDDFFEA",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/UI/TaoMatPhangTuFeaturelineForm.Selection.cs",
+      "Lines": 369,
+      "SHA256": "C33579194463FD9B2DFB30DCD49A7DB085F5CB9F9B492F56D2D99F3F4D01D571",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/UI/TaoMatPhangTuFeaturelineForm.Settings.cs",
+      "Lines": 236,
+      "SHA256": "9F42A537751AB87317244C69429A261E9A71108C438DF88EED6B548A9F024B43",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/UI/TaoMatPhangTuFeaturelineForm.State.cs",
+      "Lines": 227,
+      "SHA256": "9EC25BD2B29C4BFD6EAE6A5C608338041FDDB0BF0BF27137AF0B1AD5B27DF262",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Extensions/01.ActiveDocument.cs",
+      "Lines": 93,
+      "SHA256": "C24F5A436AA90208DE4B15E4B5446EA49904ECC8D69F011B7351E1EB8E9CC0D5",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Extensions/02.UtilitiesCAD.cs",
+      "Lines": 1132,
+      "SHA256": "D41C40BBEA0965D71A838ECF46AE7B3D2EE6C4D2DE379877EB411EFF99F765A7",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Extensions/03.UtilitiesC3D.cs",
+      "Lines": 1148,
+      "SHA256": "10251581567654715712A6B36BD3EC9415BF36DB851F7D7565001D821504E079",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Extensions/04.UserInput.cs",
+      "Lines": 478,
+      "SHA256": "1DCD0D3F2DDE1BF0DB1F7D7B0530AED82C0BCDC8EBA26287DD77ABD5A913DEFC",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Extensions/05.CsharpUtilities.cs",
+      "Lines": 38,
+      "SHA256": "3E040B50E1D654E2D1297B6541F522E1210AF7BD731B20C9E20946D1E11B55B9",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Extensions/06.Civil3DExtensions.cs",
+      "Lines": 89,
+      "SHA256": "7E5AAAEAB44971A8847939DA3AE98C65E8753D0B1D7006A1ACB8E1D55451BAEF",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Extensions/07.PropertySetUtils.cs",
+      "Lines": 869,
+      "SHA256": "9F5A81DBD4F76E260B6739B7E26C411AAD4119A6C5F9E2F6E7F0048D76DF3414",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Extensions/Civil3DToolsExtensionApplication.cs",
+      "Lines": 146,
+      "SHA256": "8B630FD7716404B25D4641ABBB603F0FB7C98B756BFCE5D87A4AAB10F473DB66",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Extensions/CorridorFormConfigurationManager.cs",
+      "Lines": 251,
+      "SHA256": "8494AA43E4E8BD1119ACF4DE149058174A8EA33990EB1D78717E2AA7837A8B0C",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/GlobalSuppressions.cs",
+      "Lines": 9,
+      "SHA256": "345C9A2AA9FDACB8B76B6673D8A3B5F40E7FBCA657480BA2BADC102F9BD6109B",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Menu form/KiemTraProfileForm.cs",
+      "Lines": 604,
+      "SHA256": "0232C93BACECC13C979C3304A53526ABC8EC3A886B3708BD465AFF18EEC53863",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Menu form/KiemTraProfileForm.Designer.cs",
+      "Lines": 499,
+      "SHA256": "5704A7E5CA8ADDADF7D074FC3E9DA3D7AE32EC282E4A9155F44E4CD1CD16D6C7",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Menu form/KiemTraTimTuyenForm.cs",
+      "Lines": 508,
+      "SHA256": "BD9E5AB614C814E814AD46F7068A0A46D96D54FBF9A3FFAD2427509708A64B36",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Menu form/KiemTraTimTuyenForm.Designer.cs",
+      "Lines": 408,
+      "SHA256": "DCA851C979F3528EC558F1BD37B59B4E60ABD5FE888D5A4B5D698AFDCD995F75",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Menu form/StandardComparisonForm.cs",
+      "Lines": 105,
+      "SHA256": "B15A0E0C8904F996A29D4A5655E9C015CE58E6EA811519D6EDE7B5455D67817D",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Menu form/ToolPaletteControl.cs",
+      "Lines": 747,
+      "SHA256": "4DF6F05ABBD17E70FE6B238343F90455B68D2DF6E2AAB5D110B0E528EB5C74A6",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Menu form/ToolPaletteDataReader.cs",
+      "Lines": 485,
+      "SHA256": "C486D57C1BDE3AEDD2B2106B19E2EEBC6534BA0BC227783BF3B2E9D5C7F221F7",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Menu form/ToolPaletteLoader.cs",
+      "Lines": 726,
+      "SHA256": "267B751FB2D2A70C1E9836D1AE3B95A68710F5807B49D998E1D0FF4891F7BD6F",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Shared/Cad/CommandGuard.cs",
+      "Lines": 51,
+      "SHA256": "52C28B3A66D12698DB6B869F6BFFDBC639428AAA2848EA87235FED70BCBDFE45",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Shared/Cad/TextNumbering.cs",
+      "Lines": 23,
+      "SHA256": "D704CAF8204E979E2A72572E3334DB986AE3B5BF481259D195C393771228D086",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Shared/Cad/TextNumberingCore.cs",
+      "Lines": 17,
+      "SHA256": "981C16FC1587ABA4C289CA793E743456E400CB215DFBC6D4574070B741CB0F8F",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Shared/Cad/ZoomHelper.cs",
+      "Lines": 91,
+      "SHA256": "968E14F71C5FD8C2362B92D0E2F109E672B1D9962B18133DDD9B837BBFEF1A6D",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Shared/Civil/SurfaceHelpers.cs",
+      "Lines": 126,
+      "SHA256": "E8F36D23563577DED8B0472F6DF87C400D6EAA4E9B88D095BC57113449369EEA",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Shared/UI/CadSelectionForm.cs",
+      "Lines": 350,
+      "SHA256": "D6336D8FB18166E9745E86E0D214F5E8102518E510410DDE7507D5C08045E2D5",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Shared/UI/CadSelectionState.cs",
+      "Lines": 21,
+      "SHA256": "929C6A6230D5C5FADE1AC8F0CE70151394E4E67569D4CE474D7F2A43B4385E4C",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Shared/UI/DrawingComboBoxes.cs",
+      "Lines": 222,
+      "SHA256": "6613CA9158EE7CA78A413BD7B415DD185B6054B1386C293EC3DF64040B790D93",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Shared/UI/FieldGroup.cs",
+      "Lines": 118,
+      "SHA256": "ED2AD28080620FE85B2A665EF65FAFB083BDB4E2E3D551C6287B754291522159",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Shared/UI/FormBuilder.cs",
+      "Lines": 220,
+      "SHA256": "84A576E8DC3246795ADB7F6FBB4FCBBDF4029F9C3A2AA611F0FDDE553EE72D95",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Shared/UI/PersistentState.cs",
+      "Lines": 70,
+      "SHA256": "AEF87C0945ECA042812BC09DF96360223DF69AD1ED39E9E1CCD70694DF3A5486",
+      "Changed": false
+    },
+    {
+      "File": "NetReload/Commands.cs",
+      "Lines": 276,
+      "SHA256": "9AB3321BDE208FF58CE4EE72D7A1F770FB2AF5322640E0CDAADF9F2F126379EF",
+      "Changed": false
+    }
+  ],
+  "LargeMethods": [
+    {
+      "File": "MyFirstProject/Civil Tool/DeXuatCatNgangForm.Designer.cs",
+      "Line": 18,
+      "Lines": 703,
+      "Type": "DeXuatCatNgangForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/38.AT_KhoiDongMcpBridge.cs",
+      "Line": 871,
+      "Lines": 682,
+      "Type": "AT_McpBridgeServer",
+      "Name": "InspectAllCivil3DData",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/31.AT_CapNhatMauVaPropertySet.cs",
+      "Line": 493,
+      "Lines": 667,
+      "Type": "CapNhatMauVaPropertySetCmd",
+      "Name": "ExecuteUpdateAll",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/TaoMatPhangService.Supplement.cs",
+      "Line": 33,
+      "Lines": 623,
+      "Type": "CTT_Tao_Mat_Phang_Tu_Featureline_Command",
+      "Name": "SupplementFeatureLinesIntoExistingSurface",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/PhatSinhCocTheoBangForm.cs",
+      "Line": 308,
+      "Lines": 580,
+      "Type": "PhatSinhCocTheoBangForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/TrichXuatSolidKetCauAoDuongForm.cs",
+      "Line": 124,
+      "Lines": 560,
+      "Type": "TrichXuatSolidKetCauAoDuongForm",
+      "Name": "InitializeCustomUI",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/34.AT_Clip3dSolid.cs",
+      "Line": 56,
+      "Lines": 557,
+      "Type": "AT_Clip3dSolidCmd",
+      "Name": "ExecuteClipping",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/XuatBangCadRaExcelForm.cs",
+      "Line": 168,
+      "Lines": 538,
+      "Type": "XuatBangCadRaExcelForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/17.CTC_NhanBan_Corridor.cs",
+      "Line": 24,
+      "Lines": 525,
+      "Type": "CTC_NhanBan_Corridor_Commands",
+      "Name": "CTC_NhanBan_Corridor",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/36.CTP_DieuChinhDuongDo.cs",
+      "Line": 29,
+      "Lines": 515,
+      "Type": "CTP_DieuChinhDuongDo_Commands",
+      "Name": "CTP_DieuChinhDuongDo",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/BoTriCongDungForm.Designer.cs",
+      "Line": 18,
+      "Lines": 512,
+      "Type": "BoTriCongDungForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/ChuyenDoiLayerForm.cs",
+      "Line": 165,
+      "Lines": 509,
+      "Type": "ChuyenDoiLayerForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/FixDuongTuNhienTheoCocForm.cs",
+      "Line": 196,
+      "Lines": 505,
+      "Type": "FixDuongTuNhienTheoCocForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/ChuanHoaBangForm.cs",
+      "Line": 152,
+      "Lines": 496,
+      "Type": "ChuanHoaBangForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/BangThongKeParcelForm.cs",
+      "Line": 340,
+      "Lines": 494,
+      "Type": "BangThongKeParcelForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/17.CTSV_XuatKhoiLuongRaExcel.cs",
+      "Line": 890,
+      "Lines": 490,
+      "Type": "CTSV_XuatKhoiLuongRaExcel_Commands",
+      "Name": "CollectMaterialVolumeFromText",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/ThemSectionCorridorForm.cs",
+      "Line": 141,
+      "Lines": 465,
+      "Type": "ThemSectionCorridorForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/NgatLienKetSolidCorridorForm.cs",
+      "Line": 127,
+      "Lines": 462,
+      "Type": "NgatLienKetSolidCorridorForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/38.AT_KhoiDongMcpBridge.cs",
+      "Line": 3141,
+      "Lines": 460,
+      "Type": "AT_McpBridgeServer",
+      "Name": "InspectModelSpace",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/TrichXuatRanhGioiCorridorForm.cs",
+      "Line": 169,
+      "Lines": 444,
+      "Type": "TrichXuatRanhGioiCorridorForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/ChonTheoLayerForm.cs",
+      "Line": 160,
+      "Lines": 442,
+      "Type": "ChonTheoLayerForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Menu form/KiemTraProfileForm.Designer.cs",
+      "Line": 29,
+      "Lines": 432,
+      "Type": "KiemTraProfileForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/ChuyenDoiTyLeNhanhForm.cs",
+      "Line": 93,
+      "Lines": 413,
+      "Type": "ChuyenDoiTyLeNhanhForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/DoiTenCocQuyTacForm.cs",
+      "Line": 157,
+      "Lines": 411,
+      "Type": "DoiTenCocQuyTacForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/TaoMatPhangService.SubSurface.cs",
+      "Line": 31,
+      "Lines": 404,
+      "Type": "CTT_Tao_Mat_Phang_Tu_Featureline_Command",
+      "Name": "SupplementViaManagedSubSurface",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/DesignStandardManager.cs",
+      "Line": 885,
+      "Lines": 393,
+      "Type": "ProfileEvaluator",
+      "Name": "Evaluate",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/SectionViewDesignForm.cs",
+      "Line": 112,
+      "Lines": 389,
+      "Type": "SectionViewDesignForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/15.AT_InModel_HangLoat.cs",
+      "Line": 116,
+      "Lines": 384,
+      "Type": "BatchPlotSettingsForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/DieuChinhDuongDoForm.cs",
+      "Line": 143,
+      "Lines": 378,
+      "Type": "DieuChinhDuongDoForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/11.CTSV_TongChieuDai_CatNgang.cs",
+      "Line": 36,
+      "Lines": 376,
+      "Type": "CTSV_TongChieuDai_CatNgang_Commands",
+      "Name": "CTSV_TongChieuDai_CatNgang",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/17.AT_InBanVe_TheoBlock.cs",
+      "Line": 157,
+      "Lines": 374,
+      "Type": "LayoutPrintForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/28.CTC_TaoCooridor_DuongDoThi_RePhai.cs",
+      "Line": 326,
+      "Lines": 371,
+      "Type": "CTC_TaoCooridor_DuongDoThi_RePhai_Commands",
+      "Name": "ProcessAlignmentPolylinePairs",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/TatVPFreezeLayerForm.cs",
+      "Line": 86,
+      "Lines": 369,
+      "Type": "TatVPFreezeLayerForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/UI/TaoMatPhangTuFeaturelineForm.Layout.cs",
+      "Line": 33,
+      "Lines": 366,
+      "Type": "TaoMatPhangTuFeaturelineForm",
+      "Name": "InitializeCustomUI",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/DichChuyenLabelChanTrongBandForm.cs",
+      "Line": 107,
+      "Lines": 360,
+      "Type": "DichChuyenLabelChanTrongBandForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/13.CTSV_DieuChinh_DuongTuNhien.cs",
+      "Line": 35,
+      "Lines": 357,
+      "Type": "CTSV_DieuChinh_DuongTuNhien_Commands",
+      "Name": "CTSVDieuChinhDuongTuNhien",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/XoaRegionBiTatForm.cs",
+      "Line": 114,
+      "Lines": 350,
+      "Type": "XoaRegionBiTatForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/12.CTSV_Bosung_CatNgang.cs",
+      "Line": 41,
+      "Lines": 349,
+      "Type": "CTSV_Bosung_CatNgang_Commands",
+      "Name": "CTSV_Bosung_CatNgang",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Menu form/KiemTraTimTuyenForm.Designer.cs",
+      "Line": 29,
+      "Lines": 349,
+      "Type": "KiemTraTimTuyenForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/UI/TaoMatPhangTuFeaturelineForm.Layout.Target.cs",
+      "Line": 33,
+      "Lines": 347,
+      "Type": "TaoMatPhangTuFeaturelineForm",
+      "Name": "BuildRightTargetGroup",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/38.AT_KhoiDongMcpBridge.cs",
+      "Line": 243,
+      "Lines": 332,
+      "Type": "AT_McpBridgeServer",
+      "Name": "HandleRequestAsync",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/12.CTC_DieuChinh_PhanDoan.cs",
+      "Line": 26,
+      "Lines": 327,
+      "Type": "CTC_DieuChinh_PhanDoan_Commands",
+      "Name": "CTC_DieuChinh_PhanDoan",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/Tao3dSolidTuFeatureLineForm.cs",
+      "Line": 88,
+      "Lines": 325,
+      "Type": "Tao3dSolidTuFeatureLineForm",
+      "Name": "InitializeCustomUI",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/ChuanHoaBanVeForm.cs",
+      "Line": 90,
+      "Lines": 319,
+      "Type": "ChuanHoaBanVeForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/19.AT_PolylineFromSection.cs",
+      "Line": 35,
+      "Lines": 304,
+      "Type": "AT_PolylineFromSection_Commands",
+      "Name": "ATPolylineFromSection",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/GanLenhLayerForm.cs",
+      "Line": 151,
+      "Lines": 300,
+      "Type": "GanLenhLayerForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/VolumeTableForm.cs",
+      "Line": 86,
+      "Lines": 293,
+      "Type": "VolumeTableForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/23.CTC_Trich_Xuat_Ranh_Gioi_Corridor.cs",
+      "Line": 26,
+      "Lines": 290,
+      "Type": "CTC_Trich_Xuat_Ranh_Gioi_Corridor_Command",
+      "Name": "Execute",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom.cs",
+      "Line": 29,
+      "Lines": 288,
+      "Type": "AT_ExportKmlCustom_Commands",
+      "Name": "AT_ExportKmlCustom",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/05.AT_TaoOutline.cs",
+      "Line": 40,
+      "Lines": 280,
+      "Type": "AT_TaoOutline_Command",
+      "Name": "AT_TaoOutline",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/ChuyenDoiTyLeNhanhForm.cs",
+      "Line": 659,
+      "Lines": 279,
+      "Type": "ChuyenDoiTyLeNhanhForm",
+      "Name": "ExecuteScaleConversion",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/Clip3dSolidForm.cs",
+      "Line": 94,
+      "Lines": 279,
+      "Type": "Clip3dSolidForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/22.CTP_ThayDoi_profile_Band.cs",
+      "Line": 60,
+      "Lines": 278,
+      "Type": "CTP_ThayDoi_profile_Band_Commands",
+      "Name": "ChangeProfileInBand",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/9.CTSV_SapXep_LayoutSectionview.cs",
+      "Line": 39,
+      "Lines": 278,
+      "Type": "CTSV_SapXepLayout_Commands",
+      "Name": "CTSVSapXepLayout",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/18.AT_Danh_SoThuTu_ChoBlock.cs",
+      "Line": 131,
+      "Lines": 275,
+      "Type": "DanhSoBlockForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/NhanBanCorridorForm.cs",
+      "Line": 82,
+      "Lines": 270,
+      "Type": "NhanBanCorridorForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/BoTriCongNamForm.Designer.cs",
+      "Line": 19,
+      "Lines": 269,
+      "Type": "BoTriCongNamForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/ChenCocTrenTracDocForm.cs",
+      "Line": 93,
+      "Lines": 269,
+      "Type": "ChenCocTrenTracDocForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/23.CTSV_VeTracNgangThietKe.cs",
+      "Line": 36,
+      "Lines": 267,
+      "Type": "CTSV_VeTracNgangThietKe_Commands",
+      "Name": "CTSV_VeTracNgangThietKe",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/UpdatePropertySetForm.cs",
+      "Line": 74,
+      "Lines": 266,
+      "Type": "UpdatePropertySetForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/1.CTS_Them_MaterialList.cs",
+      "Line": 40,
+      "Lines": 266,
+      "Type": "CTS_MaterialList_Commands",
+      "Name": "CTS_Them_MaterialList",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Menu form/ToolPaletteDataReader.cs",
+      "Line": 220,
+      "Lines": 263,
+      "Type": "ToolPaletteDataReader",
+      "Name": "GetDefaultCommands",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/BatTatCorridorRegionPolylineForm.cs",
+      "Line": 121,
+      "Lines": 262,
+      "Type": "BatTatCorridorRegionPolylineForm",
+      "Name": "InitializeComponents",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/34.AT_Clip3dSolid.cs",
+      "Line": 822,
+      "Lines": 261,
+      "Type": "AT_Clip3dSolidCmd",
+      "Name": "CreateRegionFromEntity",
+      "Changed": false
+    },
+    {
+      "File": "CAD_Reloader/NetReloadForm.cs",
+      "Line": 57,
+      "Lines": 261,
+      "Type": "NetReloadForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/16.AT_TextToSolid.cs",
+      "Line": 1070,
+      "Lines": 260,
+      "Type": "AT_TextToSolid_Commands",
+      "Name": "ProcessPolylinesToHatchBatch",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/ChuyenDoiLayerForm.cs",
+      "Line": 1398,
+      "Lines": 260,
+      "Type": "ChuyenDoiLayerForm",
+      "Name": "BtnExecute_Click",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/08.Sectionview.cs",
+      "Line": 154,
+      "Lines": 258,
+      "Type": "SectionViews",
+      "Name": "CTSVDanhCap",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/39.CTSU_TaoMatPhang_EG_TK.cs",
+      "Line": 39,
+      "Lines": 254,
+      "Type": "CTSU_TaoMatPhang_EG_TK_Commands",
+      "Name": "CTSUTaoMatPhangEGTK",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/AlignmentSelectionForm.cs",
+      "Line": 59,
+      "Lines": 253,
+      "Type": "AlignmentSelectionForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/24.CTT_Trich_Xuat_Solid_Ket_Cau_Ao_Duong.cs",
+      "Line": 58,
+      "Lines": 253,
+      "Type": "CTT_Trich_Xuat_Solid_Ket_Cau_Ao_Duong_Command",
+      "Name": "ThucHienTrichXuatSolid",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/6.CTS_Phatsinhcoc_thucong.cs",
+      "Line": 37,
+      "Lines": 245,
+      "Type": "PhatSinhCocThuCong",
+      "Name": "CTSPhatSinhCocThuCong",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/37.CTP_BoTri_CongDung.cs",
+      "Line": 32,
+      "Lines": 242,
+      "Type": "CTP_BoTri_CongDung_Commands",
+      "Name": "CTP_BoTri_CongDung",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/28.CTC_TaoCooridor_DuongDoThi_RePhai.cs",
+      "Line": 921,
+      "Lines": 241,
+      "Type": "CTC_TaoCooridor_DuongDoThi_RePhai_Commands",
+      "Name": "TaoCooridorDuongDoThiWithAssembly",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/25.CTPI_ThayDoi_CaoDo_DayCong.cs",
+      "Line": 37,
+      "Lines": 236,
+      "Type": "CTPi_ThayDoi_CaoDo_DayCong_Commands",
+      "Name": "CTPi_ThayDoi_CaoDo_DayCong",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/TaoMatPhangService.PasteComposite.cs",
+      "Line": 62,
+      "Lines": 233,
+      "Type": "CTT_Tao_Mat_Phang_Tu_Featureline_Command",
+      "Name": "NormalizeFlMasterSurfaceToPurePasteParent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/FixDuongTuNhienTheoCocForm.cs",
+      "Line": 1595,
+      "Lines": 229,
+      "Type": "FixDuongTuNhienTheoCocForm",
+      "Name": "BtnExecute_Click",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/07.Sampleline.cs",
+      "Line": 696,
+      "Lines": 223,
+      "Type": "Sampleline",
+      "Name": "CTSPhatSinhCoc",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/DesignStandardManager.cs",
+      "Line": 646,
+      "Lines": 223,
+      "Type": "CrossSectionEvaluator",
+      "Name": "Evaluate",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/PhatSinhCocTheoBangForm.cs",
+      "Line": 1620,
+      "Lines": 222,
+      "Type": "PhatSinhCocTheoBangForm",
+      "Name": "btnExecute_Click",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/MaterialListForm.cs",
+      "Line": 77,
+      "Lines": 220,
+      "Type": "MaterialListFormSimple",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/24.AT_ThemDoiTuongMau.cs",
+      "Line": 59,
+      "Lines": 218,
+      "Type": "ThemDoiTuongMauForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/17.CTSV_XuatKhoiLuongRaExcel.cs",
+      "Line": 517,
+      "Lines": 218,
+      "Type": "CTSV_XuatKhoiLuongRaExcel_Commands",
+      "Name": "ExportSheetData",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/42.CTS_XuatToaDocCoc.cs",
+      "Line": 345,
+      "Lines": 218,
+      "Type": "XuatToaDocCocForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/7.CTP_Polyline_To_Profile.cs",
+      "Line": 182,
+      "Lines": 216,
+      "Type": "CTPPolylineToProfile",
+      "Name": "AdjustProfileByPolyline",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/08.CTSV_FitKhungIn.cs",
+      "Line": 36,
+      "Lines": 215,
+      "Type": "CTSV_FitKhungIn",
+      "Name": "CTSVFitKhungIn",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/DoiTenCogopointPreviewForm.cs",
+      "Line": 64,
+      "Lines": 214,
+      "Type": "DoiTenCogopointPreviewForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/UI/TaoMatPhangTuFeaturelineForm.Execute.cs",
+      "Line": 88,
+      "Lines": 213,
+      "Type": "TaoMatPhangTuFeaturelineForm",
+      "Name": "BtnExecute_Click",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/21.AT_CanLe_cho_text.cs",
+      "Line": 36,
+      "Lines": 212,
+      "Type": "AT_CanLe_ChoText_Commands",
+      "Name": "AT_CanLe_ChoText",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/38.AT_KhoiDongMcpBridge.cs",
+      "Line": 1557,
+      "Lines": 212,
+      "Type": "AT_McpBridgeServer",
+      "Name": "GenerateAlignmentAndStakeReport",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/CapNhatMauLayerForm.cs",
+      "Line": 390,
+      "Lines": 210,
+      "Type": "CapNhatMauLayerForm",
+      "Name": "BuildTabLayerList",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/14.CTA_BangThongKeCacTuyenDuong.cs",
+      "Line": 35,
+      "Lines": 209,
+      "Type": "CTA_BangThongKeCacTuyenDuong_Commands",
+      "Name": "CTABangThongKeCacTuyenDuong",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/12.AT_BoTri_ViewPort_TheoHinh.cs",
+      "Line": 118,
+      "Lines": 206,
+      "Type": "AT_BoTri_ViewPort_TheoHinh",
+      "Name": "BoTri_ViewPort_TheoHinh",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/15.CTPi_DieuChinh_BeMat_ThamChieu.cs",
+      "Line": 33,
+      "Lines": 206,
+      "Type": "CTPi_DieuChinh_BeMat_ThamChieu_Commands",
+      "Name": "CTPiDieuChinhBeMatThamChieu",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/8.CTP_Profile_To_Polyline.cs",
+      "Line": 25,
+      "Lines": 206,
+      "Type": "CTPProfileToPolyline",
+      "Name": "ProfileToPolyline",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/DeXuatCatNgangForm.cs",
+      "Line": 271,
+      "Lines": 205,
+      "Type": "DeXuatCatNgangForm",
+      "Name": "PicPreview_Paint",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/06.ProfileAndProfileView.cs",
+      "Line": 298,
+      "Lines": 202,
+      "Type": "Profiles",
+      "Name": "CTPGanNhanNutGiaoLenTracDoc",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/TrichXuatSolidKetCauAoDuongForm.cs",
+      "Line": 1364,
+      "Lines": 202,
+      "Type": "TrichXuatSolidKetCauAoDuongForm",
+      "Name": "BtnImportExcel_Click",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/TaoMatPhangService.Create.cs",
+      "Line": 67,
+      "Lines": 202,
+      "Type": "CTT_Tao_Mat_Phang_Tu_Featureline_Command",
+      "Name": "ThucHienTaoMatPhang",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/26.CTC_TaoCorridor_ChoTuyenDuong.cs",
+      "Line": 615,
+      "Lines": 201,
+      "Type": "CorridorCreationForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Menu form/ToolPaletteControl.cs",
+      "Line": 123,
+      "Lines": 198,
+      "Type": "ToolPaletteControl",
+      "Name": "BuildUI",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/Sync/TaoMatPhangService.Recipe.cs",
+      "Line": 285,
+      "Lines": 198,
+      "Type": "CTT_Tao_Mat_Phang_Tu_Featureline_Command",
+      "Name": "ExtractSourceCurveIdsFromSurface",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/AddAllSectionForm.cs",
+      "Line": 52,
+      "Lines": 197,
+      "Type": "AddAllSectionForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/LinkLengthForm.cs",
+      "Line": 65,
+      "Lines": 197,
+      "Type": "LinkLengthForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/KhoiDongMcpBridgeForm.cs",
+      "Line": 51,
+      "Lines": 196,
+      "Type": "KhoiDongMcpBridgeForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/01.CAD.cs",
+      "Line": 621,
+      "Lines": 193,
+      "Type": "CAD",
+      "Name": "AT_Offset_2Ben",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/Sync/TaoMatPhangService.RecipeRebuild.cs",
+      "Line": 155,
+      "Lines": 191,
+      "Type": "CTT_Tao_Mat_Phang_Tu_Featureline_Command",
+      "Name": "RebuildSurfaceFromRecipeInternal",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/CapNhatMauLayerForm.cs",
+      "Line": 198,
+      "Lines": 190,
+      "Type": "CapNhatMauLayerForm",
+      "Name": "InitializeComponent",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/SubassemblyTargetConfigForm.cs",
+      "Line": 65,
+      "Lines": 189,
+      "Type": "SubassemblyTargetConfigForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/47.CTPO_TaoCogoPoint_TongHop.cs",
+      "Line": 189,
+      "Lines": 188,
+      "Type": "CTPO_TaoCogoPoint_TongHop_Commands",
+      "Name": "ExecutePointCreation",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/09.AT_Xref_all_file.cs",
+      "Line": 408,
+      "Lines": 187,
+      "Type": "XrefAllFiles",
+      "Name": "AT_XrefAttachToOverlayFile",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/Sync/FeatureLineDynamicSyncManager.Engine.cs",
+      "Line": 375,
+      "Lines": 187,
+      "Type": "FeatureLineDynamicSyncManager",
+      "Name": "RebuildDownstreamPasteParentsInOrder",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/25.CTPI_ThayDoi_CaoDo_DayCong.cs",
+      "Line": 435,
+      "Lines": 185,
+      "Type": "PipeInvertElevationForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/MaterialOrderForm.cs",
+      "Line": 67,
+      "Lines": 185,
+      "Type": "MaterialOrderForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/10.CTP_Bosung_Coc_trenTracdoc.cs",
+      "Line": 38,
+      "Lines": 185,
+      "Type": "BoSungCocTrenTracDoc",
+      "Name": "CTPBoSungCocTrenTracDoc",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/VeTracDocTatCaTuyenForm.cs",
+      "Line": 92,
+      "Lines": 184,
+      "Type": "VeTracDocTatCaTuyenForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/16.AT_TextToSolid.cs",
+      "Line": 152,
+      "Lines": 183,
+      "Type": "AT_TextToSolid_Commands",
+      "Name": "AT_TextToSolid_Step2",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/GanNhanNutGiaoForm.cs",
+      "Line": 89,
+      "Lines": 182,
+      "Type": "GanNhanNutGiaoForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/07.CA_CopyVaDichTiengAnh.cs",
+      "Line": 221,
+      "Lines": 181,
+      "Type": "CA_CopyVaDichTiengAnh",
+      "Name": "CA",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/TaoMatPhangService.Trimming.cs",
+      "Line": 36,
+      "Lines": 181,
+      "Type": "CTT_Tao_Mat_Phang_Tu_Featureline_Command",
+      "Name": "TrimUnwantedTrianglesOnSingleSurface",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Extensions/07.PropertySetUtils.cs",
+      "Line": 688,
+      "Lines": 179,
+      "Type": "PropertySetUtils",
+      "Name": "ApplyMultiplePropertySetsByMapping",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/FitKhungInForm.cs",
+      "Line": 86,
+      "Lines": 178,
+      "Type": "FitKhungInForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/UI/TaoMatPhangTuFeaturelineForm.Scan.cs",
+      "Line": 33,
+      "Lines": 178,
+      "Type": "TaoMatPhangTuFeaturelineForm",
+      "Name": "ScanDrawingSourcesAndStyles",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/28.CTC_TaoCooridor_DuongDoThi_RePhai.cs",
+      "Line": 1182,
+      "Lines": 176,
+      "Type": "CTC_TaoCooridor_DuongDoThi_RePhai_Commands",
+      "Name": "ApplySimpleAndReliableTargetConfiguration",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/CorridorRePhai_InputForm.cs",
+      "Line": 80,
+      "Lines": 176,
+      "Type": "CorridorRePhai_InputForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/DoiTenParcelForm.cs",
+      "Line": 83,
+      "Lines": 176,
+      "Type": "DoiTenParcelForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/24.CTS_ThayDoi_BeRong_Sampleline.cs",
+      "Line": 44,
+      "Lines": 175,
+      "Type": "CTS_ThayDoi_BeRong_Sampleline_Commands",
+      "Name": "CTSThayDoiBeRongSampleline",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/36.CTP_DieuChinhDuongDo.cs",
+      "Line": 873,
+      "Lines": 175,
+      "Type": "CTP_DieuChinhDuongDo_Commands",
+      "Name": "ExecuteDieuChinhDuongDo",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/38.AT_KhoiDongMcpBridge.cs",
+      "Line": 2966,
+      "Lines": 174,
+      "Type": "AT_McpBridgeServer",
+      "Name": "CreateAnnotationEntity",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/ChonTheoLayerForm.cs",
+      "Line": 1067,
+      "Lines": 173,
+      "Type": "ChonTheoLayerForm",
+      "Name": "BtnExecuteSelect_Click",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/42.CTS_XuatToaDocCoc.cs",
+      "Line": 48,
+      "Lines": 173,
+      "Type": "CTS_XuatToaDocCoc_Commands",
+      "Name": "CTSXuatToaDocCoc",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/UpdateLayoutSectionviewForm.cs",
+      "Line": 52,
+      "Lines": 173,
+      "Type": "UpdateLayoutSectionviewForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/TaoMatPhangService.Reconcile.cs",
+      "Line": 34,
+      "Lines": 173,
+      "Type": "CTT_Tao_Mat_Phang_Tu_Featureline_Command",
+      "Name": "ReconcileMergedVerticesAndElevations",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/34.AT_Clip3dSolid.cs",
+      "Line": 615,
+      "Lines": 171,
+      "Type": "AT_Clip3dSolidCmd",
+      "Name": "PrepareTargetsAndConvertBodies",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/26.CTC_Ngat_Lien_Ket_Solid_Corridor.cs",
+      "Line": 23,
+      "Lines": 171,
+      "Type": "CTC_Ngat_Lien_Ket_Solid_Corridor_Command",
+      "Name": "Execute",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/PhatSinhCocThuCongForm.cs",
+      "Line": 73,
+      "Lines": 171,
+      "Type": "PhatSinhCocThuCongForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/33.AT_CutSolidBodyToClipboard.cs",
+      "Line": 23,
+      "Lines": 170,
+      "Type": "AT_CutSolidBodyCmd",
+      "Name": "CutSolidBodyToClipboard",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/20.AT_TXTEXP.cs",
+      "Line": 91,
+      "Lines": 169,
+      "Type": "ATTXTEXP",
+      "Name": "ExplodeOneText",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/SurfaceReferenceForm.Designer.cs",
+      "Line": 42,
+      "Lines": 168,
+      "Type": "SurfaceReferenceForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.Data.cs",
+      "Line": 51,
+      "Lines": 167,
+      "Type": "CorridorSurfaceForm",
+      "Name": "LoadStyles",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/CTPA_BangThongKeParcel.cs",
+      "Line": 36,
+      "Lines": 167,
+      "Type": "CTPA_BangThongKeParcel_Commands",
+      "Name": "CTPA_BangThongKeParcel",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/SapXepLayoutForm.cs",
+      "Line": 65,
+      "Lines": 167,
+      "Type": "SapXepLayoutForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/BangThongKeParcelForm.cs",
+      "Line": 175,
+      "Lines": 164,
+      "Type": "BangThongKeParcelForm",
+      "Name": "InitColumnDefinitions",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/QuanLySubassemblyDotNetForm.cs",
+      "Line": 310,
+      "Lines": 163,
+      "Type": "QuanLySubassemblyDotNetForm",
+      "Name": "BuildRightPanel",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/16.CTSV_KhoiLuongCatNgang.cs",
+      "Line": 364,
+      "Lines": 162,
+      "Type": "CTSV_KhoiLuongCatNgang_Commands",
+      "Name": "CreateMaterialVolumeTable",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/PhatSinhCocTheoBangForm.cs",
+      "Line": 1310,
+      "Lines": 162,
+      "Type": "PhatSinhCocTheoBangForm",
+      "Name": "RefreshPreviewData",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/20.CTC_Xoa_Region_BiTat.cs",
+      "Line": 20,
+      "Lines": 162,
+      "Type": "CTC_Xoa_Region_BiTat_Command",
+      "Name": "Execute",
+      "Changed": false
+    },
+    {
+      "File": "NetReload/Commands.cs",
+      "Line": 40,
+      "Lines": 162,
+      "Type": "Commands",
+      "Name": "Reload",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/16.AT_TextToSolid.cs",
+      "Line": 1334,
+      "Lines": 161,
+      "Type": "AT_TextToSolid_Commands",
+      "Name": "ProcessPolylinesTo3DSolidBatch",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/33.CTA_BoTriCongNam.cs",
+      "Line": 26,
+      "Lines": 160,
+      "Type": "CTA_BoTriCongNam_Commands",
+      "Name": "CTA_BoTriCongNam",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/10.AT_XuatXref.cs",
+      "Line": 27,
+      "Lines": 158,
+      "Type": "XrefToBlockConverter",
+      "Name": "AT_XrefToBlock",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/38.AT_KhoiDongMcpBridge.cs",
+      "Line": 2254,
+      "Lines": 158,
+      "Type": "AT_McpBridgeServer",
+      "Name": "AdjustProfileElevations",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/TestSubassemblyTargetConfigForm.cs",
+      "Line": 19,
+      "Lines": 158,
+      "Type": "TestSubassemblyTargetConfigForm",
+      "Name": "TestTargetConfigForm",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/AdjustProfileForm.cs",
+      "Line": 61,
+      "Lines": 158,
+      "Type": "AdjustProfileForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/22.CTP_ThayDoi_profile_Band.cs",
+      "Line": 381,
+      "Lines": 156,
+      "Type": "ProfileBandChangeForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/28.CTC_TaoCooridor_DuongDoThi_RePhai.cs",
+      "Line": 108,
+      "Lines": 156,
+      "Type": "CTC_TaoCooridor_DuongDoThi_RePhai_Commands",
+      "Name": "GetUserInputFromForm",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/16.AT_TextToSolid.cs",
+      "Line": 1893,
+      "Lines": 155,
+      "Type": "TextToSolidForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/43.CTPO_ThemMoTa_CogoPoint.cs",
+      "Line": 19,
+      "Lines": 155,
+      "Type": "CTPO_ThemMoTa_CogoPoint_Commands",
+      "Name": "CTPO_ThemMoTa_CogoPoint",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/TaoMatPhangService.Create.cs",
+      "Line": 274,
+      "Lines": 155,
+      "Type": "CTT_Tao_Mat_Phang_Tu_Featureline_Command",
+      "Name": "PopulateCleanFeatureLineSurface",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/13.AT_Xoay_ViewPort_Theo2Diem.cs",
+      "Line": 42,
+      "Lines": 154,
+      "Type": "AT_Xoay_ViewPort_Theo2Diem",
+      "Name": "Xoay_ViewPort_Theo2Diem",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/16.AT_TextToSolid.cs",
+      "Line": 429,
+      "Lines": 153,
+      "Type": "AT_TextToSolid_Commands",
+      "Name": "CreateHatchFromCurves",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/21.CTSU_CaoDoMatPhang_TaiCogopoint.cs",
+      "Line": 34,
+      "Lines": 153,
+      "Type": "CTSU_CaoDoMatPhang_TaiCogopoint_Commands",
+      "Name": "CTSU_CaoDoMatPhang_TaiCogopoint",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/DieuChinhBanKinhForm.cs",
+      "Line": 41,
+      "Lines": 153,
+      "Type": "DieuChinhBanKinhForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/Sync/FeatureLineDynamicSyncManager.Engine.cs",
+      "Line": 85,
+      "Lines": 153,
+      "Type": "FeatureLineDynamicSyncManager",
+      "Name": "ProcessSyncForDocument",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/BimPresetManager.cs",
+      "Line": 201,
+      "Lines": 152,
+      "Type": "BimPresetManager",
+      "Name": "ImportPresetsFromExcel",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/40.CTSU_DieuChinh_EG_TK.cs",
+      "Line": 59,
+      "Lines": 152,
+      "Type": "CTSU_DieuChinh_EG_TK_Commands",
+      "Name": "CTSUDieuChinhEGTK",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/7.CTP_Polyline_To_Profile.cs",
+      "Line": 26,
+      "Lines": 152,
+      "Type": "CTPPolylineToProfile",
+      "Name": "PolylineToProfile",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/08.Sectionview.cs",
+      "Line": 842,
+      "Lines": 151,
+      "Type": "SectionViews",
+      "Name": "CTSVKhoaCatNgangAddPoint",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/31.CTS_HieuChinh_KhoangCachCoc.cs",
+      "Line": 28,
+      "Lines": 151,
+      "Type": "HieuChinhKhoangCachCoc",
+      "Name": "CTSHieuChinhKhoangCachCoc",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/DoiTenCocQuyTacForm.cs",
+      "Line": 952,
+      "Lines": 151,
+      "Type": "DoiTenCocQuyTacForm",
+      "Name": "UpdatePreview",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/47.CTPO_TaoCogoPoint_TongHop.cs",
+      "Line": 37,
+      "Lines": 150,
+      "Type": "CTPO_TaoCogoPoint_TongHop_Commands",
+      "Name": "RunTaoCogoPoint",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/ThemMoTaCogoPointForm.cs",
+      "Line": 58,
+      "Lines": 150,
+      "Type": "ThemMoTaCogoPointForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/PhanChiaCorridorForm.Designer.cs",
+      "Line": 18,
+      "Lines": 150,
+      "Type": "PhanChiaCorridorForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/CTSV_TaoCorridorSurface.Surfaces.cs",
+      "Line": 33,
+      "Lines": 148,
+      "Type": "CTSV_TaoCorridorSurface_Commands",
+      "Name": "CreateCorridorSurface",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/5.AT_Botri_Viewport_theo2diem.cs",
+      "Line": 36,
+      "Lines": 148,
+      "Type": "AT_Botri_Viewport_theo2diem",
+      "Name": "BoTri_ViewPort_Theo2Diem",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/QuanLySubassemblyDotNetForm.cs",
+      "Line": 161,
+      "Lines": 148,
+      "Type": "QuanLySubassemblyDotNetForm",
+      "Name": "BuildLeftPanel",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/17.CTSV_XuatKhoiLuongRaExcel.cs",
+      "Line": 344,
+      "Lines": 147,
+      "Type": "CTSV_XuatKhoiLuongRaExcel_Commands",
+      "Name": "ExportSummarySheet",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/26.AT_CN_CopyNoiDungText.cs",
+      "Line": 70,
+      "Lines": 146,
+      "Type": "AT_CN_CopyNoiDungText",
+      "Name": "CopyNoiDung",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/45.CTS_BoSung_Coc_DataShortcut_Ref.cs",
+      "Line": 37,
+      "Lines": 146,
+      "Type": "CTS_BoSung_Coc_DataShortcut_Ref_Commands",
+      "Name": "CTSBoSungCocDataShortcutRef",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/21.CT_Tao_3d_Solid_Tu_Feature_Line.cs",
+      "Line": 49,
+      "Lines": 146,
+      "Type": "CT_Tao_3d_Solid_Tu_Feature_Line_Command",
+      "Name": "ExtractBoundaryPoints",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/BoSungCocDataShortcutForm.cs",
+      "Line": 72,
+      "Lines": 145,
+      "Type": "BoSungCocDataShortcutForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/17.CTSV_XuatKhoiLuongRaExcel.cs",
+      "Line": 29,
+      "Lines": 144,
+      "Type": "CTSV_XuatKhoiLuongRaExcel_Commands",
+      "Name": "CTSVXuatKhoiLuongRaExcel",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/49.CTP_Dich_Chuyen_Label_Chan_Trong_Band.cs",
+      "Line": 149,
+      "Lines": 144,
+      "Type": "CTP_Dich_Chuyen_Label_Chan_Trong_Band_Commands",
+      "Name": "CalculateDeltas",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/16.AT_TextToSolid.cs",
+      "Line": 586,
+      "Lines": 143,
+      "Type": "AT_TextToSolid_Commands",
+      "Name": "Create3DSolidFromCurves",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/06.ProfileAndProfileView.cs",
+      "Line": 82,
+      "Lines": 143,
+      "Type": "Profiles",
+      "Name": "CTPVeTracDocTuNhienTatCaTuyen",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/32.CTA_DieuChinh_BanKinh_ConnectedAlignemnt.cs",
+      "Line": 146,
+      "Lines": 143,
+      "Type": "CTA_DieuChinhBanKinh_ConnectedAlignment_Commands",
+      "Name": "ApplyRadiusChanges",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/DoiTenCogopointForm.cs",
+      "Line": 80,
+      "Lines": 143,
+      "Type": "DoiTenCogopointForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/18.AT_Danh_SoThuTu_ChoBlock.cs",
+      "Line": 639,
+      "Lines": 141,
+      "Type": "AT_DanhSoThuTu_ChoBlock",
+      "Name": "DanhSoThuTuChoBlock",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Data.cs",
+      "Line": 21,
+      "Lines": 141,
+      "Type": "CapNhatMauVaPropertySetForm",
+      "Name": "LoadDataFromDrawing",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/DesignStandardManager.cs",
+      "Line": 504,
+      "Lines": 141,
+      "Type": "CrossSectionEvaluator",
+      "Name": "GetRequirement",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/38.CTSV_HieuChinhTextChong.cs",
+      "Line": 422,
+      "Lines": 140,
+      "Type": "CTSV_HieuChinhTextChong_Commands",
+      "Name": "ProcessSingleLabelGroup",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/15.CTC_PhanChia_Corridor_TheoProfile.cs",
+      "Line": 21,
+      "Lines": 140,
+      "Type": "CTC_PhanChia_Corridor_TheoProfile_Command",
+      "Name": "CTC_PhanChia_Corridor_TheoProfile",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/UI/TaoMatPhangTuFeaturelineForm.Layout.BoundaryMesh.cs",
+      "Line": 33,
+      "Lines": 140,
+      "Type": "TaoMatPhangTuFeaturelineForm",
+      "Name": "BuildRightBoundaryGroup",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/31.AT_CapNhatMauVaPropertySet.cs",
+      "Line": 226,
+      "Lines": 139,
+      "Type": "CapNhatMauVaPropertySetCmd",
+      "Name": "GetOrCreatePropertySetDefinition",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/23.CTSV_VeTracNgangThietKe.cs",
+      "Line": 1218,
+      "Lines": 139,
+      "Type": "CTSV_VeTracNgangThietKe_Commands",
+      "Name": "CreateTotalVolumeTableFromMaterialList",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/PhatSinhCocForm.cs",
+      "Line": 54,
+      "Lines": 139,
+      "Type": "PhatSinhCocForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "CAD_Reloader/NetReloadCommands.cs",
+      "Line": 315,
+      "Lines": 139,
+      "Type": "ProjectBuildEngine",
+      "Name": "BuildProject",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/12.AT_BoTri_ViewPort_TheoHinh.cs",
+      "Line": 563,
+      "Lines": 138,
+      "Type": "ViewportSettingsForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/24.CTS_ThayDoi_BeRong_Sampleline.cs",
+      "Line": 348,
+      "Lines": 137,
+      "Type": "SamplelineWidthForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/DoiTenCocQuyTacForm.cs",
+      "Line": 1191,
+      "Lines": 137,
+      "Type": "DoiTenCocQuyTacForm",
+      "Name": "BtnExecute_Click",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/38.AT_KhoiDongMcpBridge.cs",
+      "Line": 1860,
+      "Lines": 135,
+      "Type": "AT_McpBridgeServer",
+      "Name": "ExecuteTestFlDynamicSyncRequest",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/CanLeTextForm.cs",
+      "Line": 56,
+      "Lines": 135,
+      "Type": "CanLeTextForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/TaoMatPhangService.CurveExtraction.cs",
+      "Line": 27,
+      "Lines": 135,
+      "Type": "CTT_Tao_Mat_Phang_Tu_Featureline_Command",
+      "Name": "ExtractSourceCurveInfo",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/Sync/FeatureLineDynamicSyncManager.Engine.cs",
+      "Line": 239,
+      "Lines": 135,
+      "Type": "FeatureLineDynamicSyncManager",
+      "Name": "DiscoverAndAttachLegacyFlRecipes",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/14.AT_TaoBlock_TungDoiTuong.cs",
+      "Line": 232,
+      "Lines": 134,
+      "Type": "AT_TaoBlock_TungDoiTuong_Commands",
+      "Name": "AT_TaoBlock_TungDoiTuong",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/26.CTC_TaoCorridor_ChoTuyenDuong.cs",
+      "Line": 43,
+      "Lines": 134,
+      "Type": "CTC_TaoCorridor_ChoTuyenDuong_Commands",
+      "Name": "CTC_TaoCorridor_ChoTuyenDuong",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/14.CTC_ChonDoan_Corridor.cs",
+      "Line": 242,
+      "Lines": 133,
+      "Type": "CorridorMultiEditForm",
+      "Name": "BuildUI",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/2.CTSV_Them_BangKL_CatNgang.cs",
+      "Line": 36,
+      "Lines": 133,
+      "Type": "CTSV_VolumeTable_Commands",
+      "Name": "CTSV_Them_BangKL_CatNgang",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/16.AT_TextToSolid.cs",
+      "Line": 934,
+      "Lines": 132,
+      "Type": "AT_TextToSolid_Commands",
+      "Name": "BuildBoundaryHierarchy",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/16.AT_TextToSolid.cs",
+      "Line": 1657,
+      "Lines": 132,
+      "Type": "AT_TextToSolid_Commands",
+      "Name": "AT_PolysToSolid",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/38.AT_KhoiDongMcpBridge.cs",
+      "Line": 2118,
+      "Lines": 132,
+      "Type": "AT_McpBridgeServer",
+      "Name": "QuerySurfaceAndProfileElevations",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/DauCuoiTuyenForm.Designer.cs",
+      "Line": 29,
+      "Lines": 132,
+      "Type": "DauCuoiTuyenForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "CAD_Reloader/NetReloadCommands.cs",
+      "Line": 491,
+      "Lines": 132,
+      "Type": "ReloaderEngine",
+      "Name": "ReloadAssembly",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/HieuChinhKhoangCachCocForm.cs",
+      "Line": 54,
+      "Lines": 130,
+      "Type": "HieuChinhKhoangCachCocForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/22.AT_Copy_Array.cs",
+      "Line": 58,
+      "Lines": 129,
+      "Type": "CopyArrayForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/14.CTA_BangThongKeCacTuyenDuong.cs",
+      "Line": 245,
+      "Lines": 129,
+      "Type": "CTA_BangThongKeCacTuyenDuong_Commands",
+      "Name": "CreateAlignmentTable",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/30.AT_CapNhatMauLayer.cs",
+      "Line": 40,
+      "Lines": 128,
+      "Type": "CapNhatMauLayerCmd",
+      "Name": "ExecuteUpdateLayerColors",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/38.AT_McpBridge_TableAndPropertySets.cs",
+      "Line": 34,
+      "Lines": 128,
+      "Type": "AT_McpBridgeServer",
+      "Name": "CreateNativeTable",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/ChuyenDoiLayerForm.cs",
+      "Line": 733,
+      "Lines": 128,
+      "Type": "ChuyenDoiLayerForm",
+      "Name": "LoadLayersData",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/DoiTenCogopointPreviewForm.cs",
+      "Line": 318,
+      "Lines": 128,
+      "Type": "DoiTenCogopointPreviewForm",
+      "Name": "BtnExportExcel_Click",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/40.CTSU_DieuChinh_EG_TK.cs",
+      "Line": 215,
+      "Lines": 127,
+      "Type": "CTSU_DieuChinh_EG_TK_Commands",
+      "Name": "CTSUDieuChinhEGTKApply",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/16.CTC_ThemSection_TatCaRegion.cs",
+      "Line": 21,
+      "Lines": 127,
+      "Type": "CTC_ThemSection_TatCaRegion_Commands",
+      "Name": "CTC_ThemSection_TatCaRegion",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/2.CTSV_Them_BangKL_CatNgang.cs",
+      "Line": 298,
+      "Lines": 127,
+      "Type": "CTSV_VolumeTable_Commands",
+      "Name": "CalculateMaterialVolume",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Menu form/KiemTraTimTuyenForm.cs",
+      "Line": 212,
+      "Lines": 127,
+      "Type": "KiemTraTimTuyenForm",
+      "Name": "btnCheck_Click",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/TaoMatPhangService.Trimming.cs",
+      "Line": 267,
+      "Lines": 127,
+      "Type": "CTT_Tao_Mat_Phang_Tu_Featureline_Command",
+      "Name": "ApplyRemovedTrianglesToSurface",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Excel.cs",
+      "Line": 371,
+      "Lines": 126,
+      "Type": "CapNhatMauVaPropertySetForm",
+      "Name": "BtnImportExcel_Click",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/26.CTC_TaoCorridor_ChoTuyenDuong.cs",
+      "Line": 178,
+      "Lines": 126,
+      "Type": "CTC_TaoCorridor_ChoTuyenDuong_Commands",
+      "Name": "CreateSingleCorridorForAllAlignments",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/NgatLienKetSolidCorridorForm.cs",
+      "Line": 680,
+      "Lines": 126,
+      "Type": "NgatLienKetSolidCorridorForm",
+      "Name": "ScanDrawingData",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/17.CTSV_XuatKhoiLuongRaExcel.cs",
+      "Line": 736,
+      "Lines": 125,
+      "Type": "CTSV_XuatKhoiLuongRaExcel_Commands",
+      "Name": "CollectMaterialVolumeInformation",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/30.CTPO_DoiTen_Cogopoint.cs",
+      "Line": 17,
+      "Lines": 125,
+      "Type": "CTPO_DoiTen_Cogopoint_Commands",
+      "Name": "CTPO_DoiTen_Cogopoint",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/44.CTS_BoSung_Coc_DataShortcut.cs",
+      "Line": 525,
+      "Lines": 125,
+      "Type": "CTS_BoSung_Coc_DataShortcut_Commands",
+      "Name": "CreateMissingSampleLines",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/BoSungCocForm.cs",
+      "Line": 56,
+      "Lines": 125,
+      "Type": "BoSungCocForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/28.CTC_TaoCooridor_DuongDoThi_RePhai.cs",
+      "Line": 796,
+      "Lines": 124,
+      "Type": "CTC_TaoCooridor_DuongDoThi_RePhai_Commands",
+      "Name": "TaoCooridorDuongDoThiWithSharedConfig",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/25.CTC_Quan_Ly_Subassembly_DotNet.cs",
+      "Line": 572,
+      "Lines": 124,
+      "Type": "SubassemblyDotNetEngine",
+      "Name": "GetStockAtcParameterMap",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/ArcLabelForm.Designer.cs",
+      "Line": 29,
+      "Lines": 123,
+      "Type": "ArcLabelForm",
+      "Name": "InitializeComponent",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/BatTatCorridorRegionPolylineForm.cs",
+      "Line": 858,
+      "Lines": 123,
+      "Type": "BatTatCorridorRegionPolylineForm",
+      "Name": "SplitRegionsAtBoundary",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Extensions/07.PropertySetUtils.cs",
+      "Line": 233,
+      "Lines": 123,
+      "Type": "PropertySetUtils",
+      "Name": "GetOrCreatePropertySetDefinition",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/09.AT_Xref_all_file.cs",
+      "Line": 31,
+      "Lines": 122,
+      "Type": "XrefAllFiles",
+      "Name": "AT_XrefAll",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/24.AT_ThemDoiTuongMau.cs",
+      "Line": 347,
+      "Lines": 122,
+      "Type": "ThemDoiTuongMauForm",
+      "Name": "BtnExecute_Click",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Menu form/ToolPaletteLoader.cs",
+      "Line": 341,
+      "Lines": 122,
+      "Type": "ToolPaletteLoader",
+      "Name": "EnsureSinglePaletteSet",
+      "Changed": true
+    },
+    {
+      "File": "MyFirstProject/Acad Tool/38.AT_KhoiDongMcpBridge.cs",
+      "Line": 639,
+      "Lines": 121,
+      "Type": "AT_McpBridgeServer",
+      "Name": "BuildCivil3DSummarySafe",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/26.CTC_TaoCorridor_ChoTuyenDuong.cs",
+      "Line": 305,
+      "Lines": 121,
+      "Type": "CTC_TaoCorridor_ChoTuyenDuong_Commands",
+      "Name": "CreateSeparateCorridorsForEachAlignment",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/37.CTP_BoTri_CongDung.cs",
+      "Line": 473,
+      "Lines": 121,
+      "Type": "CTP_BoTri_CongDung_Commands",
+      "Name": "FindPviAtPoint",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool/38.CTSV_HieuChinhTextChong.cs",
+      "Line": 808,
+      "Lines": 121,
+      "Type": "CTSV_HieuChinhTextChong_Form",
+      "Name": "InitializeComponents",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/2.CTSV_Them_BangKL_CatNgang.cs",
+      "Line": 173,
+      "Lines": 121,
+      "Type": "CTSV_VolumeTable_Commands",
+      "Name": "ApplyVolumeTables",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Civil Tool 2/Tao3dSolidTuFeatureLineForm.cs",
+      "Line": 700,
+      "Lines": 121,
+      "Type": "Tao3dSolidTuFeatureLineForm",
+      "Name": "BtnExecute_Click",
+      "Changed": false
+    },
+    {
+      "File": "MyFirstProject/Commands/CTT/TaoMatPhangTuFeatureline/UI/TaoMatPhangTuFeaturelineForm.Layout.BoundaryMesh.cs",
+      "Line": 174,
+      "Lines": 121,
+      "Type": "TaoMatPhangTuFeaturelineForm",
+      "Name": "BuildRightMeshParamsGroup",
+      "Changed": false
+    }
+  ],
+  "Duplicates": [],
+  "SyntaxErrors": []
+}

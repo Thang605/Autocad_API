@@ -1,0 +1,20 @@
+{
+  "Method": "Executed original BuildWgsCoordString extracted by Roslyn. Point3d is a value stub; TransformPoint returns pre-transformed WGS84 input. Does not test Autodesk coordinate engine. Expected exactly longitude,latitude,altitude per tuple regardless of locale.",
+  "Results": [
+    {
+      "Locale": "en-US",
+      "Output": "105.50000000,21.25000000,10.125 105.75000000,21.50000000,20.250",
+      "ValidThreeComponentTuples": true
+    },
+    {
+      "Locale": "vi-VN",
+      "Output": "105,50000000,21,25000000,10,125 105,75000000,21,50000000,20,250",
+      "ValidThreeComponentTuples": false
+    },
+    {
+      "Locale": "de-DE",
+      "Output": "105,50000000,21,25000000,10,125 105,75000000,21,50000000,20,250",
+      "ValidThreeComponentTuples": false
+    }
+  ]
+}

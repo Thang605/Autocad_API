@@ -1,0 +1,68 @@
+{
+  "CapturedAt": "2026-11-19T21:02:09.0189460+07:00",
+  "PrimaryHead": "aa3c47968e99c08df2c7af9fe8d242527968f4e5",
+  "CodexHead": "aa3c47968e99c08df2c7af9fe8d242527968f4e5",
+  "Baseline": "2f9a0c8bff5cbe98be9c512f14e0d5be8c4d5191",
+  "PrimaryStatus": [
+    "MM \"MyFirstProject/Acad Tool/26.AT_CN_CopyNoiDungText.cs\"",
+    "MM \"MyFirstProject/Acad Tool/CopyNoiDungForm.cs\"",
+    "MM \"MyFirstProject/Menu form/ToolPaletteDataReader.cs\"",
+    "MM tests/TextNumberingChecks/Program.cs",
+    "?? MyFirstProject/Commands/CTS/",
+    "?? tests/SampleLineMoveChecks/"
+  ],
+  "MirroredUncommittedFiles": [
+    {
+      "Path": "MyFirstProject/Acad Tool/26.AT_CN_CopyNoiDungText.cs",
+      "SHA256": "C59F914A37C655DD950E3196C2165DD8EABFC3B319C1F5A035DC91A2EC90F000"
+    },
+    {
+      "Path": "MyFirstProject/Acad Tool/CopyNoiDungForm.cs",
+      "SHA256": "9C1290419863D338202274D31626AC1624A2DA6E73577A7F4441830CDD8E7982"
+    },
+    {
+      "Path": "MyFirstProject/Commands/CTS/DichChuyenCoc/CTS_Dich_Chuyen_Coc.Command.cs",
+      "SHA256": "4BFD9BEFEA24F60C8B8B862B39D0EC5477AC5BCAB1A04FAE60BE5FFCE7C38C6C"
+    },
+    {
+      "Path": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocCore.cs",
+      "SHA256": "04809017552F2C89AEDDBF067D97E87BEF6684CF1D8FED5AA66550018AEBB143"
+    },
+    {
+      "Path": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocForm.cs",
+      "SHA256": "C61E0EDDF14CCCB7DCDDA435BC8E586C250B32322240F79FCB302B360340E64A"
+    },
+    {
+      "Path": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocForm.Layout.cs",
+      "SHA256": "56E1E076AF8606490D4DE46B4363AECEC591071ECEE0B1A686C1E0EC1A421CB4"
+    },
+    {
+      "Path": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocForm.Settings.cs",
+      "SHA256": "62F47D8BA14AD1B2BCFA4DD6485B0089BDB03A3B8EFFFACD0BD78A1947C0F755"
+    },
+    {
+      "Path": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocOptions.cs",
+      "SHA256": "465640AF84C15CB8A5F813DEBA8087B7C1E39277B230CAFB28DC0B55A68F6531"
+    },
+    {
+      "Path": "MyFirstProject/Commands/CTS/DichChuyenCoc/DichChuyenCocService.cs",
+      "SHA256": "BCC431C5E92C6E78A1093485EDEFD2DDF9DBBA5DC711E57A312F04678BC9D1AA"
+    },
+    {
+      "Path": "MyFirstProject/Menu form/ToolPaletteDataReader.cs",
+      "SHA256": "C486D57C1BDE3AEDD2B2106B19E2EEBC6534BA0BC227783BF3B2E9D5C7F221F7"
+    },
+    {
+      "Path": "tests/SampleLineMoveChecks/Program.cs",
+      "SHA256": "D5B968E09B03873E8DDC4ECE8FB345ABC9F1776C6DFEBF0F1AF1FA2A0DB031D2"
+    },
+    {
+      "Path": "tests/SampleLineMoveChecks/SampleLineMoveChecks.csproj",
+      "SHA256": "D553D755EABE7291695AD94AC941D93CAF3279D6198D04F3AC0D4CDC39CAE2E0"
+    },
+    {
+      "Path": "tests/TextNumberingChecks/Program.cs",
+      "SHA256": "F4D658D0AE635D687C252BE902DA9B9A95B3044830484D577FE8B472F8AACF90"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "CheckedAtUTC": "2026-11-19T14:43:12.961Z",
+  "Project": "autocad-api",
+  "Delivery": "Local MCP mailbox; queued does not mean executed.",
+  "Workflows": [
+    {
+      "Findings": "R01–R02",
+      "RequestKey": "autocad-review-20261119-r01-r02",
+      "WorkflowId": "9bb341bd-9c14-43fe-bf3d-3e29675440c8",
+      "TaskId": "bb7e568d-e615-4a31-ac41-c5ce4e63a39b",
+      "Status": "pending",
+      "ReadAt": null,
+      "Result": null
+    },
+    {
+      "Findings": "R03",
+      "RequestKey": "autocad-review-20261119-r03-presets",
+      "WorkflowId": "c9e3655b-ba91-4bf2-8f01-4c2f97ecb15e",
+      "TaskId": "0dcda3db-f36f-4b57-b2a6-bfd6e25a92cb",
+      "Status": "pending",
+      "ReadAt": null,
+      "Result": null
+    },
+    {
+      "Findings": "R04–R05",
+      "RequestKey": "autocad-review-20261119-r04-r05-kml",
+      "WorkflowId": "86046de9-e9dd-41e7-bfea-38d9538391ca",
+      "TaskId": "4dd9928c-3e3f-4689-b5b8-e7d09e7e59d7",
+      "Status": "pending",
+      "ReadAt": null,
+      "Result": null
+    }
+  ]
+}

@@ -1,0 +1,980 @@
+{
+  "CheckedAt": "2026-11-19T21:33:25.3474113+07:00",
+  "PrimaryHead": "aa3c47968e99c08df2c7af9fe8d242527968f4e5",
+  "ReviewHead": "aa3c47968e99c08df2c7af9fe8d242527968f4e5",
+  "ProductionSourceFiles": 353,
+  "Differences": [
+    {
+      "Reason": "source changed",
+      "File": "CAD_Reloader/NetReloadCommands.cs",
+      "Reviewed": "6A0ADBF32D5ED311427EC823D515BBF8F55A5A3EFCD600BC369FC3169A1BFD4B",
+      "Current": "5388ADE974586A7356A02B497B833982F589737848F2FC4C76B337A093F9A5FD"
+    },
+    {
+      "Reason": "source changed",
+      "File": "CAD_Reloader/NetReloadForm.cs",
+      "Reviewed": "782E573C45509C1E7ADC7EC38CAD7FAC6E83C1DC1222E41209DD4BFE40CDC3FD",
+      "Current": "A66790939387B79BE3976344936B1D1A0CCC44E1A326B840528540084C3E1537"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/16.AT_TextToSolid.cs",
+      "Reviewed": "629B9C3A09C2188722E9CA6D6C3CD29D5C47FE56E2F9647D5955BEFF21DCA031",
+      "Current": "3D7D98D15E5713B7EE735B91A423F332E7054BF8A2BD40D3DC757B94DA85402C"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/18.AT_Danh_SoThuTu_ChoBlock.cs",
+      "Reviewed": "12C23DBEC53EA62B9EB123F64C2F079F42EF780018B967212F7C61863117CCF1",
+      "Current": "2C57AD71D1EB26B941247E401B22C6CB9864CF4411ADE1DE5B97B73B722B4C83"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/22.AT_Copy_Array.cs",
+      "Reviewed": "E4832DD35C73E230AD84CE9B4961F4EFF4362970AC111F4A57D20823D8877A3B",
+      "Current": "DA374E4D5930C071222D73752DB51E98D8F14A1B10C2A34CAF7EBC1C72BED868"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/23.AT_TongKichThuoc_Replace.cs",
+      "Reviewed": "9372B3188D7B9465B07381AAFA57103AC2E27D4CAC0EEB3ABEA04758D6A01047",
+      "Current": "3A614DECEF7256974931531C65CEDD01C7F2F2ACFDCBF23A7FC043924A153AEB"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/24.AT_ThemDoiTuongMau.cs",
+      "Reviewed": "1DBB4C244EF480508D9732961F816F1D626ED3FC2513171405C3A65FF9D3591F",
+      "Current": "7D094259F0E6E8A7735589BB9B826C4D665CDC863C3DD863A6B7E3AE58CA119D"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/26.AT_CN_CopyNoiDungText.cs",
+      "Reviewed": "C59F914A37C655DD950E3196C2165DD8EABFC3B319C1F5A035DC91A2EC90F000",
+      "Current": "451716BC40357A78702F93E8D94037CD39944E72E25DF94B51786C7B389623D2"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/27.AT_Danh_SoThuTu_Text.cs",
+      "Reviewed": "9DAE6764D8C3C891897868DCA5BD8255A35D943DC5C1D32A61AED69948BD0B46",
+      "Current": "8CC29B4F9171915C6757991248E15C467A9A818B5A16000635D103C9E817AB3B"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/29.AT_ChuanHoaBanVe.cs",
+      "Reviewed": "271511BF60A0AD93E667F9A089DEE0B422FC8E244DBE81D4F9E0224EA8E6BFD7",
+      "Current": "C393546811C05787BFFFE6568172FAFDA2D23AAA313D484481ACC8B9C41F54BC"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/30.AT_CapNhatMauLayer.cs",
+      "Reviewed": "A150F9563B159EB898C708B329EEB18E54335CE2247B723AC4F31705E0EE5ADC",
+      "Current": "FBD39B7F081206070FBADCC62759BF7A8F0681980A30EF6C6E1F1BF2C39C15A7"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/31.AT_CapNhatMauVaPropertySet.cs",
+      "Reviewed": "2506A5866531A3DCB11AD6610DFECEF384BD04F1AE0FFB482AC34AA43BC63066",
+      "Current": "A7741F943A2D4AA52468912E0122B3C2413AB53A22A3F9EA4EDB269C9E085AD6"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/32.AT_TatVPFreezeLayer.cs",
+      "Reviewed": "FC41E0379F09C2A6D6B8C71D1DF90744B57D7A279904692FB35462129EAF70E9",
+      "Current": "08360B9BDF88DE64108C945B3C431D7A1D153C13DA3B723C6113E9C292F41EA2"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/33.AT_CutSolidBodyToClipboard.cs",
+      "Reviewed": "2D3A386D46F0AFFD34C483D4AB8523D3D6A27777202D59119237CDFB82CD14C4",
+      "Current": "FF7C9239A4D4CB75D60B35BDDD7A8A92287B59F8F360D6E3A49E6E23535CCFF3"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/34.AT_Clip3dSolid.cs",
+      "Reviewed": "79207503A95B141768F4B787409F3FD3034DF6D6B2BAB60947916CB870059BDA",
+      "Current": "0F644927DD6ECFA679E78F5C711CC12DCFFBE688FEB4905A42D43C260C119592"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/36.AT_ChonTheoLayer.cs",
+      "Reviewed": "F26CD9BC88B2E263D410DE2D729A19499455A26D95509A737B28D2FB2C73C3F5",
+      "Current": "C7D06A284D1DA9B77462FD5079C2599C7410E6DF87C7F2835AF0D8EA723C7596"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/37.AT_ChuyenDoiLayer.cs",
+      "Reviewed": "D92F56F813900079FE646687B0AB9B980C32D13CDA133DD08483DB2A4563BD0B",
+      "Current": "4C96AF866BCDA5323F9844700324F6EBF71473346B66CAE977CE86BC4279393B"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/38.AT_KhoiDongMcpBridge.cs",
+      "Reviewed": "4B05647D4C0A6F16EF07156CDF4E77C54C56C2AD920CEA8FC31614782252CA07",
+      "Current": "9939B6A92DA122F491465D5307385341FB53CE9F4CC6FD0B58DA6EDAB295D014"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/38.AT_McpBridge_TableAndPropertySets.cs",
+      "Reviewed": "21519A95472D53A69AC82EBBE5E8A088A05FD8FB27DE169565145FEED14B2BB0",
+      "Current": "F55B281B039997860F19E3529FB3DF0070F5F5026DD7BD9DE6552CC230E213AA"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/39.AT_GanLenhLayer.cs",
+      "Reviewed": "C8F7A494C65F750D5AEA79157E81D264D749AA673A25E088734033C5190CD048",
+      "Current": "3C3D328A92FF0D0ECEB4B9028FB77F46201323B086B9EB3D16FE918282E7C832"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/40.AT_ChuyenDoiTyLeNhanh.cs",
+      "Reviewed": "179BBACBB335CB6F4C3FA3D6C00F4549A60EA99B344C00B99ABD5AD33F1C55E7",
+      "Current": "9122C0AE7CD14132BED669AD1E9EDC5AAAA0896EF911A395C2CA58DFFD36CE26"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/AT_Tong_Dien_Tich_FullForm.cs",
+      "Reviewed": "8BC0CC4ED02316AC1B2B88132C0D0C4B91C3FEB3FEE19042D6F5418598D4A747",
+      "Current": "9201D79EDA8E3473E17ECBB5E4CEC2F43213003ED240C0C7FBDCDD3BB144EE36"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/AT_Tong_Dien_Tich_Replace_2Form.cs",
+      "Reviewed": "A812A43DB8547D990DB5E90C3B851A1FE67BF641D913237BB10F20583D2E8C4C",
+      "Current": "1F144EDC043C4C5A5D2DFB438B630452B3787A9F1481C6C4901D715A293DF0E2"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/AT_Tong_Dien_Tich_Replace_Cong_ThemForm.cs",
+      "Reviewed": "B24D2B22713FB2F1B4D9705D19BB157D69A6A0642788C8DB41FD4D09129D4933",
+      "Current": "6F2AB17EA477428D35AABF095251EEE7C0C8D0F5D54D807B3F5962E214CF425A"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/AT_Tong_Dien_Tich_ReplaceForm.cs",
+      "Reviewed": "F894ED84F587322B2A5E6457312DB0D0ADA71AD54533524C14AB90CE4126339B",
+      "Current": "318E78990F474BBAB543C527C49EB7A6B448E7DCB133E52706B7C70105A24C9B"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/AT_Tong_Do_Dai_FullForm.cs",
+      "Reviewed": "ED0C4B7275B29CFD2BAF47FC0B687A4045612684AF37FB263FAC424C577EE118",
+      "Current": "A173D3F98AF6F81D19369EF580A528CC5E045ADEB7FB93435CD6DA999C44B23A"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/AT_Tong_Do_Dai_Replace_2Form.cs",
+      "Reviewed": "D85910B002F4E285F1A8C7DB9F5C20737244148A4D57F1F3589E066FC6982D04",
+      "Current": "7B02CB9A99FE91DBD399ED404A5499FB1DFCC37FA0C4FEBB742DD4075407DCED"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/AT_Tong_Do_Dai_Replace_Cong_ThemForm.cs",
+      "Reviewed": "7C9CD00D880A9D5CF2ED05F274ABE4EED84F29BAE32DB0F17560FBA6A0B71F15",
+      "Current": "7C0548BE9DF222BE018DBEE21473454D0915DBF9A973254BEA2F915720D56FBD"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/AT_Tong_Do_Dai_ReplaceForm.cs",
+      "Reviewed": "D93EC3E0F9666313EA4118DBF9649CA8F86AFF14E5CEDD1473FE8FE2EF7D38B1",
+      "Current": "090BA9DB41C4C69532DE2F718D6BCAD771C1ADF02ABE8D1C33D4B6B78F8248BE"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/BimPresetManager.cs",
+      "Reviewed": "EC06A823C7C49B5E38B3AF03A0783210ADEE1DD3496735B530A014F5D201804D",
+      "Current": "215A8579FE17AE8FA67AD98D31CD995CCE77CCFD969D038E38B6651AC11C53C4"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.cs",
+      "Reviewed": "9ABC8AF2780BDFF589143319CAA045CFAA32186844E3F30B431A1B22FDAA9314",
+      "Current": "5F9DEAAD80B921676A3C8A51F0F13C8364BC9204E3275049778748A004583CE5"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Data.cs",
+      "Reviewed": "094BBCF8036CDBC819B8788687E253AE4C0EBE6288E590F0B59280925BE287B7",
+      "Current": "22588008770B06548FC2C77D5CBFE60950C0393150222D224A90300562521A98"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Excel.cs",
+      "Reviewed": "FB06BCB7D7F8BDEB55F48B985A10B6CEB5A2037775430D49095E77C8B4C7EA88",
+      "Current": "1FD1C581A9E260DE61FFDF49A3F27B14315582B3277520A17048B99834496FF5"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Layout.cs",
+      "Reviewed": "CEC99D271DD5AD4139B20865C0A654186C7C6C3EB1A4F608D6BB9DB3C09DEF20",
+      "Current": "7AAD69E433EA83FC27C76296D63DED67595ABFBE20D53A9DAE5CCF82919C7B63"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Parsing.cs",
+      "Reviewed": "4D1F8D3B1792583FB31B5E418FA77E28B4828DE02404F6D27FB17D2B07983251",
+      "Current": "B84DD16CF0247AAE3543D9E007A7D2D2CE59625840655D05ED90DCAD6A87A96B"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/ChonTheoLayerForm.cs",
+      "Reviewed": "27DB6CDA927D4B3211A7E314AFCBFB59B8E2D3BAD729E268A2815D85E4F0D1C7",
+      "Current": "FEB92808032EE6350BCCF1569DDE1130378BB51A5CF39AE4F631262C2973A09B"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/ChuanHoaBangForm.cs",
+      "Reviewed": "FE989B8E6985114E7890B131AB17840F54A5136A4698B2232779C09C92D29FED",
+      "Current": "EE57D46057E294CD3D244E1D5255E2E669F4081F834B1ABEA57FA82B15CA3E17"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/ChuyenDoiLayerForm.cs",
+      "Reviewed": "C61C7059C427A2A3D25417D87A20020FDE23B9776F530F4A8DA16BC077CFD410",
+      "Current": "0399E652C69D76EA85B177C9A5AE1C3CF582F850DBD9AA0250A047C23C8A753E"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/ChuyenDoiTyLeNhanhForm.cs",
+      "Reviewed": "DBC74C86CBF7E7BEC681DD40430DB3412D8F7ABE326CB846B1906BDE4EBADA04",
+      "Current": "6F3F99A72C4139F48B8D9D675463086A1ED067A243DC676E02391BA9CF0219D6"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/GanLenhLayerForm.cs",
+      "Reviewed": "329CED06921C2E941A93E032A0B4584DC284E933C682A2318D9D0CDB486840D7",
+      "Current": "F4931798FD15724301CE830071C10D0531351370AC5B03C1328A17A2B15E6ECE"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/KhoiDongMcpBridgeForm.cs",
+      "Reviewed": "A6DD648867C0677F4EFA7C046A4BA175C4DCA6979D707AE185846F5951FAE8A7",
+      "Current": "067F0AED15BACEE7A8BEDD438B9FEA418395BA6554E04AD5E9B224AA815A60BB"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/PropertySetPresetManager.cs",
+      "Reviewed": "E07E1E39E4624A4C0DB2724D486AA974B4E627C54BE18497D330BDEA1C75BDF7",
+      "Current": "C10A67C80D63AC8F3DA9162FEEDE7B3BD4F14D329F66E22148B7FEDE7BB4283E"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/XoayDoiTuongTheoViewportForm.cs",
+      "Reviewed": "83DB508224C4EA5E09680A3D42ABE7CE766DECC6C31E4E88CEDEF3A410926FD7",
+      "Current": "D7739453BF15467BC42F4CFDBB5E2E000DE889FA48EA4E5D05EA501A5786D925"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/XoayDoiTuongTheoViewportV2Form.cs",
+      "Reviewed": "D0473D6B12FF04D54643DF25B029A6876D9AD770E62D46CA242F25B5FF1CF9A3",
+      "Current": "776224FA2BB821E9DA34A29DB2DF149AA2E5E409BDA28B8CE4CDE286DCBA1EA0"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/XuatBangCadRaExcelForm.cs",
+      "Reviewed": "3FC89DBAF7B2AE13E362A65A427B116F1296968E16E9917C7C0F5359BFC2E2C1",
+      "Current": "D3A23A4BAE783E3212DA0F485D43F69E857A81EE682914E9B67522F8873288A8"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/11.CTSV_TongChieuDai_CatNgang.cs",
+      "Reviewed": "7E6E0807F0654812AB72BE6DE98D0C9CDB0FEF684D23C0B274228374F7D7BAE2",
+      "Current": "BFE13A083A630C25647A3574878E603A9F82467B284E8DA4F35EAC15953BBCC5"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/12.CTSV_Bosung_CatNgang.cs",
+      "Reviewed": "787A57457AB61C7EB4F343499B581738202A14ADD8E4A48DD15C49E4B5AF4916",
+      "Current": "FD411BAE6EB8293F5DD20D523B4B59D62E1CD6B3D2EF12FD53B797118BF5FD52"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Hatch.cs",
+      "Reviewed": "1CF86D46FC2262A60335AE19F7F70FCBB16DD154A8E89AD061CD45838D3DD764",
+      "Current": "FC059B53A71869FBDB6EB318D752BD9479C3477842A7288DD9E84C1273F2FC0F"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+      "Reviewed": "88EAF672F52B347816F559C4F9E199D45C4FB78535C6A7F923D28E6A11357FA5",
+      "Current": "C3393F40CE9F35DD69564E58F5B78224C6A78DD526A9631AD1A8AF01C6C58217"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_TextOutlines.cs",
+      "Reviewed": "22CF24CA8616A5572AE8F7B801EB947157741DC019ECC553EFF42DCE8375E8A5",
+      "Current": "A9B1BB528F667DDCE35E6EDD1FC6F8DE0D5181D2B940DCDB3CA02A2A482E174F"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom.cs",
+      "Reviewed": "9BBDBAB0AFD68D156CE81EC165AD73722629E27E18FC2F8E042C137B646C96E9",
+      "Current": "69C8E62A6A07A01818CA61A74F2221CF67B182F48F7CF144FF18C08AD76FA801"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/14.CTC_ChonDoan_Corridor.cs",
+      "Reviewed": "622EEB67C5E3FEAFDD3EBCB7B461657ABAEA073F11F4C9DEE93713AC54BDED8D",
+      "Current": "D0E4436CBBCC46F5022CC9D3D754BAA79D7371B33641E303250C5DC187C45FE4"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/15.CTC_PhanChia_Corridor_TheoProfile.cs",
+      "Reviewed": "543B0776D2825E9210EBD3E786BB4944D8CD56DB45A0C96BEFA40AF0AFB4B031",
+      "Current": "336EB6A5DBF159F22C696F43334345C8E868A59DDFDDF9ECCB1BE91A9321811D"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/16.CTC_ThemSection_TatCaRegion.cs",
+      "Reviewed": "7609DCACF4F240671B2B571EB25A0DC8AA48D577D83E6F8CFDEF595F8CA2BFA9",
+      "Current": "DB6886643F799A03623B0CF1644292794D1F541FCF7065AE98ABDE984624990B"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/17.CTC_NhanBan_Corridor.cs",
+      "Reviewed": "789A10A081C5CACFD7445691FCA8582169E845485FD941B53B43E9FA8EED4A2C",
+      "Current": "40756D13AEA6F54A76C4A56B1CEE5604C5BCE8CFD1967CB07BF5D79F17850EC9"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/18.CTC_BatTat_CorridorRegion_Polyline.cs",
+      "Reviewed": "E5260AFEF831D93CF898190164995B297C12D8F9CA938DC0E715774F61D054BD",
+      "Current": "693B64937C257A04205D8AAA2D7268E07D7BADEE36267B82995BBDB7BBCA4EC6"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.cs",
+      "Reviewed": "AFB109104B00DE373BB70FCE0B5E5A8EEF3CA90EB1B1E3DFD5E8C2A52393CC19",
+      "Current": "547459E3A4C3582E2722E72DE30BF319DD6800DEBFBBA885439655994DEF9569"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.Helpers.cs",
+      "Reviewed": "502624D6D79261B0D713A18E4D0E0DAA7A7D9DD40FC1FC3BBE92F1FF640B8B0D",
+      "Current": "EC5A3D1201F85720B39B34CA7C8C38D03B604C648EAF865D0FDE2AAC10B06D52"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/20.CTC_Xoa_Region_BiTat.cs",
+      "Reviewed": "4B2CA6F21C104326DC5A0B95F3718BE691F19800286091C7A3B1B69F56F48968",
+      "Current": "3D7C27451EA3B6989430C168EE1554EE1B30175C4B423F485C02211ACB5F1D4B"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/21.CT_Tao_3d_Solid_Tu_Feature_Line.cs",
+      "Reviewed": "DF415943103E2072FA96378EAF3F98BD643568A3205DD540DD12B8065AC24783",
+      "Current": "2260601F2833A9DB5CAAE59E7AEE3A401D7292B60A901F519EAA1972BAE0114C"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/23.CTC_Trich_Xuat_Ranh_Gioi_Corridor.cs",
+      "Reviewed": "AFF5E4E5B5A95F10F4A37CE136F4BFAAA26BBCA2B37F0D1B9D1DFF23DDD5BCB9",
+      "Current": "395D9F485095F875007F991EC0E67E921DBA9C0694C44AE523C9ECE20CD4AE00"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/24.CTT_Trich_Xuat_Solid_Ket_Cau_Ao_Duong.cs",
+      "Reviewed": "469471337DA43A4D920F69352FD34B4E55ADB0A3EBD9D0634D1C6DCC133CEAB5",
+      "Current": "F00BA1D359DD1C646564C8A528078171AE040498C6168D3812DD8C5613555CC2"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/25.CTC_Quan_Ly_Subassembly_DotNet.cs",
+      "Reviewed": "0F7902A30F7C47BE284156E21D0AEE7083EB50D6B7696FD5FE0304D6B24FF41E",
+      "Current": "17850BB08CA30A925A0C59BFA10DE6FFDD394477885E83D9B5E4E3B598B5B96B"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/26.CTC_Ngat_Lien_Ket_Solid_Corridor.cs",
+      "Reviewed": "8FCDA7C79624FF5F7242EB1E43F84380C591B04DAEAEBBA19D6FDC057612B195",
+      "Current": "8F7CAD8932C06A7D14B90B550E340FF8A42B8723B2326C99FE9425A71D3385A4"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/8.CTP_Profile_To_Polyline.cs",
+      "Reviewed": "44D51B821C7A07A8C6811729C2CB075DFD98295152527760C66479FB7DB8929B",
+      "Current": "93AF9D3CD705427C206B592C0AB8582F88D8C1352200AF68BCA0D562023235AA"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/BangThongKeParcelForm.cs",
+      "Reviewed": "B73314AA357231A321894B547F9CFE4E130AC0953DA9712AA41AA5F59CF5FEC8",
+      "Current": "2BBF8F84A42B456284BB13376EE50D581FBC733967C1F5B862F2039EA66B9D47"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/BatTatCorridorRegionPolylineForm.cs",
+      "Reviewed": "52420513EAD5BE139471969475BAED1DC794CAD3F2E81993068621AC1B727F0B",
+      "Current": "BB79A627AECA420344922FE6C9DE67883DB26F5C4452A25196C0369EAE248F39"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/CTPA_BangThongKeParcel.cs",
+      "Reviewed": "43AFCA0BF7264009468669174FE3AF3972ED666B56B8D2E09B709BF8B3104D9F",
+      "Current": "ABFC7971A202CB3702D3AED5ECE5EC7D5B437A8EC7D5789AD1F6069563D2464C"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/ExportKmlSettingsForm.cs",
+      "Reviewed": "45065957B3439683D72E8CF3425F2887D7FA9B639E1C2D1CC162F28EB1ED9640",
+      "Current": "B2084C1687A396C09DDEDA766A723775A4483E873EE02E7DE0E2F3CB70FF302A"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+      "Reviewed": "82A17939B7BBA1644456193768F854F08AA74B6863447C894E32D39755292993",
+      "Current": "B1DCB6D09EDABFD6668F0136F3A0CA56E6891B5471FAF0F01B6AA7941FD9EDE7"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.Layout.cs",
+      "Reviewed": "7F1BC94164F37F12DD008512EF186F54DE69A74F9F04AA74BA9726DBCEA215A7",
+      "Current": "4A22870F651592A8A70019B52E2ECD1271DBEF90012B18D7116A53C04F376B7B"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.Settings.cs",
+      "Reviewed": "48EAEC2C6CF8E49DB253137181486D82C092ED1C01FF32A50F0D267F6501F2F2",
+      "Current": "93CFA09D3B33556DB1455E01B5762141E3EE17542C76612C074E0EB0BB1119C9"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/LinkLengthForm.cs",
+      "Reviewed": "E50FBE665FDC567622FD721DC3A6F3856D89963D06D893D31FDF79272D5757C5",
+      "Current": "7111DD15A658706B4E215F649E28A2208E7E07380565835285F4F8784335BDF5"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/NgatLienKetSolidCorridorForm.cs",
+      "Reviewed": "CC9A86DB837594D91427E17572314E2DBD4212C631FAD2CCDF572DE689014A02",
+      "Current": "B9716CF01D3A110D582B0FC2E7AFCDE9E23ED44378DE14B57BBF8924C9EBAA69"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/NhanBanCorridorForm.cs",
+      "Reviewed": "22A7E0E4931180688E5BF6C08067084D7FCC12F4B9BC138CAF1D490AD4BDEB3E",
+      "Current": "3786059F170EC4AFED3110C6ADDE497B4C8BB183EB5252697778EFE0E1FA3618"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/PhanChiaCorridorForm.cs",
+      "Reviewed": "B940B9F37ABC2474680A4090AE29BF01EEA2D2D23F3C8B1EEB92F23F61892B22",
+      "Current": "AB2B3A5A05C78340A1E7565CDA6C70DBCEF2D22983EA6687B46228EAF27C76CC"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/QuanLySubassemblyDotNetForm.cs",
+      "Reviewed": "9C6005CBD40A57BB68C79E4547571AAA6CF8560E4D9CD67477E445257B5C611C",
+      "Current": "741E27F1809BB30C84D40C0DBF8BF8A61D4F756795057FAD1EE64AEF8B1DD3C6"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/Tao3dSolidTuFeatureLineForm.cs",
+      "Reviewed": "B1C0BA04CFF0C0523800CC24FFD856C64458D0E50D10642B9EE50C0848235A2E",
+      "Current": "4590BD13774300D4682BF257C263F452040AE9B92F613C7575E94F21C3E31CCF"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/ThemSectionCorridorForm.cs",
+      "Reviewed": "A51C492CA4713743D286FA216F18D3E2DEAB9DCBF7AED6FB2D1CC2158CE95F9C",
+      "Current": "9D634A56844CFE8DB6A3FD9A65D50C5A3EC4BFC1B6B9385E749D4728E406A142"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/TrichXuatRanhGioiCorridorForm.cs",
+      "Reviewed": "21EFFBC0CD0CA47DB905A8995691C97802FB664AB6EBAB5371115B11869FDA02",
+      "Current": "3C900D38F6DC0FC175848DDC8F3C4E500AAD1F1853539B9D30296BF6730E330A"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool 2/TrichXuatSolidKetCauAoDuongForm.cs",
+      "Reviewed": "D5313B6D599F376F5EFEF19B0630EB13B83322DD2B42EAC56C124A89BF67C120",
+      "Current": "D9E5FE878B65FE483F38DCB17EA672EB7840385A52499C9A07B86DF285CEE406"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/08.CTSV_FitKhungIn.cs",
+      "Reviewed": "58CFF1F64262C88865CDE7448C267210092D07688247259FCA36CCF853FED61F",
+      "Current": "B943A17D4BF218B83CEC271821CB45A2791122295F45C3ED74EF100508AD5B2B"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/28.CTC_TaoCooridor_DuongDoThi_RePhai.cs",
+      "Reviewed": "888F80E8B1D25D0540C92E2C7F98DD8AB3A1F5A05C6E8DBBC3C5A4C0C121D58E",
+      "Current": "F1E13559AD2CB0871C85C9431B5EE5FA56FAFE64EE20B8FFCA7AF4CBCAD55057"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/33.CTA_BoTriCongNam.cs",
+      "Reviewed": "89A56F3B82CD3C844A3C820B55D6251E13EA30C0AAFB5B9CCBF99BF7C90D2924",
+      "Current": "0C431E2E5D5FF19F62725BDBAEBB55048FECE672C2A0A573EF543046477D13C0"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/33.CTA_KiemTraTimTuyen.cs",
+      "Reviewed": "897E27063FD734ED856A0DD7E9B360207A82015B24EBE20D4861AA0813BF8C5D",
+      "Current": "2B63C073BCD13E0DA86268B78CD0CD1CC51C9CF53D6FF1F69DA32402815C3B45"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/34.CTA_DeXuatCatNgang.cs",
+      "Reviewed": "D15B88C8B24D9CA82F1756F49464F9BFEEF3DB94C7FAC5B77E7079C1F5ADB895",
+      "Current": "B4144A4E55315539A9A56C91542BC9C4138F4541D1F9D356432594AF0FC74148"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/35.CTP_KiemTraProfile.cs",
+      "Reviewed": "5E1F10C02795EBFA626E489C82BD4D14AD33252197ABFB180D473CB72012D348",
+      "Current": "F7817B383B0E709D12FE4418C80165E5787AD2B79E423317B32419B9448628D6"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/46.CTS_PhatSinhCoc_TheoBang.cs",
+      "Reviewed": "DDD0F046368E1BEEA458A5369EA84001232C2DAF6A913DD17284DD337DB591BA",
+      "Current": "117A5D059F812CC2352EC0CF0F9E422783699E9BD380C6F1CA568FA55F57776E"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/47.CTS_DoiTenCoc_QuyTac.cs",
+      "Reviewed": "5E117292B9894245D4E8F5B5687761CC5F93E1E3DAA9851C588E2F83BB6CDA2D",
+      "Current": "AF9556C7362E47FB6AF772639750CC3B2BB22E9D76BBBD8182483A006239755F"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/49.CTP_Dich_Chuyen_Label_Chan_Trong_Band.cs",
+      "Reviewed": "A8B62F78EFABC774BDEE320F66EAD3971017D64CDE771698DDDF0C47E72FEB23",
+      "Current": "1EABD8A05740D520FBA7A4A96E1FA22252967F2DF0D1EC7A9964400A395CA5B9"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/BoTriCongDungForm.cs",
+      "Reviewed": "EB72B82CD143FBBCAB9CB6B4AB492A1F98B2138F89AAD7C57B9F9BF6A7578889",
+      "Current": "CE962809A4F155262973B0C585095260C7D6D3623D027B40119A186B5B415763"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/BoTriCongNamForm.cs",
+      "Reviewed": "3FE332173030BDB0D958CE27AAF6A585167E84F76E046596E1FD2C98235D8EF7",
+      "Current": "46E7060F16B858BDBDCF7099FDB976E6F8D459D70467A9C1B58FA8C46C9FF02C"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/BoTriCongNamForm.Designer.cs",
+      "Reviewed": "6B45661ACA269FB57A0AE046CE13DD7A94AB0BA58EE648E26F733DCF1359BD67",
+      "Current": "EB721090AFC1C558E3236AD5458C5AE60A0E6E8BC78EB6F5F27354A1EAF7C3A8"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.Layout.cs",
+      "Reviewed": "213A403CE3F90C69D0894962445D60829F90A290E4C414640971E0F480B8E9E8",
+      "Current": "5F4CC8573D1162E50B0F8590EAD5422DE15645943F4139B5D8EE1F4F1E3C9326"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.Selection.cs",
+      "Reviewed": "891DD89ED1426E7A997A59D8EA6D9A70A17A4657BEEA3C9FECC164B38D09033A",
+      "Current": "D33245F88989283EEBC675BB603441BCA2EFAEDCC21D4564A89E52EACCB59F7D"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceForm.Settings.cs",
+      "Reviewed": "7CDE3F601FCA64314D575BCDCD695ABABED7C423D89179554E8D629A01801D4D",
+      "Current": "5D58E589B5345FE092E33074E14924D592100599D00653906ACB3FB4250A20CA"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/CorridorSurfaceQuickPreset.cs",
+      "Reviewed": "2C93E5D4669FDCB18F84CDC8349B2645C486F1B0B8C3CB0189F30DDC2006BF83",
+      "Current": "4D461505F7064E5C4D5CD199F803EAB39DB418299D57D180B80AA0CA365F7A7F"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/CTSV_TaoCorridorSurface.Single.cs",
+      "Reviewed": "56BD2A28B678199B632D8F0FE98C12D01F3ABA402009FF3A248E63ECC7674D2C",
+      "Current": "8858C2FD4C2F648F392145A80E10D6D8F6EFE16D839E09C63E9C32BC03272D54"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/DesignStandardManager.cs",
+      "Reviewed": "853E7D464D6EFDF3B0D8295BD0F8E2836850A1EAAFEF086CDDAA8D4A55D7A037",
+      "Current": "7DD9B660621835CC283A0EA236F2FEDF75AC3832ACC63D3BB8AC94C42B1A63AF"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/DeXuatCatNgangForm.cs",
+      "Reviewed": "52967ED9FDFAD804DC56E66BC4C641BD6FF9787989823B584FDA2BB712480323",
+      "Current": "99F5D0FAD76851E9AE1AD71C5C90EC0050BF302A41BB6592C2D1F3D2870D6E56"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/DichChuyenLabelChanTrongBandForm.cs",
+      "Reviewed": "335A85B4626C1EE41A787861058D9A5E76DCB4F1236A4A5CB8276D6E6C3D2705",
+      "Current": "C6D08AE7CDDBC854861C581B855A2EA2FBDE3DC241276F9D686B15BBF2235BA8"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/DieuChinhDuongDoForm.cs",
+      "Reviewed": "FFA13C62094D3E53CD8C1E97D1E20373E56DE7EF31B3AC16553FA38707A667D9",
+      "Current": "3EEF75DD19C30B028F9A94E6CEA299297077CD4087E456CA276C4D56518E944B"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/DoiTenCocQuyTacForm.cs",
+      "Reviewed": "26C544C5354EFC4B42BE2B7566CF21896865871F2B0DC509E575AEBDECF835DF",
+      "Current": "7E882B6519398BBE035AA80D26BB15BAA527780FAF04EBB72E877220FE56865D"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/FitKhungInForm.cs",
+      "Reviewed": "E8BF37A21BCE84AAFA0B90F5A551A7FD94C5BE289DD56D7F8FAC746CAD389010",
+      "Current": "2682A609987395B7B871F078200CCA458A13EA1CD6994C363FDD8D7475BEA8FB"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/FixDuongTuNhienTheoCocForm.cs",
+      "Reviewed": "B71EE81D78A6068DDDE4AA05C6F4ABEBA49658F170F87C64547BBFB37B1466B3",
+      "Current": "D5636C67ACFBB8FAAB8A82367655D925035CF978E34C58858E2F525A0599F1EA"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/GanNhanNutGiaoForm.cs",
+      "Reviewed": "4A370059EAB7B923C2D135900A3F30F333FE034A0795F799E44AF269428117C3",
+      "Current": "57149804F05AB25D8C5C42DE78964EC079AAB5B0917C50B760F718F18B5EA08B"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/PhatSinhCocTheoBangForm.cs",
+      "Reviewed": "47AF4932E5FDC5ECDE592E4DA214F8625170546E71F9F6ABD5758C0B0A0696D6",
+      "Current": "F415C5223FCD82854CD8A081F9DBE7F169F7E86EE14BCA358DC688D4FB68796B"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/TaoCogoPointForm.cs",
+      "Reviewed": "6AA57BD87012A58AEAB2D0A25BF3488301075D2961237BD89E652E6EC23CA304",
+      "Current": "C3DEBB113D405D3C192631AE6F897FBBFC980FCA58ABB9EA1004864E81417D41"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Civil Tool/UpdatePropertySetForm.cs",
+      "Reviewed": "DCC7382B4CAA91A8182DFD86224D0EB26DCE4D090AA8F95DEA4906C75A55EAB9",
+      "Current": "DF3743D86F63A1A0E2EA8CB701FF3F02583DDB4E540A0E881E0AE1E99E614DF3"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongCore.cs",
+      "Reviewed": "8D6D03F981906BAC209F33EF4211E32A295C3BD60A907FA2E60B35A656260C41",
+      "Current": "A6306EC68909E9BAA380613E9D2266DAD496F1E1CA795163BBB4EC67ACB95763"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongForm.cs",
+      "Reviewed": "430B8A9AB893B1328232D54FFF5065F6FF66CEC46E78121C868AD7A158E5D863",
+      "Current": "67C136370EC35459BFE64C51428EDF615BB7EAB476B41804ABC76F2A85020677"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongForm.Layout.cs",
+      "Reviewed": "2D94CF21B4F4A8BBDB9D29984A953FD7CD416FC93ECD663EF51CEBFE850D0DB6",
+      "Current": "D27C63F8C977C6F46B862AF98559EF531B53FE459F9F2A12A9D893F3A6D8CEC6"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongForm.Settings.cs",
+      "Reviewed": "839E15D1F1AE64945745D999E95CB1F3E2321A2159F08568C242826064E43ABB",
+      "Current": "6500866319E999362D84B9E25EF6D7D0A0DE9C4246BB562F46E2DA9FA5593A16"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongOptions.cs",
+      "Reviewed": "DE2B173727302FD899B82265E507B780E148B8C4FF3CBBF3F3AD6E43E45B48C6",
+      "Current": "4E6E6400A1853BC1D2EC4252B1E920E4EBA3E850ACAFF9DA5093EDCEF02DDB9E"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongService.cs",
+      "Reviewed": "EFF19A837AE4023C87B9B1DC017AE577C7E662EC030CCB5B8343BBC3CA52473D",
+      "Current": "F756EC630266E3B34DB82D52469B255E83751DD67BA40032DF5690FA19B9EC5D"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/KiemTraTamNhinForm.Analysis.cs",
+      "Reviewed": "2180980697F6BDC0651944BEB641A9F42A221AA4E02BAF3073AC4D1ED8B87FD2",
+      "Current": "4681C58655E812C4ED35A788C935D84FBB1D757A55557F69C52A022935392BAC"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/KiemTraTamNhinForm.Layout.cs",
+      "Reviewed": "5CC6B2A716AA62B1DDA4441EA87651199F8A4A084C4AC5842EBBBD28FBD9096D",
+      "Current": "3F510FF43EB55E58FC08E54A9A0E5D25F1763A9825CE1317E9973DA053B01849"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Commands/CTA/KiemTraTamNhin/KiemTraTamNhinForm.Layout.Standard.cs",
+      "Reviewed": "897AFE02368D21E87CA903A617220C419BED98F1AA7F08EB4A5A308696303B57",
+      "Current": "47162D08665C6DB536AE71B094053555176CF25FEA50C2FB0219169831A2C9DD"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/CTC_Tao_Corridor_Theo_Cau_Kien.Command.cs",
+      "Reviewed": "DBBCC48D623A7FE0DAA667445717DD856A673D54DD91590F19042DC81506D3A1",
+      "Current": "DF34141BC64CE5E5098C655C0F96949C9185E528B6E212CAB6B3662AFFF0CB87"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.CanvasPick.cs",
+      "Reviewed": "783C63DA603C4FA97758451AA1CFF676810EB395F565DCEBB4AEB3BBCFDC9EA0",
+      "Current": "34DA4BEC785604BBA3EE4651786EA7A5E1BF1E39BD3F37F6E50DF48BF28A546A"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.cs",
+      "Reviewed": "B56FCE71267261C65F61A385F66D67F17AA41474151FB30F46B92B60905AE32B",
+      "Current": "6B7BC39D1A45A4DDF7708D7B514F1F172D9F1D44E1CE4D6448A357F45A0DB6A9"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.Layout.cs",
+      "Reviewed": "B7B0166AACE7954FECFADB882C5C5A78748AB00BB87127AF657640D0B743E9EE",
+      "Current": "B3C574E6BB9D3E78A0462832CC80F25D7AB3757DA800D3DF6FA174B13EAE6D81"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.Settings.cs",
+      "Reviewed": "2C60A6BE461197D4558144BB67E4BFF78F6A02417EC31F8B254E3F6AE95C7353",
+      "Current": "DED50BEEBA3B329015DBEE0227772A1CC8FE969DC8836FE176ED4F627A24121F"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienOptions.cs",
+      "Reviewed": "33FFB63FD223FD4629EA86E953000B2E680DDBF58625B3B78CACD69780C246FD",
+      "Current": "1E231BE8CBF1BC9CC8BEC461F535E5C427800F56360B15EA0E527DB9E24A1C31"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Baselines.cs",
+      "Reviewed": "51183671F356A1354454870099AC86C8CFD6E7264F33DC2E7381E155BA26E912",
+      "Current": "55D8C0844887AAB5A6B0374ACF7F69234BDF802738B2A21C4C6E1203F4B66547"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.cs",
+      "Reviewed": "6B63ED2B6F260EBC37F6B84273031D480CB5A8908845FC1AAAB46B005ED29CA7",
+      "Current": "48AB46D852B750CD4320604A31235542898682CB0AE8EF7FE6974DE2EA679D74"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Regions.cs",
+      "Reviewed": "ADA4A43234F1EB68540F87EAA055D1E802963DDAEA6E170191A1A9ADB40F8D2B",
+      "Current": "27E737B81AE5245B2D5869AC0843343322D9BB18F08961E8DF35524A8960939A"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Snapshot.cs",
+      "Reviewed": "B40126C80AE778BF1B2DCE54EF5CC90CB237D7C729A8E896FA5441D07A54B832",
+      "Current": "10A2BEF7C1F9042CEDCBDC11806DEB4D06C2F324E9B02939B7A656D8AC47632A"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Extensions/Civil3DToolsExtensionApplication.cs",
+      "Reviewed": "8B630FD7716404B25D4641ABBB603F0FB7C98B756BFCE5D87A4AAB10F473DB66",
+      "Current": "A296727179E3DA8007076672C0AB3BC54815675FE8B67CF223F5FD356051444F"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Menu form/ToolPaletteControl.cs",
+      "Reviewed": "4DF6F05ABBD17E70FE6B238343F90455B68D2DF6E2AAB5D110B0E528EB5C74A6",
+      "Current": "972D5F90636E4B4678F7958ECECB5A514EE51A2D1E8F154329BA47E1D7EEA672"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Menu form/ToolPaletteLoader.cs",
+      "Reviewed": "267B751FB2D2A70C1E9836D1AE3B95A68710F5807B49D998E1D0FF4891F7BD6F",
+      "Current": "7043F1C33053CC46B0FF0443C51F55BDAE730EB52C8C78942F6FE641CD51A711"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Shared/Cad/TextNumbering.cs",
+      "Reviewed": "D704CAF8204E979E2A72572E3334DB986AE3B5BF481259D195C393771228D086",
+      "Current": "BA08E49CDC6215229F4A7889951C2461F55A8AF57E019D18E28054C86CC4E945"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Shared/Cad/TextNumberingCore.cs",
+      "Reviewed": "981C16FC1587ABA4C289CA793E743456E400CB215DFBC6D4574070B741CB0F8F",
+      "Current": "B0199C1DE92B7E9A8C6748AA4A1DF1D8319E18A18DF4D70DFDD775AB9DC1075B"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Shared/UI/CadSelectionForm.cs",
+      "Reviewed": "D6336D8FB18166E9745E86E0D214F5E8102518E510410DDE7507D5C08045E2D5",
+      "Current": "847A523AEB81AD06F4FF20F593F8B8A54D277CF8A59A17A611B1D4A7C261C9DA"
+    },
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Shared/UI/CadSelectionState.cs",
+      "Reviewed": "929C6A6230D5C5FADE1AC8F0CE70151394E4E67569D4CE474D7F2A43B4385E4C",
+      "Current": "40855DBAE7B50FD3FC7A00D787647428BD92EED37CADF1F729CD9B4771DD8CD2"
+    }
+  ],
+  "PrimaryStatus": [
+    "MM \"MyFirstProject/Acad Tool/26.AT_CN_CopyNoiDungText.cs\"",
+    "MM \"MyFirstProject/Acad Tool/CopyNoiDungForm.cs\"",
+    "MM \"MyFirstProject/Menu form/ToolPaletteDataReader.cs\"",
+    "MM tests/TextNumberingChecks/Program.cs",
+    " M tests/TextNumberingChecks/TextNumberingChecks.csproj",
+    "?? \"MyFirstProject/Acad Tool/TextContentTargets.cs\"",
+    "?? MyFirstProject/Commands/CTS/",
+    "?? tests/SampleLineMoveChecks/"
+  ],
+  "CodexStatus": [
+    " M \"MyFirstProject/Acad Tool/CopyNoiDungForm.cs\"",
+    " M \"MyFirstProject/Menu form/ToolPaletteDataReader.cs\"",
+    " M tests/TextNumberingChecks/Program.cs",
+    "?? MyFirstProject/Commands/CTS/",
+    "?? docs/",
+    "?? tests/SampleLineMoveChecks/"
+  ],
+  "ContentDifferences": [
+    {
+      "Reason": "source changed",
+      "File": "MyFirstProject/Acad Tool/26.AT_CN_CopyNoiDungText.cs",
+      "Reviewed": "C59F914A37C655DD950E3196C2165DD8EABFC3B319C1F5A035DC91A2EC90F000",
+      "Current": "451716BC40357A78702F93E8D94037CD39944E72E25DF94B51786C7B389623D2"
+    }
+  ],
+  "EncodingOrLineEndingOnly": [
+    "CAD_Reloader/NetReloadCommands.cs",
+    "CAD_Reloader/NetReloadForm.cs",
+    "MyFirstProject/Acad Tool/16.AT_TextToSolid.cs",
+    "MyFirstProject/Acad Tool/18.AT_Danh_SoThuTu_ChoBlock.cs",
+    "MyFirstProject/Acad Tool/22.AT_Copy_Array.cs",
+    "MyFirstProject/Acad Tool/23.AT_TongKichThuoc_Replace.cs",
+    "MyFirstProject/Acad Tool/24.AT_ThemDoiTuongMau.cs",
+    "MyFirstProject/Acad Tool/27.AT_Danh_SoThuTu_Text.cs",
+    "MyFirstProject/Acad Tool/29.AT_ChuanHoaBanVe.cs",
+    "MyFirstProject/Acad Tool/30.AT_CapNhatMauLayer.cs",
+    "MyFirstProject/Acad Tool/31.AT_CapNhatMauVaPropertySet.cs",
+    "MyFirstProject/Acad Tool/32.AT_TatVPFreezeLayer.cs",
+    "MyFirstProject/Acad Tool/33.AT_CutSolidBodyToClipboard.cs",
+    "MyFirstProject/Acad Tool/34.AT_Clip3dSolid.cs",
+    "MyFirstProject/Acad Tool/36.AT_ChonTheoLayer.cs",
+    "MyFirstProject/Acad Tool/37.AT_ChuyenDoiLayer.cs",
+    "MyFirstProject/Acad Tool/38.AT_KhoiDongMcpBridge.cs",
+    "MyFirstProject/Acad Tool/38.AT_McpBridge_TableAndPropertySets.cs",
+    "MyFirstProject/Acad Tool/39.AT_GanLenhLayer.cs",
+    "MyFirstProject/Acad Tool/40.AT_ChuyenDoiTyLeNhanh.cs",
+    "MyFirstProject/Acad Tool/AT_Tong_Dien_Tich_FullForm.cs",
+    "MyFirstProject/Acad Tool/AT_Tong_Dien_Tich_Replace_2Form.cs",
+    "MyFirstProject/Acad Tool/AT_Tong_Dien_Tich_Replace_Cong_ThemForm.cs",
+    "MyFirstProject/Acad Tool/AT_Tong_Dien_Tich_ReplaceForm.cs",
+    "MyFirstProject/Acad Tool/AT_Tong_Do_Dai_FullForm.cs",
+    "MyFirstProject/Acad Tool/AT_Tong_Do_Dai_Replace_2Form.cs",
+    "MyFirstProject/Acad Tool/AT_Tong_Do_Dai_Replace_Cong_ThemForm.cs",
+    "MyFirstProject/Acad Tool/AT_Tong_Do_Dai_ReplaceForm.cs",
+    "MyFirstProject/Acad Tool/BimPresetManager.cs",
+    "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.cs",
+    "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Data.cs",
+    "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Excel.cs",
+    "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Layout.cs",
+    "MyFirstProject/Acad Tool/CapNhatMauVaPropertySetForm.Parsing.cs",
+    "MyFirstProject/Acad Tool/ChonTheoLayerForm.cs",
+    "MyFirstProject/Acad Tool/ChuanHoaBangForm.cs",
+    "MyFirstProject/Acad Tool/ChuyenDoiLayerForm.cs",
+    "MyFirstProject/Acad Tool/ChuyenDoiTyLeNhanhForm.cs",
+    "MyFirstProject/Acad Tool/GanLenhLayerForm.cs",
+    "MyFirstProject/Acad Tool/KhoiDongMcpBridgeForm.cs",
+    "MyFirstProject/Acad Tool/PropertySetPresetManager.cs",
+    "MyFirstProject/Acad Tool/XoayDoiTuongTheoViewportForm.cs",
+    "MyFirstProject/Acad Tool/XoayDoiTuongTheoViewportV2Form.cs",
+    "MyFirstProject/Acad Tool/XuatBangCadRaExcelForm.cs",
+    "MyFirstProject/Civil Tool 2/11.CTSV_TongChieuDai_CatNgang.cs",
+    "MyFirstProject/Civil Tool 2/12.CTSV_Bosung_CatNgang.cs",
+    "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Hatch.cs",
+    "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_Helpers.cs",
+    "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom_TextOutlines.cs",
+    "MyFirstProject/Civil Tool 2/13.AT_ExportKmlCustom.cs",
+    "MyFirstProject/Civil Tool 2/14.CTC_ChonDoan_Corridor.cs",
+    "MyFirstProject/Civil Tool 2/15.CTC_PhanChia_Corridor_TheoProfile.cs",
+    "MyFirstProject/Civil Tool 2/16.CTC_ThemSection_TatCaRegion.cs",
+    "MyFirstProject/Civil Tool 2/17.CTC_NhanBan_Corridor.cs",
+    "MyFirstProject/Civil Tool 2/18.CTC_BatTat_CorridorRegion_Polyline.cs",
+    "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.cs",
+    "MyFirstProject/Civil Tool 2/19.CTC_Xuat_Solid_Tu_Corridor.Helpers.cs",
+    "MyFirstProject/Civil Tool 2/20.CTC_Xoa_Region_BiTat.cs",
+    "MyFirstProject/Civil Tool 2/21.CT_Tao_3d_Solid_Tu_Feature_Line.cs",
+    "MyFirstProject/Civil Tool 2/23.CTC_Trich_Xuat_Ranh_Gioi_Corridor.cs",
+    "MyFirstProject/Civil Tool 2/24.CTT_Trich_Xuat_Solid_Ket_Cau_Ao_Duong.cs",
+    "MyFirstProject/Civil Tool 2/25.CTC_Quan_Ly_Subassembly_DotNet.cs",
+    "MyFirstProject/Civil Tool 2/26.CTC_Ngat_Lien_Ket_Solid_Corridor.cs",
+    "MyFirstProject/Civil Tool 2/8.CTP_Profile_To_Polyline.cs",
+    "MyFirstProject/Civil Tool 2/BangThongKeParcelForm.cs",
+    "MyFirstProject/Civil Tool 2/BatTatCorridorRegionPolylineForm.cs",
+    "MyFirstProject/Civil Tool 2/CTPA_BangThongKeParcel.cs",
+    "MyFirstProject/Civil Tool 2/ExportKmlSettingsForm.cs",
+    "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.cs",
+    "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.Layout.cs",
+    "MyFirstProject/Civil Tool 2/ExtractCorridorSolidsForm.Settings.cs",
+    "MyFirstProject/Civil Tool 2/LinkLengthForm.cs",
+    "MyFirstProject/Civil Tool 2/NgatLienKetSolidCorridorForm.cs",
+    "MyFirstProject/Civil Tool 2/NhanBanCorridorForm.cs",
+    "MyFirstProject/Civil Tool 2/PhanChiaCorridorForm.cs",
+    "MyFirstProject/Civil Tool 2/QuanLySubassemblyDotNetForm.cs",
+    "MyFirstProject/Civil Tool 2/Tao3dSolidTuFeatureLineForm.cs",
+    "MyFirstProject/Civil Tool 2/ThemSectionCorridorForm.cs",
+    "MyFirstProject/Civil Tool 2/TrichXuatRanhGioiCorridorForm.cs",
+    "MyFirstProject/Civil Tool 2/TrichXuatSolidKetCauAoDuongForm.cs",
+    "MyFirstProject/Civil Tool/08.CTSV_FitKhungIn.cs",
+    "MyFirstProject/Civil Tool/28.CTC_TaoCooridor_DuongDoThi_RePhai.cs",
+    "MyFirstProject/Civil Tool/33.CTA_BoTriCongNam.cs",
+    "MyFirstProject/Civil Tool/33.CTA_KiemTraTimTuyen.cs",
+    "MyFirstProject/Civil Tool/34.CTA_DeXuatCatNgang.cs",
+    "MyFirstProject/Civil Tool/35.CTP_KiemTraProfile.cs",
+    "MyFirstProject/Civil Tool/46.CTS_PhatSinhCoc_TheoBang.cs",
+    "MyFirstProject/Civil Tool/47.CTS_DoiTenCoc_QuyTac.cs",
+    "MyFirstProject/Civil Tool/49.CTP_Dich_Chuyen_Label_Chan_Trong_Band.cs",
+    "MyFirstProject/Civil Tool/BoTriCongDungForm.cs",
+    "MyFirstProject/Civil Tool/BoTriCongNamForm.cs",
+    "MyFirstProject/Civil Tool/BoTriCongNamForm.Designer.cs",
+    "MyFirstProject/Civil Tool/CorridorSurfaceForm.Layout.cs",
+    "MyFirstProject/Civil Tool/CorridorSurfaceForm.Selection.cs",
+    "MyFirstProject/Civil Tool/CorridorSurfaceForm.Settings.cs",
+    "MyFirstProject/Civil Tool/CorridorSurfaceQuickPreset.cs",
+    "MyFirstProject/Civil Tool/CTSV_TaoCorridorSurface.Single.cs",
+    "MyFirstProject/Civil Tool/DesignStandardManager.cs",
+    "MyFirstProject/Civil Tool/DeXuatCatNgangForm.cs",
+    "MyFirstProject/Civil Tool/DichChuyenLabelChanTrongBandForm.cs",
+    "MyFirstProject/Civil Tool/DieuChinhDuongDoForm.cs",
+    "MyFirstProject/Civil Tool/DoiTenCocQuyTacForm.cs",
+    "MyFirstProject/Civil Tool/FitKhungInForm.cs",
+    "MyFirstProject/Civil Tool/FixDuongTuNhienTheoCocForm.cs",
+    "MyFirstProject/Civil Tool/GanNhanNutGiaoForm.cs",
+    "MyFirstProject/Civil Tool/PhatSinhCocTheoBangForm.cs",
+    "MyFirstProject/Civil Tool/TaoCogoPointForm.cs",
+    "MyFirstProject/Civil Tool/UpdatePropertySetForm.cs",
+    "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongCore.cs",
+    "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongForm.cs",
+    "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongForm.Layout.cs",
+    "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongForm.Settings.cs",
+    "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongOptions.cs",
+    "MyFirstProject/Commands/AT/TongDaiLuong/TongDaiLuongService.cs",
+    "MyFirstProject/Commands/CTA/KiemTraTamNhin/KiemTraTamNhinForm.Analysis.cs",
+    "MyFirstProject/Commands/CTA/KiemTraTamNhin/KiemTraTamNhinForm.Layout.cs",
+    "MyFirstProject/Commands/CTA/KiemTraTamNhin/KiemTraTamNhinForm.Layout.Standard.cs",
+    "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/CTC_Tao_Corridor_Theo_Cau_Kien.Command.cs",
+    "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.CanvasPick.cs",
+    "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.cs",
+    "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.Layout.cs",
+    "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienForm.Settings.cs",
+    "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienOptions.cs",
+    "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Baselines.cs",
+    "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.cs",
+    "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Regions.cs",
+    "MyFirstProject/Commands/CTC/TaoCorridorTheoCauKien/TaoCorridorTheoCauKienService.Snapshot.cs",
+    "MyFirstProject/Extensions/Civil3DToolsExtensionApplication.cs",
+    "MyFirstProject/Menu form/ToolPaletteControl.cs",
+    "MyFirstProject/Menu form/ToolPaletteLoader.cs",
+    "MyFirstProject/Shared/Cad/TextNumbering.cs",
+    "MyFirstProject/Shared/Cad/TextNumberingCore.cs",
+    "MyFirstProject/Shared/UI/CadSelectionForm.cs",
+    "MyFirstProject/Shared/UI/CadSelectionState.cs"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "CapturedAt": "2026-11-19T21:42:08.3334009+07:00",
+  "Files": [
+    {
+      "Path": "MyFirstProject/Acad Tool/26.AT_CN_CopyNoiDungText.cs",
+      "SHA256": "451716BC40357A78702F93E8D94037CD39944E72E25DF94B51786C7B389623D2"
+    },
+    {
+      "Path": "MyFirstProject/Acad Tool/TextContentTargets.cs",
+      "SHA256": "2431FB48792A278F07E5F53E1645B7C72F61B70952A694AC58174D16AA348413"
+    },
+    {
+      "Path": "tests/TextNumberingChecks/Program.cs",
+      "SHA256": "EAA07B500485F37482D6028E96AB3CEF3D1F4A4346F42F56226E43EDB17DCB0C"
+    },
+    {
+      "Path": "tests/TextNumberingChecks/TextNumberingChecks.csproj",
+      "SHA256": "78FD0B81FAAA23C09999FBFAA87E1BC203C63E993B2968C4DBD0E233EA337EB6"
+    }
+  ],
+  "Description": "Follow-up read-only snapshot of external changes observed in primary checkout; author not inferred from mailbox"
+}
