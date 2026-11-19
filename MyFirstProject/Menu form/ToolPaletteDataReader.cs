@@ -277,8 +277,7 @@ namespace MyFirstProject
             Add(C3, "Nhân bản Corridor (Copy)", "CTC_Nhan_Ban_Corridor", "Sao chép cấu trúc Baseline và Region sang một Corridor mới");
             Add(C3, "Bật/Tắt & chia nhỏ Region theo Polyline", "CTC_Bat_Tat_Corridor_Region_Polyline", "Tự động bật hoặc tắt các Region nằm trong vùng Polyline kín");
             Add(C3, "Xóa các Region đang bị tắt", "CTC_Xoa_Region_Bi_Tat", "Dọn dẹp và xóa vĩnh viễn các Region đã tắt trong Corridor");
-            Add(C3, "Tạo Corridor Surface (Hàng loạt / Form)", "CTC_Tao_Corridor_Surface", "Tự động tạo bề mặt Top/Datum cho nhiều Corridor cùng lúc");
-            Add(C3, "Tạo Corridor Surface (Chọn đơn)", "CTC_Tao_Corridor_Surface_Don", "Tạo nhanh bề mặt thiết kế cho 1 Corridor được chọn");
+            Add(C3, "Tạo Corridor Surface (một/nhiều Corridor)", "CTC_Tao_Corridor_Surface", "Tạo Top/Datum theo cấu hình một/nhiều Corridor hoặc chế độ nhanh với thiết lập cũ");
             Add(C3, "Xuất 3D Solid từ Corridor", "CTC_Xuat_Solid_Tu_Corridor", "Trích xuất hàng loạt khối 3D Solid kết cấu từ Corridor");
             Add(C3, "Ngắt liên kết & xóa Solid/Body Corridor", "CTC_Ngat_Lien_Ket_Solid_Corridor", "Ngắt liên kết động của 3D Solid với Corridor và dọn dẹp Body");
             Add(C3, "Trích xuất ranh giới Corridor", "CTC_Trich_Xuat_Ranh_Gioi_Corridor", "Xuất đường bao ranh giới chân taluy / phạm vi chiếm dụng của Corridor");

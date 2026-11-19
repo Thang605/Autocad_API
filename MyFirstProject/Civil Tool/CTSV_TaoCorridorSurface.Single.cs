@@ -30,21 +30,14 @@ namespace Civil3DCsharp
     public partial class CTSV_TaoCorridorSurface_Commands
     {
         [CommandMethod("CTC_Tao_Corridor_Surface_Don")]
-        public static void CTSV_TaoCorridorSurfaceSingle()
+        public static void CTSV_TaoCorridorSurfaceSingle() => MyFirstProject.Shared.Cad.CommandGuard.Run(
+            "CTC_Tao_Corridor_Surface_Don", (_, _, _) => RunSurfaceForm(CorridorSurfaceMode.QuickSingle));
+
+        /// <summary>Retains the single-corridor transaction and rebuild failure behavior.</summary>
+        private static void ExecuteQuickSingle(ObjectId corridorId)
         {
             try
             {
-                A.Ed.WriteMessage("\nChọn corridor để tạo surfaces...");
-
-                // Direct corridor selection for single corridor mode
-                ObjectId corridorId = UserInput.GCorridorId("\nChọn corridor để tạo corridor surface:");
-
-                if (corridorId == ObjectId.Null)
-                {
-                    A.Ed.WriteMessage("\nLệnh đã bị hủy bỏ.");
-                    return;
-                }
-
                 // Start transaction
                 using Transaction tr = A.Db.TransactionManager.StartTransaction();
                 try
@@ -63,14 +56,14 @@ namespace Civil3DCsharp
                 List<ObjectId> createdSurfaces = new List<ObjectId>();
 
                 // Get default style
-                ObjectId defaultStyleId = GetDefaultSurfaceStyle("Top");
+                ObjectId defaultStyleId = GetDefaultSurfaceStyle(CorridorSurfaceQuickPreset.StyleType);
 
                 // Default link codes for single corridor mode
-                List<string> defaultTopLinkCodes = new List<string> { "Top", "Top Links", "Crown", "EOP" };
-                List<string> defaultDatumLinkCodes = new List<string> { "Datum", "Bottom Links", "Subgrade" };
+                List<string> defaultTopLinkCodes = new List<string>(CorridorSurfaceQuickPreset.TopCodes);
+                List<string> defaultDatumLinkCodes = new List<string>(CorridorSurfaceQuickPreset.DatumCodes);
 
                 // Create Top Surface
-                string topSurfaceName = $"{corridor.Name}-L_Top";
+                string topSurfaceName = corridor.Name + CorridorSurfaceQuickPreset.TopSuffix;
                 ObjectId topSurfaceId = CreateCorridorSurface(corridorSurfaces, topSurfaceName, "Top", defaultStyleId, defaultTopLinkCodes, true, tr);
                 if (topSurfaceId != ObjectId.Null)
                 {
@@ -79,7 +72,7 @@ namespace Civil3DCsharp
                 }
 
                 // Create Datum Surface
-                string datumSurfaceName = $"{corridor.Name}-L_Datum";
+                string datumSurfaceName = corridor.Name + CorridorSurfaceQuickPreset.DatumSuffix;
                 ObjectId datumSurfaceId = CreateCorridorSurface(corridorSurfaces, datumSurfaceName, "Datum", defaultStyleId, defaultDatumLinkCodes, true, tr);
                 if (datumSurfaceId != ObjectId.Null)
                 {

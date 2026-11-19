@@ -29,14 +29,18 @@ namespace Civil3DCsharp
 {
     public partial class CTSV_TaoCorridorSurface_Commands
     {
-        public static void CTSV_TaoCorridorSurfaceMultiple()
+        public static void CTSV_TaoCorridorSurfaceMultiple() => MyFirstProject.Shared.Cad.CommandGuard.Run(
+            "CTC_Tao_Corridor_Surface", (_, _, _) => RunSurfaceForm(CorridorSurfaceMode.Configured));
+
+        /// <summary>Runs either preserved workflow after the shared modal form closes.</summary>
+        private static void RunSurfaceForm(CorridorSurfaceMode initialMode)
         {
             try
             {
                 // Show form to get user inputs OUTSIDE of transaction
-                using CorridorSurfaceForm form = new();
+                using CorridorSurfaceForm form = new(initialMode);
 
-                var dialogResult = form.ShowDialog();
+                var dialogResult = Application.ShowModalDialog(form);
 
                 if (dialogResult != System.Windows.Forms.DialogResult.OK || !form.DialogResultOK)
                 {
@@ -44,6 +48,24 @@ namespace Civil3DCsharp
                     return;
                 }
 
+                if (!form.ValidateSelection()) return;
+                if (form.Mode == CorridorSurfaceMode.QuickSingle)
+                {
+                    ExecuteQuickSingle(form.CorridorIds[0]);
+                    return;
+                }
+                ExecuteConfigured(form);
+            }
+            catch (System.Exception e)
+            {
+                A.Ed.WriteMessage($"\nLỗi khởi tạo lệnh: {e.Message}");
+            }
+        }
+
+
+        /// <summary>Owns the configured batch transaction and original failure handling.</summary>
+        private static void ExecuteConfigured(CorridorSurfaceForm form)
+        {
                 A.Ed.WriteMessage("\nBắt đầu tạo corridor surfaces...");
 
                 // Validate form inputs first (changed to support multiple corridors)
@@ -89,6 +111,55 @@ namespace Civil3DCsharp
                     A.Ed.WriteMessage($"\nXử lý corridor {processedCorridors}/{form.CorridorIds.Count}: {corridor.Name}");
                     A.Ed.WriteMessage($"{new string('=', 50)}");
 
+                    var corridorCreatedSurfaces = CreateConfiguredSurfaces(corridor, form, tr, allCreatedSurfaces);
+                    if (corridorCreatedSurfaces.Count > 0)
+                    {
+                        successfulCorridors++;
+                        A.Ed.WriteMessage($"\n✅ Hoàn thành corridor: {corridor.Name} - Tạo được {corridorCreatedSurfaces.Count} surface(s)");
+                    }
+                    else
+                    {
+                        A.Ed.WriteMessage($"\n⚠️ Không tạo được surface nào cho corridor: {corridor.Name}");
+                    }
+                }
+
+                A.Ed.WriteMessage($"\n{new string('=', 70)}");
+                A.Ed.WriteMessage($"\n📊 TỔNG KẾT THỰC HIỆN");
+                A.Ed.WriteMessage($"\n{new string('=', 70)}");
+                A.Ed.WriteMessage($"\n• Tổng số corridors được xử lý: {processedCorridors}");
+                A.Ed.WriteMessage($"\n• Số corridors tạo surface thành công: {successfulCorridors}");
+                A.Ed.WriteMessage($"\n• Tổng số surfaces đã tạo: {allCreatedSurfaces.Count}");
+
+                if (allCreatedSurfaces.Count > 0)
+                {
+                    A.Ed.WriteMessage($"\n✅ Hoàn thành tạo corridor surfaces cho {successfulCorridors} corridor(s)!");
+
+                    // Display configuration instructions
+                    DisplayConfigurationInstructions(allCreatedSurfaces.Count, successfulCorridors);
+                }
+                else
+                {
+                    A.Ed.WriteMessage($"\n⚠️ Không tạo được surface nào. Vui lòng kiểm tra lại cấu hình.");
+                }
+
+                tr.Commit();
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception e)
+                {
+                    A.Ed.WriteMessage($"\nLỗi AutoCAD khi thực hiện lệnh: {e.Message}");
+                    tr.Abort();
+                }
+                catch (System.Exception e)
+                {
+                    A.Ed.WriteMessage($"\nLỗi khi thực hiện lệnh: {e.Message}");
+                    tr.Abort();
+                }
+        }
+
+        /// <summary>Preserves per-corridor creation, rebuild and Section Sources ordering.</summary>
+        private static List<ObjectId> CreateConfiguredSurfaces(Corridor corridor, CorridorSurfaceForm form,
+            Transaction tr, List<ObjectId> allCreatedSurfaces)
+        {
                     // Get corridor surface collection
                     CorridorSurfaceCollection corridorSurfaces = corridor.CorridorSurfaces;
                     List<ObjectId> corridorCreatedSurfaces = new List<ObjectId>();
@@ -152,54 +223,7 @@ namespace Civil3DCsharp
                         }
                     }
 
-                    if (corridorCreatedSurfaces.Count > 0)
-                    {
-                        successfulCorridors++;
-                        A.Ed.WriteMessage($"\n✅ Hoàn thành corridor: {corridor.Name} - Tạo được {corridorCreatedSurfaces.Count} surface(s)");
-                    }
-                    else
-                    {
-                        A.Ed.WriteMessage($"\n⚠️ Không tạo được surface nào cho corridor: {corridor.Name}");
-                    }
-                }
-
-                A.Ed.WriteMessage($"\n{new string('=', 70)}");
-                A.Ed.WriteMessage($"\n📊 TỔNG KẾT THỰC HIỆN");
-                A.Ed.WriteMessage($"\n{new string('=', 70)}");
-                A.Ed.WriteMessage($"\n• Tổng số corridors được xử lý: {processedCorridors}");
-                A.Ed.WriteMessage($"\n• Số corridors tạo surface thành công: {successfulCorridors}");
-                A.Ed.WriteMessage($"\n• Tổng số surfaces đã tạo: {allCreatedSurfaces.Count}");
-
-                if (allCreatedSurfaces.Count > 0)
-                {
-                    A.Ed.WriteMessage($"\n✅ Hoàn thành tạo corridor surfaces cho {successfulCorridors} corridor(s)!");
-
-                    // Display configuration instructions
-                    DisplayConfigurationInstructions(allCreatedSurfaces.Count, successfulCorridors);
-                }
-                else
-                {
-                    A.Ed.WriteMessage($"\n⚠️ Không tạo được surface nào. Vui lòng kiểm tra lại cấu hình.");
-                }
-
-                tr.Commit();
-                }
-                catch (Autodesk.AutoCAD.Runtime.Exception e)
-                {
-                    A.Ed.WriteMessage($"\nLỗi AutoCAD khi thực hiện lệnh: {e.Message}");
-                    tr.Abort();
-                }
-                catch (System.Exception e)
-                {
-                    A.Ed.WriteMessage($"\nLỗi khi thực hiện lệnh: {e.Message}");
-                    tr.Abort();
-                }
-            }
-            catch (System.Exception e)
-            {
-                A.Ed.WriteMessage($"\nLỗi khởi tạo lệnh: {e.Message}");
-            }
+            return corridorCreatedSurfaces;
         }
-
     }
 }

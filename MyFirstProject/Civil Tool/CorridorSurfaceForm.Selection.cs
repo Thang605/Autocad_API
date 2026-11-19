@@ -1,3 +1,4 @@
+using Autodesk.AutoCAD.EditorInput;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -16,64 +17,32 @@ namespace MyFirstProject.Civil_Tool
             UpdateSelectedCorridors();
         }
 
+        /// <summary>Selects an existing list item through a modal canvas interaction.</summary>
         private void BtnSelectCorridors_Click(object sender, EventArgs e)
         {
+            if (A.Db.BlockTableId != _databaseIdentity) return;
             try
             {
-                this.Hide();
-
-                try
+                ObjectId id;
+                using (A.Ed.StartUserInteraction(this))
+                    id = UserInput.GCorridorId("\nChọn corridor để thêm vào danh sách:");
+                if (!MyFirstProject.Shared.UI.PersistentState.IsAlive(id, A.Db)) return;
+                using var tr = A.Db.TransactionManager.StartTransaction();
+                if (tr.GetObject(id, OpenMode.ForRead) is not Corridor corridor) return;
+                var item = lstCorridors.Items.Cast<CorridorItem>().FirstOrDefault(x => x.CorridorId == id);
+                if (item == null)
                 {
-                    ObjectId corridorId = UserInput.GCorridorId("\nChọn corridor để thêm vào danh sách:");
-
-                    if (corridorId != ObjectId.Null)
-                    {
-                        using (var tr = A.Db.TransactionManager.StartTransaction())
-                        {
-                            if (tr.GetObject(corridorId, OpenMode.ForRead) is Corridor corridor)
-                            {
-                                string corridorName = corridor.Name ?? "Unnamed Corridor";
-
-                                // Check if already exists
-                                bool exists = false;
-                                foreach (CorridorItem item in lstCorridors.Items)
-                                {
-                                    if (item.CorridorId == corridorId)
-                                    {
-                                        exists = true;
-                                        break;
-                                    }
-                                }
-
-                                if (!exists)
-                                {
-                                    var corridorItem = new CorridorItem(corridorName, corridorId);
-                                    lstCorridors.Items.Add(corridorItem);
-                                    lstCorridors.SelectedItem = corridorItem;
-                                }
-                                else
-                                {
-                                    MessageBox.Show("Corridor này đã có trong danh sách.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                                }
-                            }
-                            tr.Commit();
-                        }
-                    }
+                    item = new CorridorItem(corridor.Name, id);
+                    lstCorridors.Items.Add(item);
                 }
-                catch (System.Exception ex)
-                {
-                    MessageBox.Show($"Lỗi khi chọn corridor: {ex.Message}", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
-
-                this.Show();
+                lstCorridors.SetSelected(lstCorridors.Items.IndexOf(item), true);
+                tr.Commit();
             }
             catch (System.Exception ex)
             {
                 MessageBox.Show($"Lỗi khi chọn corridor: {ex.Message}", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                this.Show();
             }
         }
-
         private void BtnSelectAllCorridors_Click(object sender, EventArgs e)
         {
             for (int i = 0; i < lstCorridors.Items.Count; i++)
@@ -91,6 +60,9 @@ namespace MyFirstProject.Civil_Tool
 
         private void UpdateSelectedCorridors()
         {
+            bool hadCodes = chkListTopLinkCodes.Items.Cast<object>().Any(x => !x.ToString()!.StartsWith("("));
+            var top = chkListTopLinkCodes.CheckedItems.Cast<object>().Select(x => x.ToString()!).ToArray();
+            var datum = chkListDatumLinkCodes.CheckedItems.Cast<object>().Select(x => x.ToString()!).ToArray();
             CorridorIds.Clear();
             CorridorNames.Clear();
 
@@ -101,9 +73,17 @@ namespace MyFirstProject.Civil_Tool
             }
 
             // Auto-load link codes from selected corridors
-            if (CorridorIds.Count > 0)
+            if (!_restoring && CorridorIds.Count > 0)
             {
                 LoadLinkCodesFromCorridors();
+                if (hadCodes)
+                {
+                    RestoreCodes(chkListTopLinkCodes, top);
+                    RestoreCodes(chkListDatumLinkCodes, datum);
+                    if (top.Except(chkListTopLinkCodes.Items.Cast<object>().Select(x => x.ToString()!)).Any() ||
+                        datum.Except(chkListDatumLinkCodes.Items.Cast<object>().Select(x => x.ToString()!)).Any())
+                        MessageBox.Show("Một số link code đã chọn không còn có trong Corridor mới. Hãy kiểm tra lại danh sách.");
+                }
             }
         }
 

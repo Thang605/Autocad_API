@@ -14,7 +14,6 @@ namespace MyFirstProject.Civil_Tool
     {
         // Form controls
         private GroupBox groupBoxCorridor;
-        private System.Windows.Forms.Label lblCorridor;
         private ListBox lstCorridors;
         private System.Windows.Forms.Button btnSelectCorridors;
         private System.Windows.Forms.Button btnSelectAllCorridors;
@@ -23,13 +22,9 @@ namespace MyFirstProject.Civil_Tool
         private GroupBox groupBoxCorridorSurface;
         private CheckBox chkCreateTopSurface;
         private CheckBox chkCreateDatumSurface;
-        private System.Windows.Forms.Label lblTopSurfaceName;
         private TextBox txtTopSurfaceName;
-        private System.Windows.Forms.Label lblDatumSurfaceName;
         private TextBox txtDatumSurfaceName;
-        private System.Windows.Forms.Label lblTopSurfaceStyle;
         private ComboBox cmbTopSurfaceStyle;
-        private System.Windows.Forms.Label lblDatumSurfaceStyle;
         private ComboBox cmbDatumSurfaceStyle;
 
         private GroupBox groupBoxOptions;
@@ -38,9 +33,7 @@ namespace MyFirstProject.Civil_Tool
 
         // Add Data (Link Codes) controls
         private GroupBox groupBoxLinkCodes;
-        private System.Windows.Forms.Label lblTopLinkCodes;
         private CheckedListBox chkListTopLinkCodes;
-        private System.Windows.Forms.Label lblDatumLinkCodes;
         private CheckedListBox chkListDatumLinkCodes;
         private CheckBox chkTopAddAsBreakline;
         private CheckBox chkDatumAddAsBreakline;
@@ -68,11 +61,20 @@ namespace MyFirstProject.Civil_Tool
         public bool TopAddAsBreakline { get; private set; } = true;
         public bool DatumAddAsBreakline { get; private set; } = true;
 
-        public CorridorSurfaceForm()
+        public CorridorSurfaceForm() : this(CorridorSurfaceMode.Configured) { }
+
+        /// <summary>Opens the requested mode with independently remembered settings.</summary>
+        public CorridorSurfaceForm(CorridorSurfaceMode mode)
         {
+            if (!Enum.IsDefined(mode)) throw new ArgumentOutOfRangeException(nameof(mode));
             InitializeComponent();
             LoadStyles();
             LoadAvailableCorridors();
+            Mode = mode;
+            _modeSelector.SelectedIndex = (int)mode;
+            RestoreLastSettings();
+            _modeSelector.SelectedIndexChanged += (_, _) => ChangeMode();
+            FormClosing += (_, _) => SaveCurrentSettings();
         }
 
     }

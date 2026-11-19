@@ -33,6 +33,7 @@ namespace MyFirstProject.Civil_Tool
         {
             try
             {
+                if (!ValidateSelection()) return;
                 // Validate inputs
                 if (CorridorIds.Count == 0)
                 {
