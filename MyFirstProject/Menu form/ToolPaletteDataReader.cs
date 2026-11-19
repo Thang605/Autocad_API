@@ -418,8 +418,7 @@ namespace MyFirstProject
             Add(A3, "Copy nhanh nội dung Text", "AT_Copy_Noi_Dung_Text", "Sao chép nội dung giữa các Text/Attribute kèm tính toán cộng trừ nhân chia");
             Add(A3, "Copy & dịch Text sang Tiếng Anh", "AT_Copy_Va_Dich_Tieng_Anh", "Sao chép văn bản thuyết minh trên bản vẽ và dịch tự động sang Tiếng Anh");
             Add(A3, "Liên kết nội dung giữa các Text", "AT_Text_Link", "Gán nội dung từ Text nguồn sang các Text đích được chọn");
-            Add(A3, "Đánh số thứ tự cho Text (Form)", "AT_Danh_So_Thu_Tu_Text", "Đánh số thứ tự tăng dần cho các đối tượng Text/MText với tiền tố và hậu tố");
-            Add(A3, "Đánh số thứ tự cho Text (Chọn từng Text)", "AT_Danh_So_Thu_Tu_Legacy", "Đánh số thứ tự nhanh cho từng Text được chọn");
+            Add(A3, "Đánh số Text/MText", "AT_Danh_So_Thu_Tu_Text", "Đánh số tăng dần theo thứ tự chọn Text/MText, có tiền tố và hậu tố");
             Add(A3, "Đồng bộ Text giữa Model & Layout", "AT_Text_Layout", "Xoay các Text/MText có sẵn nằm ngang chuẩn theo góc khung nhìn Layout");
             Add(A3, "Tạo mới Text Layout", "AT_Tao_Moi_Text_Layout", "Tạo chữ mới tự động xoay góc và căn chỉnh theo khung nhìn Layout");
             Add(A3, "Tạo nhãn cao độ từ Text", "AT_Label_From_Text", "Chuyển đổi đối tượng Text thường thành nhãn Label có liên kết");
