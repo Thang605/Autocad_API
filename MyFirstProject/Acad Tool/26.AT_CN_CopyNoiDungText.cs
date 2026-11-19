@@ -71,13 +71,14 @@ namespace Civil3DCsharp
         public static void CopyNoiDung()
         {
             Document doc = Application.DocumentManager.MdiActiveDocument;
+            if (doc == null) return;
             Editor ed = doc.Editor;
             Database db = doc.Database;
 
             try
             {
                 // === Bước 1: Hiện form tuỳ chọn ===
-                var form = new MyFirstProject.Acad_Tool.CopyNoiDungForm();
+                using var form = new MyFirstProject.Acad_Tool.CopyNoiDungForm();
                 var dlgResult = Application.ShowModalDialog(form);
 
                 if (dlgResult != System.Windows.Forms.DialogResult.OK || !form.FormAccepted)

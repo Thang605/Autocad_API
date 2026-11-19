@@ -30,7 +30,15 @@ internal static class Program
         Check(modern.Contains("TextNumbering.TryAssign(ent, soThuTu, prefix, suffix)"), "modern writer");
         Check(modern.Contains("TextNumberingCore.TryGetNext"), "modern overflow guard");
         Check(menu.Contains("\"AT_Danh_So_Thu_Tu_Text\"") && !menu.Contains("\"AT_Danh_So_Thu_Tu_Legacy\""), "menu");
-        Console.WriteLine($"PASS: {_checks} Text numbering pure/source checks; live CAD not tested.");
+        string copy = File.ReadAllText("MyFirstProject/Acad Tool/26.AT_CN_CopyNoiDungText.cs");
+        string copyForm = File.ReadAllText("MyFirstProject/Acad Tool/CopyNoiDungForm.cs");
+        Check(copy.Contains("[CommandMethod(\"AT_Copy_Noi_Dung_Text\")]"), "copy entry");
+        Check(legacy.Contains("[CommandMethod(\"AT_Text_Link\")]"), "link legacy entry");
+        Check(copy.Contains("using var form = new MyFirstProject.Acad_Tool.CopyNoiDungForm();"), "copy form disposal");
+        Check(copyForm.Contains("FormClosing += (_, _) => SaveCurrentSettings();"), "copy settings");
+        Check(copyForm.Contains("private static Size _lastFormSize;"), "copy window state");
+        Check(menu.Contains("\"AT_Copy_Noi_Dung_Text\"") && !menu.Contains("\"AT_Text_Link\""), "copy link menu");
+        Console.WriteLine($"PASS: {_checks} Text numbering and content pure/source checks; live CAD not tested.");
     }
     /// <summary>Rejects any mismatch without skipping assertions.</summary>
     private static void Check(bool condition, string name)
