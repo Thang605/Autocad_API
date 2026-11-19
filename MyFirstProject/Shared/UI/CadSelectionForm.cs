@@ -17,15 +17,18 @@ namespace MyFirstProject.Shared.UI
         private readonly Document _document;
         private readonly Database _database;
         private readonly ObjectId _databaseIdentity;
-        private readonly CadSelectionState _state;
-        private readonly string _sourcePrompt;
-        private readonly string? _sourceDxfFilter;
-        private readonly CadSelectionDestination _destination;
-        private readonly string _destinationPrompt;
+        private CadSelectionState _state;
+        private string _sourcePrompt;
+        private string? _sourceDxfFilter;
+        private CadSelectionDestination _destination;
+        private string _destinationPrompt;
         private readonly WinFormsLabel _sourceStatus = FormBuilder.Label("");
         private readonly WinFormsLabel _destinationStatus = FormBuilder.Label("");
         private readonly WinFormsLabel _error = FormBuilder.Label("");
         private readonly Button _execute = FormBuilder.ActionButton("Thực hiện", ButtonKind.Primary);
+        private readonly WinFormsLabel _description = FormBuilder.Label("");
+        private readonly Button _destinationPick = FormBuilder.ActionButton("Chọn điểm");
+        private GroupBox _destinationGroup = null!;
         private ObjectId[] _sourceIds = [];
         private ObjectId _targetId = ObjectId.Null;
         private Point3d _point;
@@ -35,6 +38,13 @@ namespace MyFirstProject.Shared.UI
         public CadSelectionForm(Document document, string title, string description,
             string sourcePrompt, string? sourceDxfFilter, CadSelectionDestination destination,
             string destinationPrompt, CadSelectionState state)
+            : this(document, title, description, sourcePrompt, sourceDxfFilter, destination,
+                destinationPrompt, state, null) { }
+
+        /// <summary>Adds an optional preset selector without changing legacy callers.</summary>
+        protected CadSelectionForm(Document document, string title, string description,
+            string sourcePrompt, string? sourceDxfFilter, CadSelectionDestination destination,
+            string destinationPrompt, CadSelectionState state, Control? presetControl)
         {
             _document = document;
             _database = document.Database;
@@ -44,11 +54,42 @@ namespace MyFirstProject.Shared.UI
             _sourceDxfFilter = sourceDxfFilter;
             _destination = destination;
             _destinationPrompt = destinationPrompt;
-            BuildLayout(title, description);
+            BuildLayout(title, description, presetControl);
             RestoreLastSettings();
             FormClosing += (_, _) => SaveCurrentSettings();
         }
 
+        /// <summary>Saves the old preset and restores only the new preset's drawing inputs.</summary>
+        protected void ConfigureSelection(string description, string sourcePrompt, string? filter,
+            CadSelectionDestination destination, string destinationPrompt, CadSelectionState state)
+        {
+            ArgumentNullException.ThrowIfNull(state);
+            ArgumentNullException.ThrowIfNull(description);
+            ArgumentNullException.ThrowIfNull(sourcePrompt);
+            ArgumentNullException.ThrowIfNull(destinationPrompt);
+            if (!Enum.IsDefined(destination)) throw new ArgumentOutOfRangeException(nameof(destination));
+            SaveCurrentSettings();
+            _sourceIds = [];
+            _targetId = ObjectId.Null;
+            _point = default;
+            _hasPoint = false;
+            _state = state;
+            _sourcePrompt = sourcePrompt;
+            _sourceDxfFilter = filter;
+            _destination = destination;
+            _destinationPrompt = destinationPrompt;
+            _description.Text = description;
+            UpdateDestinationLayout();
+            RestoreLastSettings(restoreSize: false);
+        }
+
+        /// <summary>Updates the existing destination controls rather than rebuilding the form.</summary>
+        private void UpdateDestinationLayout()
+        {
+            _destinationGroup.Visible = _destination != CadSelectionDestination.None;
+            _destinationGroup.Text = _destination == CadSelectionDestination.Point ? "Điểm thao tác" : "Đích kết quả";
+            _destinationPick.Text = _destination == CadSelectionDestination.Text ? "Chọn Text/MText đích" : "Chọn điểm";
+        }
         public ObjectId[] SelectedIds => (ObjectId[])_sourceIds.Clone();
         public ObjectId TargetId => _targetId;
         public Point3d SelectedPoint => _point;
@@ -75,15 +116,13 @@ namespace MyFirstProject.Shared.UI
         }
 
         /// <summary>Builds responsive sections with consistent keyboard actions.</summary>
-        private void BuildLayout(string title, string description)
+        private void BuildLayout(string title, string description, Control? presetControl)
         {
             FormBuilder.ApplyStandardStyle(this, title, new Size(620, 430));
             var sourcePick = FormBuilder.ActionButton("Chọn đối tượng nguồn");
             sourcePick.Click += (_, _) => RunPick(PickSource);
             sourcePick.AccessibleName = "Chọn đối tượng nguồn trên bản vẽ";
-            var destinationPick = FormBuilder.ActionButton(
-                _destination == CadSelectionDestination.Text ? "Chọn Text/MText đích" : "Chọn điểm");
-            destinationPick.Click += (_, _) => RunPick(PickDestination);
+            _destinationPick.Click += (_, _) => RunPick(PickDestination);
             var cancel = FormBuilder.ActionButton("Hủy");
             cancel.DialogResult = DialogResult.Cancel;
             _execute.Click += (_, _) => AcceptInputs();
@@ -91,15 +130,14 @@ namespace MyFirstProject.Shared.UI
             CancelButton = cancel;
             _error.ForeColor = Color.DarkRed;
             _error.AccessibleName = "Thông báo xác thực đầu vào";
-            var sections = new System.Collections.Generic.List<Control>
-            {
-                BuildSection("Thông tin", FormBuilder.Label(description)),
-                BuildSection("Nguồn", _sourceStatus, sourcePick)
-            };
-            if (_destination != CadSelectionDestination.None)
-                sections.Add(BuildSection(_destination == CadSelectionDestination.Point ? "Điểm thao tác" : "Đích kết quả", _destinationStatus, destinationPick));
-            else
-                destinationPick.Dispose();
+            _description.Text = description;
+            var sections = new System.Collections.Generic.List<Control>();
+            if (presetControl != null) sections.Add(BuildSection("Chế độ", presetControl));
+            sections.Add(BuildSection("Thông tin", _description));
+            sections.Add(BuildSection("Nguồn", _sourceStatus, sourcePick));
+            _destinationGroup = BuildSection("Đích kết quả", _destinationStatus, _destinationPick);
+            UpdateDestinationLayout();
+            sections.Add(_destinationGroup);
             sections.Add(BuildSection("Trạng thái", _error));
             for (int i = 0; i < sections.Count; i++) sections[i].TabIndex = i;
             _execute.TabIndex = 0;
@@ -194,9 +232,9 @@ namespace MyFirstProject.Shared.UI
         }
 
         /// <summary>Restores only live, correctly typed inputs belonging to this database.</summary>
-        private void RestoreLastSettings()
+        private void RestoreLastSettings(bool restoreSize = true)
         {
-            PersistentState.RestoreFormSize(this, _state.FormSize);
+            if (restoreSize) PersistentState.RestoreFormSize(this, _state.FormSize);
             if (MatchesDatabase(_state.Database))
             {
                 using Transaction tr = _database.TransactionManager.StartTransaction();

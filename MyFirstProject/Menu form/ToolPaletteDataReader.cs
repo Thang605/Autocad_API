@@ -409,17 +409,10 @@ namespace MyFirstProject
             Add(A1, "Cập nhật màu Layer theo chuẩn BIM EIR", "AT_Cap_Nhat_Mau_Layer", "Đồng bộ bảng màu Layer theo quy chuẩn BIM EIR");
 
             const string A2 = "AutoCAD — 2. Đo Độ dài, Diện tích & Độ dốc";
-            Add(A2, "Tính tổng độ dài (Tạo Text mới)", "AT_Tong_Do_Dai_Full", "Cộng tổng chiều dài các đường Line/Polyline/Arc/Spline và đặt Text kết quả mới");
-            Add(A2, "Tính tổng độ dài (Ghi đè Text)", "AT_Tong_Do_Dai_Replace", "Cộng tổng chiều dài các đường được chọn và thay số vào Text có sẵn");
-            Add(A2, "Tính tổng độ dài (Ghi đè nhiều lần)", "AT_Tong_Do_Dai_Replace_2", "Lặp lại thao tác cộng tổng chiều dài và cập nhật vào từng Text liên tiếp");
-            Add(A2, "Tính tổng độ dài (Cộng thêm vào Text)", "AT_Tong_Do_Dai_Replace_Cong_Them", "Cộng tổng chiều dài nhân hệ số hoặc cộng thêm giá trị bù rồi ghi vào Text");
-            Add(A2, "Tính tổng diện tích (Tạo Text mới)", "AT_Tong_Dien_Tich_Full", "Cộng tổng diện tích các vùng kín Polyline/Hatch/Region và đặt Text kết quả mới");
-            Add(A2, "Tính tổng diện tích (Ghi đè Text)", "AT_Tong_Dien_Tich_Replace", "Cộng tổng diện tích các hình được chọn và thay số vào Text có sẵn");
-            Add(A2, "Tính tổng diện tích (Ghi đè nhiều lần)", "AT_Tong_Dien_Tich_Replace_2", "Lặp lại thao tác cộng tổng diện tích và cập nhật vào từng Text liên tiếp");
-            Add(A2, "Tính tổng diện tích (Cộng thêm vào Text)", "AT_Tong_Dien_Tich_Replace_Cong_Them", "Cộng tổng diện tích nhân hệ số quy đổi rồi ghi vào Text");
             Add(A2, "Đo độ dốc giữa 2 điểm", "AT_Do_Doc", "Tính và ghi nhãn độ dốc (%) hoặc hệ số mái dốc (1:m) giữa 2 điểm có cao độ");
             Add(A2, "Đo độ dốc đơn giản", "AT_Do_Doc_Simple", "Tính nhanh độ dốc phần trăm giữa 2 điểm chọn trên bản vẽ");
             Add(A2, "Đo độ dốc theo đối tượng", "AT_Do_Doc_Object", "Đo và ghi nhãn độ dốc trực tiếp trên đoạn thẳng hoặc Polyline");
+            Add(A2, "Tổng đại lượng", "AT_Tong_Dai_Luong", "Tổng giá trị Dimension, độ dài hoặc diện tích theo chế độ");
 
             const string A3 = "AutoCAD — 3. Biên tập Text & Đánh số";
             Add(A3, "Căn lề cho các đối tượng Text", "AT_Can_Le_Cho_Text", "Sắp xếp và căn lề Trái / Giữa / Phải thẳng hàng cho nhóm Text/MText");
