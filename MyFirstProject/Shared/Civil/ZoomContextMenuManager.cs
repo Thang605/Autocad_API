@@ -30,24 +30,38 @@ namespace MyFirstProject.Shared.Civil
         private const string CancelIdleDomainKey = "Civil3DTools.ZoomContextMenu.CancelIdle";
         private const int MaxDirectMenuItems = 25;
 
-        private sealed class PendingDirectZoom
+        /// <summary>Loại thao tác chờ thực thi từ Flymenu chuột phải.</summary>
+        public enum PendingActionKind
         {
-            public PendingDirectZoom(Database database, List<ObjectId> targetIds, string statusMessage)
+            None = 0,
+            DirectZoom = 1,
+            ForceOpenForm = 2
+        }
+
+        private sealed class PendingMenuAction
+        {
+            public PendingMenuAction(
+                Database database,
+                PendingActionKind kind,
+                List<ObjectId> targetIds,
+                string statusMessage)
             {
                 Database = database;
+                Kind = kind;
                 TargetIds = targetIds;
                 StatusMessage = statusMessage;
                 CreatedUtc = DateTime.UtcNow;
             }
 
             public Database Database { get; }
+            public PendingActionKind Kind { get; }
             public List<ObjectId> TargetIds { get; }
             public string StatusMessage { get; }
             public DateTime CreatedUtc { get; }
         }
 
         private static readonly object PendingLock = new object();
-        private static PendingDirectZoom? _pendingDirectZoom;
+        private static PendingMenuAction? _pendingAction;
 
         private static readonly List<(RXClass RxClass, ContextMenuExtension Extension)> _registered =
             new List<(RXClass, ContextMenuExtension)>();
@@ -118,30 +132,42 @@ namespace MyFirstProject.Shared.Civil
         }
 
         /// <summary>
-        /// Lấy yêu cầu zoom trực tiếp vừa chọn từ Flymenu (nếu còn hiệu lực trong vòng 5 giây và đúng bản vẽ).
+        /// Lấy yêu cầu vừa chọn từ Flymenu (nếu còn hiệu lực trong vòng 5 giây và đúng bản vẽ).
         /// </summary>
-        public static bool TryConsumePendingZoom(Database db, out List<ObjectId> targetIds, out string statusMessage)
+        public static PendingActionKind TryConsumePendingAction(
+            Database db,
+            out List<ObjectId> targetIds,
+            out string statusMessage)
         {
-            PendingDirectZoom? pending;
+            PendingMenuAction? pending;
             lock (PendingLock)
             {
-                pending = _pendingDirectZoom;
-                _pendingDirectZoom = null;
+                pending = _pendingAction;
+                _pendingAction = null;
             }
 
             if (pending != null &&
                 ReferenceEquals(pending.Database, db) &&
-                (DateTime.UtcNow - pending.CreatedUtc).TotalSeconds <= 5.0 &&
-                pending.TargetIds.Count > 0)
+                (DateTime.UtcNow - pending.CreatedUtc).TotalSeconds <= 5.0)
             {
-                targetIds = pending.TargetIds;
-                statusMessage = pending.StatusMessage;
-                return true;
+                if (pending.Kind == PendingActionKind.ForceOpenForm)
+                {
+                    targetIds = new List<ObjectId>();
+                    statusMessage = string.Empty;
+                    return PendingActionKind.ForceOpenForm;
+                }
+
+                if (pending.Kind == PendingActionKind.DirectZoom && pending.TargetIds.Count > 0)
+                {
+                    targetIds = pending.TargetIds;
+                    statusMessage = pending.StatusMessage;
+                    return PendingActionKind.DirectZoom;
+                }
             }
 
             targetIds = new List<ObjectId>();
             statusMessage = string.Empty;
-            return false;
+            return PendingActionKind.None;
         }
 
         private static void OnApplicationIdleRegister(object? sender, EventArgs e)
@@ -196,7 +222,7 @@ namespace MyFirstProject.Shared.Civil
 
                 UnregisterLocal();
 
-                _alignmentMenu = new ContextMenuExtension { Title = "Zoom tới ProfileView" };
+                _alignmentMenu = new ContextMenuExtension();
                 _alignmentMenu.Popup += OnAlignmentMenuPopup;
                 RegisterForType(typeof(CivAlignment), _alignmentMenu);
 
@@ -402,53 +428,64 @@ namespace MyFirstProject.Shared.Civil
 
                 if (allItems.Count == 0)
                 {
-                    _alignmentMenu.MenuItems.Add(new AcadMenuItem("(Chưa có ProfileView nào)")
+                    _alignmentMenu.MenuItems.Add(new AcadMenuItem("Zoom tới ProfileView (Chưa có)")
                     {
                         Enabled = false
                     });
+                    return;
                 }
-                else
+
+                if (allItems.Count == 1)
                 {
-                    bool multiAlign = selectedAlignmentIds.Count > 1;
-                    int directCount = Math.Min(allItems.Count, MaxDirectMenuItems);
+                    (_, ProfileViewInfo singleView) = allItems[0];
+                    ObjectId pvId = singleView.Id;
+                    string statusMsg = $"Đã zoom tới ProfileView '{singleView.Name}' ({singleView.StationRangeText}).";
+                    string label = $"Zoom tới ProfileView ({singleView.Name} | {singleView.StationRangeText})";
 
-                    for (int i = 0; i < directCount; i++)
-                    {
-                        (string alignName, ProfileViewInfo view) = allItems[i];
-                        string rawLabel = multiAlign
-                            ? $"{i + 1}. [{alignName}] {view.Name}  ({view.StationRangeText})"
-                            : $"{i + 1}. {view.Name}  ({view.StationRangeText})";
-
-                        ObjectId pvId = view.Id;
-                        string statusMsg = $"Đã zoom tới ProfileView '{view.Name}' ({view.StationRangeText}).";
-
-                        var menuItem = new AcadMenuItem(EscapeMnemonic(rawLabel));
-                        menuItem.Click += (s, args) => TriggerDirectZoom(new List<ObjectId> { pvId }, statusMsg);
-                        _alignmentMenu.MenuItems.Add(menuItem);
-                    }
-
-                    if (allItems.Count > MaxDirectMenuItems)
-                    {
-                        int remaining = allItems.Count - MaxDirectMenuItems;
-                        var moreItem = new AcadMenuItem($"... còn {remaining} ProfileView khác (mở hộp thoại)");
-                        moreItem.Click += OnOpenProfileViewFormClick;
-                        _alignmentMenu.MenuItems.Add(moreItem);
-                    }
-
-                    if (allItems.Count >= 2)
-                    {
-                        List<ObjectId> allIds = allItems.Select(x => x.View.Id).ToList();
-                        string allMsg = $"Đã zoom bao trùm toàn bộ {allIds.Count} ProfileView.";
-
-                        var zoomAllItem = new AcadMenuItem($"Zoom tất cả ProfileView ({allIds.Count})");
-                        zoomAllItem.Click += (s, args) => TriggerDirectZoom(allIds, allMsg);
-                        _alignmentMenu.MenuItems.Add(zoomAllItem);
-                    }
+                    var directItem = new AcadMenuItem(EscapeMnemonic(label));
+                    directItem.Click += (s, args) => TriggerDirectZoom(new List<ObjectId> { pvId }, statusMsg);
+                    _alignmentMenu.MenuItems.Add(directItem);
+                    return;
                 }
+
+                var flyoutItem = new AcadMenuItem($"Zoom tới ProfileView ({allItems.Count})");
+                bool multiAlign = selectedAlignmentIds.Count > 1;
+                int directCount = Math.Min(allItems.Count, MaxDirectMenuItems);
+
+                for (int i = 0; i < directCount; i++)
+                {
+                    (string alignName, ProfileViewInfo view) = allItems[i];
+                    string rawLabel = multiAlign
+                        ? $"{i + 1}. [{alignName}] {view.Name}  ({view.StationRangeText})"
+                        : $"{i + 1}. {view.Name}  ({view.StationRangeText})";
+
+                    ObjectId pvId = view.Id;
+                    string statusMsg = $"Đã zoom tới ProfileView '{view.Name}' ({view.StationRangeText}).";
+
+                    var menuItem = new AcadMenuItem(EscapeMnemonic(rawLabel));
+                    menuItem.Click += (s, args) => TriggerDirectZoom(new List<ObjectId> { pvId }, statusMsg);
+                    flyoutItem.MenuItems.Add(menuItem);
+                }
+
+                if (allItems.Count > MaxDirectMenuItems)
+                {
+                    int remaining = allItems.Count - MaxDirectMenuItems;
+                    var moreItem = new AcadMenuItem($"... còn {remaining} ProfileView khác (mở hộp thoại)");
+                    moreItem.Click += OnOpenProfileViewFormClick;
+                    flyoutItem.MenuItems.Add(moreItem);
+                }
+
+                List<ObjectId> allIds = allItems.Select(x => x.View.Id).ToList();
+                string allMsg = $"Đã zoom bao trùm toàn bộ {allIds.Count} ProfileView.";
+                var zoomAllItem = new AcadMenuItem($"Zoom tất cả ProfileView ({allIds.Count})");
+                zoomAllItem.Click += (s, args) => TriggerDirectZoom(allIds, allMsg);
+                flyoutItem.MenuItems.Add(zoomAllItem);
 
                 var openFormItem = new AcadMenuItem("Mở hộp thoại Zoom chi tiết...");
                 openFormItem.Click += OnOpenProfileViewFormClick;
-                _alignmentMenu.MenuItems.Add(openFormItem);
+                flyoutItem.MenuItems.Add(openFormItem);
+
+                _alignmentMenu.MenuItems.Add(flyoutItem);
             }
             catch
             {
@@ -492,7 +529,8 @@ namespace MyFirstProject.Shared.Civil
 
                 lock (PendingLock)
                 {
-                    _pendingDirectZoom = new PendingDirectZoom(doc.Database, targetIds, statusMessage);
+                    _pendingAction = new PendingMenuAction(
+                        doc.Database, PendingActionKind.DirectZoom, targetIds, statusMessage);
                 }
 
                 doc.SendStringToExecute("CTA_Zoom_Ve_ProfileView\n", true, false, false);
@@ -507,13 +545,16 @@ namespace MyFirstProject.Shared.Civil
         {
             try
             {
+                AcadDocument? doc = AcadApp.DocumentManager?.MdiActiveDocument;
+                if (doc == null) return;
+
                 lock (PendingLock)
                 {
-                    _pendingDirectZoom = null;
+                    _pendingAction = new PendingMenuAction(
+                        doc.Database, PendingActionKind.ForceOpenForm, new List<ObjectId>(), string.Empty);
                 }
 
-                AcadDocument? doc = AcadApp.DocumentManager?.MdiActiveDocument;
-                doc?.SendStringToExecute("CTA_Zoom_Ve_ProfileView\n", true, false, false);
+                doc.SendStringToExecute("CTA_Zoom_Ve_ProfileView\n", true, false, false);
             }
             catch
             {

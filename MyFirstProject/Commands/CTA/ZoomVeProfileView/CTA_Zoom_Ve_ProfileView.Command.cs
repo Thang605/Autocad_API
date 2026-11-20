@@ -24,7 +24,11 @@ namespace MyFirstProject.Commands.CTA.ZoomVeProfileView
         {
             CommandGuard.Run("CTA_Zoom_Ve_ProfileView", (doc, db, ed) =>
             {
-                if (ZoomContextMenuManager.TryConsumePendingZoom(db, out List<ObjectId> directIds, out string statusMessage))
+                ZoomContextMenuManager.PendingActionKind pendingAction =
+                    ZoomContextMenuManager.TryConsumePendingAction(
+                        db, out List<ObjectId> directIds, out string statusMessage);
+
+                if (pendingAction == ZoomContextMenuManager.PendingActionKind.DirectZoom)
                 {
                     bool ok = AlignmentHelpers.ZoomToEntitiesSafe(
                         db, ed, directIds, margin: 1.25, selectEntities: true);
@@ -34,7 +38,25 @@ namespace MyFirstProject.Commands.CTA.ZoomVeProfileView
                     return;
                 }
 
+                bool forceOpenForm = pendingAction == ZoomContextMenuManager.PendingActionKind.ForceOpenForm;
                 ObjectId preselectedAlignmentId = ZoomVeProfileViewService.TryGetPreselectedAlignmentId(db, ed);
+
+                if (!forceOpenForm && PersistentState.IsAlive(preselectedAlignmentId, db))
+                {
+                    (string alignName, _, List<ProfileViewInfo> views) =
+                        ZoomVeProfileViewService.LoadAlignmentProfileViews(db, preselectedAlignmentId);
+
+                    if (views.Count == 1)
+                    {
+                        ProfileViewInfo pv = views[0];
+                        bool ok = ZoomVeProfileViewService.ZoomToProfileView(
+                            db, ed, pv.Id, margin: 1.25, selectAfterZoom: true);
+                        ed.WriteMessage(ok
+                            ? $"\n[CTA_Zoom_Ve_ProfileView] Tuyến '{alignName}' chỉ có 1 ProfileView → đã zoom tới '{pv.Name}' ({pv.StationRangeText})."
+                            : $"\n[CTA_Zoom_Ve_ProfileView] ProfileView '{pv.Name}' chưa có khung bao hình học để zoom.");
+                        return;
+                    }
+                }
 
                 using (var form = new ZoomVeProfileViewForm(db, ed, preselectedAlignmentId))
                 {
