@@ -81,13 +81,6 @@ namespace Civil3DCsharp
             return null;
         }
 
-        [LispFunction("fboundp")]
-        public static ResultBuffer? LispFboundpCompat(ResultBuffer? args)
-        {
-            EnsureStarted(KhoiDongMcpBridgeForm.SavedPort);
-            return null;
-        }
-
         public static void EnsureStarted(int port = 18888)
         {
             try
