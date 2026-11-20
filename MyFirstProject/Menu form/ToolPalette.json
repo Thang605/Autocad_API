@@ -42,6 +42,11 @@
                                                 "label":  "Bảng thống kê các tuyến đường",
                                                 "command":  "CTA_Bang_Thong_Ke_Cac_Tuyen_Duong",
                                                 "description":  "Tạo bảng tổng hợp thông số kỹ thuật các tuyến đường"
+                                            },
+                                            {
+                                                "label":  "Zoom tới ProfileView của Alignment",
+                                                "command":  "CTA_Zoom_Ve_ProfileView",
+                                                "description":  "Mở Form liệt kê tất cả ProfileView thuộc tuyến Alignment với nút bấm zoom nhanh tới từng khung trắc dọc"
                                             }
                                         ]
                        },
@@ -117,6 +122,11 @@
                                                 "label":  "Dịch chuyển nhãn chẵn trong Band",
                                                 "command":  "CTP_Dich_Chuyen_Label_Chan",
                                                 "description":  "Dịch chuyển vị trí nhãn tại các lý trình chẵn trong Band trắc dọc"
+                                            },
+                                            {
+                                                "label":  "Zoom về Alignment từ ProfileView",
+                                                "command":  "CTP_Zoom_Ve_Alignment",
+                                                "description":  "Chọn 1 ProfileView (hoặc Profile) để zoom nhanh và đánh dấu tuyến Alignment tương ứng"
                                             }
                                         ]
                        },

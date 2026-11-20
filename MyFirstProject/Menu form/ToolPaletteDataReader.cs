@@ -246,6 +246,7 @@ namespace MyFirstProject
             Add(C1, "Kiểm tra tầm nhìn (Sight Distance)", "CTA_Kiem_Tra_Tam_Nhin", "Phân tích và kiểm tra tầm nhìn dừng xe / vượt xe trên tuyến");
             Add(C1, "Gán nhãn đầu tuyến & cuối tuyến", "CTA_Gan_Nhan_Dau_Cuoi_Tuyen", "Tự động gắn nhãn lý trình điểm đầu và điểm cuối tuyến");
             Add(C1, "Bảng thống kê các tuyến đường", "CTA_Bang_Thong_Ke_Cac_Tuyen_Duong", "Tạo bảng tổng hợp thông số kỹ thuật các tuyến đường");
+            Add(C1, "Zoom tới ProfileView của Alignment", "CTA_Zoom_Ve_ProfileView", "Mở Form liệt kê tất cả ProfileView thuộc tuyến Alignment với nút bấm zoom nhanh tới từng khung trắc dọc");
 
             const string C2 = "Civil — 2. Trắc dọc (Profile)";
             Add(C2, "Vẽ trắc dọc tự nhiên (1 tuyến)", "CTP_Ve_Trac_Doc_Tu_Nhien", "Tạo đường trắc dọc tự nhiên và khung ProfileView cho 1 tuyến");
@@ -262,6 +263,7 @@ namespace MyFirstProject
             Add(C2, "Điều chỉnh Profile theo Polyline", "CTP_Adjust_Profile_By_Polyline", "Cập nhật cao độ đỉnh PVI của Profile bám theo đường Polyline");
             Add(C2, "Thay đổi dữ liệu Profile trong Band", "CTP_Thay_Doi_Profile_Band", "Gán đồng loạt Profile tự nhiên và thiết kế vào các dòng Band trắc dọc");
             Add(C2, "Dịch chuyển nhãn chẵn trong Band", "CTP_Dich_Chuyen_Label_Chan", "Dịch chuyển vị trí nhãn tại các lý trình chẵn trong Band trắc dọc");
+            Add(C2, "Zoom về Alignment từ ProfileView", "CTP_Zoom_Ve_Alignment", "Chọn 1 ProfileView (hoặc Profile) để zoom nhanh và đánh dấu tuyến Alignment tương ứng");
 
             const string C3 = "Civil — 3. Hành lang (Corridor)";
             Add(C3, "Tạo Corridor cho tuyến đường", "CTC_Tao_Corridor_Cho_Tuyen_Duong", "Tự động xây dựng Corridor, Region và gán Target cho tuyến đường");
