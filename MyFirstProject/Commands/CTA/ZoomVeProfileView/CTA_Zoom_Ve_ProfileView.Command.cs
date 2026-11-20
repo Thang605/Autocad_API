@@ -4,6 +4,7 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Runtime;
 
 using MyFirstProject.Shared.Cad;
+using MyFirstProject.Shared.Civil;
 using MyFirstProject.Shared.UI;
 
 using Application = Autodesk.AutoCAD.ApplicationServices.Application;
@@ -13,7 +14,8 @@ using Application = Autodesk.AutoCAD.ApplicationServices.Application;
 namespace MyFirstProject.Commands.CTA.ZoomVeProfileView
 {
     /// <summary>
-    /// Lệnh mở Form liệt kê các ProfileView của Alignment kèm nút bấm zoom nhanh.
+    /// Lệnh mở Form liệt kê các ProfileView của Alignment kèm nút bấm zoom nhanh,
+    /// đồng thời hỗ trợ thực thi zoom trực tiếp từ Flymenu chuột phải.
     /// </summary>
     public class CTA_Zoom_Ve_ProfileView_Command
     {
@@ -22,6 +24,16 @@ namespace MyFirstProject.Commands.CTA.ZoomVeProfileView
         {
             CommandGuard.Run("CTA_Zoom_Ve_ProfileView", (doc, db, ed) =>
             {
+                if (ZoomContextMenuManager.TryConsumePendingZoom(db, out List<ObjectId> directIds, out string statusMessage))
+                {
+                    bool ok = AlignmentHelpers.ZoomToEntitiesSafe(
+                        db, ed, directIds, margin: 1.25, selectEntities: true);
+                    ed.WriteMessage(ok
+                        ? $"\n[CTA_Zoom_Ve_ProfileView] {statusMessage}"
+                        : "\n[CTA_Zoom_Ve_ProfileView] Không lấy được khung bao hình học để zoom.");
+                    return;
+                }
+
                 ObjectId preselectedAlignmentId = ZoomVeProfileViewService.TryGetPreselectedAlignmentId(db, ed);
 
                 using (var form = new ZoomVeProfileViewForm(db, ed, preselectedAlignmentId))
