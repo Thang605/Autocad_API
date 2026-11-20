@@ -128,7 +128,11 @@ namespace Civil3DCsharp
                         //đổi text
                         ObjectId textId = UserInput.GSelectionAnObject("\n Chọn các đối tượng TEXT để đánh số thứ tự:");
                         var text = tr.GetObject(textId, OpenMode.ForWrite);
-                        if (!MyFirstProject.Shared.Cad.TextNumbering.TryAssign(text, soThuTu, "", "")) soThuTu--;
+                        if (text is DBText dbText)
+                            dbText.TextString = soThuTu.ToString();
+                        else if (text is MText mText)
+                            mText.Contents = soThuTu.ToString();
+                        else soThuTu--;
 
                         soThuTu++;
 
