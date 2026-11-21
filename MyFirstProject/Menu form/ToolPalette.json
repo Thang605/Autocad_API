@@ -189,9 +189,9 @@
                                                 "description":  "Sao chép cấu trúc Baseline và Region sang một Corridor mới"
                                             },
                                             {
-                                                "label":  "Bật/Tắt \u0026 chia nhỏ Region theo Polyline",
+                                                "label":  "Bật Region Corridor trong Polyline",
                                                 "command":  "CTC_Bat_Tat_Corridor_Region_Polyline",
-                                                "description":  "Tự động bật hoặc tắt các Region nằm trong vùng Polyline kín"
+                                                "description":  "Chỉ bật các Region nằm bên trong hoặc bị Polyline cắt qua, tắt các Region bên ngoài"
                                             },
                                             {
                                                 "label":  "Xóa các Region đang bị tắt",

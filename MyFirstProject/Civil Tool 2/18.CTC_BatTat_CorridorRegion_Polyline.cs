@@ -1,11 +1,13 @@
 using System;
-using System.Linq;
 using System.Windows.Forms;
 
-using Autodesk.AutoCAD.Runtime;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
+using Autodesk.AutoCAD.Runtime;
 using Autodesk.Civil.DatabaseServices;
+
+using MyFirstProject.Civil_Tool_2;
+using MyFirstProject.Shared.UI;
 
 using Application = Autodesk.AutoCAD.ApplicationServices.Application;
 using Exception = System.Exception;
@@ -22,103 +24,103 @@ namespace Civil3DCsharp
             var doc = Application.DocumentManager.MdiActiveDocument;
             if (doc == null) return;
 
-            var db = doc.Database;
-            var ed = doc.Editor;
+            Database db = doc.Database;
+            Editor ed = doc.Editor;
 
             ed.WriteMessage("\n=======================================================");
-            ed.WriteMessage("\n [CTC] CHIA NHỎ & BẬT TẮT CORRIDOR REGION THEO POLYLINE");
+            ed.WriteMessage("\n [CTC] BẬT CORRIDOR REGION TRONG / CẮT QUA POLYLINE");
             ed.WriteMessage("\n=======================================================\n");
 
-            using (var form = new MyFirstProject.Civil_Tool_2.BatTatCorridorRegionPolylineForm(db, ed))
+            using var form = new BatTatCorridorRegionPolylineForm(db, ed);
+            DialogResult dialogResult = Application.ShowModalDialog(form);
+
+            if (dialogResult != DialogResult.OK || !form.FormAccepted)
             {
-                var dialogResult = Application.ShowModalDialog(form);
+                ed.WriteMessage("\nĐã hủy lệnh.");
+                return;
+            }
 
-                if (dialogResult != DialogResult.OK || !form.FormAccepted)
+            if (!PersistentState.IsAlive(form.SelectedCorridorId, db) ||
+                !PersistentState.IsAlive(form.SelectedPolylineId, db))
+            {
+                ed.WriteMessage("\nLỗi: Corridor hoặc Polyline ranh giới không hợp lệ.");
+                return;
+            }
+
+            using Transaction tr = db.TransactionManager.StartTransaction();
+            try
+            {
+                var corridor = tr.GetObject(form.SelectedCorridorId, OpenMode.ForWrite) as Corridor;
+                var boundaryCurve = tr.GetObject(form.SelectedPolylineId, OpenMode.ForRead) as Curve;
+                if (corridor == null || boundaryCurve == null)
                 {
-                    ed.WriteMessage("\nĐã hủy lệnh.");
+                    ed.WriteMessage("\nLỗi: Không tìm thấy Corridor hoặc Polyline trong bản vẽ.");
                     return;
                 }
 
-                if (form.SelectedCorridorId.IsNull || !form.SelectedCorridorId.IsValid)
+                CorridorPolylineAnalysisSummary summary = CorridorRegionPolylineAnalyzer.Analyze(tr, corridor, boundaryCurve);
+                int changedCount = 0;
+                int turnedOnCount = 0;
+                int turnedOffCount = 0;
+
+                foreach (RegionAnalysisItem item in summary.Items)
                 {
-                    ed.WriteMessage("\nLỗi: Không có Corridor nào được chọn.");
-                    return;
+                    if (item.BaselineIndex < 0 || item.BaselineIndex >= corridor.Baselines.Count) continue;
+                    Baseline baseline = corridor.Baselines[item.BaselineIndex];
+                    if (item.RegionIndex < 0 || item.RegionIndex >= baseline.BaselineRegions.Count) continue;
+
+                    BaselineRegion region = baseline.BaselineRegions[item.RegionIndex];
+                    bool shouldEnable = item.ShouldEnable;
+                    if (region.NeedsProcessing == shouldEnable) continue;
+
+                    region.NeedsProcessing = shouldEnable;
+                    changedCount++;
+
+                    if (shouldEnable)
+                    {
+                        turnedOnCount++;
+                        string tag = item.Relation == RegionSpatialRelation.FullyInside ? "Trong" : "Cắt qua";
+                        ed.WriteMessage($"\n  [+] BẬT [{tag}] Region: '{region.Name}' ({region.StartStation:F2} - {region.EndStation:F2})");
+                    }
+                    else
+                    {
+                        turnedOffCount++;
+                        ed.WriteMessage($"\n  [-] TẮT [Ngoài] Region: '{region.Name}' ({region.StartStation:F2} - {region.EndStation:F2})");
+                    }
                 }
 
-                using (Transaction tr = db.TransactionManager.StartTransaction())
+                if (form.AutoRebuild)
                 {
+                    ed.WriteMessage($"\n\n🔄 Đang Rebuild Corridor '{corridor.Name}'...");
                     try
                     {
-                        var corridor = tr.GetObject(form.SelectedCorridorId, OpenMode.ForWrite) as Corridor;
-                        if (corridor == null)
-                        {
-                            ed.WriteMessage("\nLỗi: Không tìm thấy Corridor trong bản vẽ.");
-                            return;
-                        }
-
-                        int changedCount = 0;
-                        int disabledCount = 0;
-                        int enabledCount = 0;
-
-                        // Cập nhật trạng thái NeedsProcessing của từng Region
-                        foreach (var item in form.RegionItems)
-                        {
-                            if (item.BaselineIndex < 0 || item.BaselineIndex >= corridor.Baselines.Count) continue;
-                            var baseline = corridor.Baselines[item.BaselineIndex];
-
-                            if (item.RegionIndex < 0 || item.RegionIndex >= baseline.BaselineRegions.Count) continue;
-                            var region = baseline.BaselineRegions[item.RegionIndex];
-
-                            if (region.NeedsProcessing != item.IsEnabled)
-                            {
-                                region.NeedsProcessing = item.IsEnabled;
-                                changedCount++;
-
-                                if (item.IsEnabled)
-                                {
-                                    enabledCount++;
-                                    ed.WriteMessage($"\n  [+] BẬT Region: '{region.Name}' ({region.StartStation:F2} - {region.EndStation:F2})");
-                                }
-                                else
-                                {
-                                    disabledCount++;
-                                    ed.WriteMessage($"\n  [-] TẮT (Bypass) Region: '{region.Name}' ({region.StartStation:F2} - {region.EndStation:F2})");
-                                }
-                            }
-                        }
-
-                        // Rebuild Corridor nếu được chọn
-                        if (form.AutoRebuild)
-                        {
-                            ed.WriteMessage($"\n\n🔄 Đang Rebuild Corridor '{corridor.Name}'...");
-                            try
-                            {
-                                corridor.Rebuild();
-                                ed.WriteMessage("\n✅ Rebuild Corridor thành công!");
-                            }
-                            catch (Exception exRebuild)
-                            {
-                                ed.WriteMessage($"\n⚠ Rebuild cảnh báo: {exRebuild.Message}");
-                            }
-                        }
-
-                        tr.Commit();
-
-                        ed.WriteMessage("\n-------------------------------------------------------");
-                        ed.WriteMessage($"\n✅ Hoàn tất: Đã cập nhật {changedCount} Region ({disabledCount} tắt, {enabledCount} bật).");
-                        ed.WriteMessage("\n=======================================================\n");
+                        corridor.Rebuild();
+                        ed.WriteMessage("\n✅ Rebuild Corridor thành công!");
                     }
-                    catch (Autodesk.AutoCAD.Runtime.Exception aEx)
+                    catch (Exception exRebuild)
                     {
-                        ed.WriteMessage($"\n❌ Lỗi AutoCAD: {aEx.Message}");
-                        tr.Abort();
-                    }
-                    catch (Exception ex)
-                    {
-                        ed.WriteMessage($"\n❌ Lỗi hệ thống: {ex.Message}");
-                        tr.Abort();
+                        ed.WriteMessage($"\n⚠ Rebuild cảnh báo: {exRebuild.Message}");
                     }
                 }
+
+                tr.Commit();
+
+                ed.WriteMessage("\n-------------------------------------------------------");
+                ed.WriteMessage(
+                    $"\n✅ Tổng {summary.TotalCount} Region: BẬT {summary.EnableCount} " +
+                    $"({summary.FullyInsideCount} nằm trong, {summary.IntersectingCount} bị cắt qua), " +
+                    $"TẮT {summary.OutsideCount} bên ngoài | Thay đổi thực tế: {changedCount} ({turnedOnCount} bật, {turnedOffCount} tắt).");
+                ed.WriteMessage("\n=======================================================\n");
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception aEx)
+            {
+                ed.WriteMessage($"\n❌ Lỗi AutoCAD: {aEx.Message}");
+                tr.Abort();
+            }
+            catch (Exception ex)
+            {
+                ed.WriteMessage($"\n❌ Lỗi hệ thống: {ex.Message}");
+                tr.Abort();
             }
         }
     }

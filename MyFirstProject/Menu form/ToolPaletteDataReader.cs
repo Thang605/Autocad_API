@@ -277,7 +277,7 @@ namespace MyFirstProject
             Add(C3, "Chọn phân đoạn Region trên Corridor", "CTC_Chon_Doan_Corridor", "Chọn và quản lý các phân đoạn Region trên bình đồ");
             Add(C3, "Phân chia Corridor theo Profile", "CTC_Phan_Chia_Corridor_Theo_Profile", "Tự động cắt chia Region của Corridor theo các đoạn của trắc dọc");
             Add(C3, "Nhân bản Corridor (Copy)", "CTC_Nhan_Ban_Corridor", "Sao chép cấu trúc Baseline và Region sang một Corridor mới");
-            Add(C3, "Bật/Tắt & chia nhỏ Region theo Polyline", "CTC_Bat_Tat_Corridor_Region_Polyline", "Tự động bật hoặc tắt các Region nằm trong vùng Polyline kín");
+            Add(C3, "Bật Region Corridor trong Polyline", "CTC_Bat_Tat_Corridor_Region_Polyline", "Chỉ bật các Region nằm bên trong hoặc bị Polyline cắt qua, tắt các Region bên ngoài");
             Add(C3, "Xóa các Region đang bị tắt", "CTC_Xoa_Region_Bi_Tat", "Dọn dẹp và xóa vĩnh viễn các Region đã tắt trong Corridor");
             Add(C3, "Tạo Corridor Surface (Hàng loạt / Form)", "CTC_Tao_Corridor_Surface", "Tự động tạo bề mặt Top/Datum cho nhiều Corridor cùng lúc");
             Add(C3, "Tạo Corridor Surface (Chọn đơn)", "CTC_Tao_Corridor_Surface_Don", "Tạo nhanh bề mặt thiết kế cho 1 Corridor được chọn");
