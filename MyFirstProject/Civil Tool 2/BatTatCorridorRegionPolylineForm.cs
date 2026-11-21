@@ -32,11 +32,18 @@ namespace MyFirstProject.Civil_Tool_2
         private readonly Database _db;
         private readonly Editor _ed;
         private bool _isLoading;
+        private CorridorPolylineAnalysisSummary? _lastAnalysisSummary;
+        private ObjectId _analyzedCorridorId = ObjectId.Null;
+        private ObjectId _analyzedPolylineId = ObjectId.Null;
 
         public ObjectId SelectedCorridorId { get; private set; } = ObjectId.Null;
         public ObjectId SelectedPolylineId { get; private set; } = ObjectId.Null;
         public bool AutoRebuild => chkAutoRebuild.Checked;
         public bool FormAccepted { get; private set; }
+        public CorridorPolylineAnalysisSummary? LastAnalysisSummary =>
+            _analyzedCorridorId == SelectedCorridorId && _analyzedPolylineId == SelectedPolylineId
+                ? _lastAnalysisSummary
+                : null;
 
         private WinFormsComboBox cmbCorridor = null!;
         private WinFormsButton btnPickCorridor = null!;
@@ -60,7 +67,7 @@ namespace MyFirstProject.Civil_Tool_2
         private void BuildLayout()
         {
             FormBuilder.ApplyStandardStyle(this, "CTC - Bật Region Corridor trong Polyline", new Size(580, 340));
-            Size = new Size(620, 410);
+            Size = new Size(620, 420);
             ToolTip toolTip = FormBuilder.CreateToolTip(this);
 
             cmbCorridor = DrawingComboBoxes.CreateDropDown(260);
@@ -97,6 +104,7 @@ namespace MyFirstProject.Civil_Tool_2
             lblModeInfo.Margin = new Padding(3, 4, 3, 8);
 
             lblSummary = FormBuilder.Label("Chưa phân tích dữ liệu.", bold: true);
+            lblSummary.MinimumSize = new Size(0, 42);
             lblSummary.MaximumSize = new Size(540, 0);
             lblSummary.Margin = new Padding(3, 2, 3, 8);
 
@@ -196,6 +204,7 @@ namespace MyFirstProject.Civil_Tool_2
             if (picked.IsNull) return;
             SelectedCorridorId = picked;
             LoadCorridors();
+            Update();
             AnalyzeCurrentSelection();
         }
 
@@ -207,6 +216,7 @@ namespace MyFirstProject.Civil_Tool_2
             if (picked.IsNull) return;
             SelectedPolylineId = picked;
             UpdatePolylineInfoText();
+            Update();
             AnalyzeCurrentSelection();
         }
 
@@ -223,6 +233,10 @@ namespace MyFirstProject.Civil_Tool_2
 
         private void AnalyzeCurrentSelection()
         {
+            _lastAnalysisSummary = null;
+            _analyzedCorridorId = ObjectId.Null;
+            _analyzedPolylineId = ObjectId.Null;
+
             if (!PersistentState.IsAlive(SelectedCorridorId, _db))
             {
                 SetSummary("Vui lòng chọn Corridor để kiểm tra các Region.", WarningColor); return;
@@ -232,7 +246,7 @@ namespace MyFirstProject.Civil_Tool_2
                 SetSummary("Vui lòng chọn Polyline ranh giới trên bản vẽ để phân tích.", WarningColor); return;
             }
 
-            UseWaitCursor = true;
+            Cursor.Current = Cursors.WaitCursor;
             try
             {
                 using Transaction tr = _db.TransactionManager.StartOpenCloseTransaction();
@@ -244,10 +258,13 @@ namespace MyFirstProject.Civil_Tool_2
                 }
                 CorridorPolylineAnalysisSummary summary = CorridorRegionPolylineAnalyzer.Analyze(tr, corridor, boundary);
                 tr.Commit();
+                _lastAnalysisSummary = summary;
+                _analyzedCorridorId = SelectedCorridorId;
+                _analyzedPolylineId = SelectedPolylineId;
                 DisplayAnalysisSummary(summary);
             }
             catch (System.Exception ex) { SetSummary($"Lỗi phân tích Region: {ex.Message}", Color.DarkRed); }
-            finally { UseWaitCursor = false; }
+            finally { Cursor.Current = Cursors.Default; }
         }
 
         private void DisplayAnalysisSummary(CorridorPolylineAnalysisSummary summary)

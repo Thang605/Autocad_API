@@ -51,14 +51,23 @@ namespace Civil3DCsharp
             try
             {
                 var corridor = tr.GetObject(form.SelectedCorridorId, OpenMode.ForWrite) as Corridor;
-                var boundaryCurve = tr.GetObject(form.SelectedPolylineId, OpenMode.ForRead) as Curve;
-                if (corridor == null || boundaryCurve == null)
+                if (corridor == null)
                 {
-                    ed.WriteMessage("\nLỗi: Không tìm thấy Corridor hoặc Polyline trong bản vẽ.");
+                    ed.WriteMessage("\nLỗi: Không tìm thấy Corridor trong bản vẽ.");
                     return;
                 }
 
-                CorridorPolylineAnalysisSummary summary = CorridorRegionPolylineAnalyzer.Analyze(tr, corridor, boundaryCurve);
+                CorridorPolylineAnalysisSummary? summary = form.LastAnalysisSummary;
+                if (summary == null)
+                {
+                    var boundaryCurve = tr.GetObject(form.SelectedPolylineId, OpenMode.ForRead) as Curve;
+                    if (boundaryCurve == null)
+                    {
+                        ed.WriteMessage("\nLỗi: Không tìm thấy Polyline trong bản vẽ.");
+                        return;
+                    }
+                    summary = CorridorRegionPolylineAnalyzer.Analyze(tr, corridor, boundaryCurve);
+                }
                 int changedCount = 0;
                 int turnedOnCount = 0;
                 int turnedOffCount = 0;

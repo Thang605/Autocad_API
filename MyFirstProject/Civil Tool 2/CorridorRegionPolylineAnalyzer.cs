@@ -9,6 +9,8 @@ using Autodesk.Civil.DatabaseServices;
 
 using MyFirstProject.Shared.UI;
 
+using CadEntity = Autodesk.AutoCAD.DatabaseServices.Entity;
+
 namespace MyFirstProject.Civil_Tool_2
 {
     public enum RegionSpatialRelation { FullyInside, Intersecting, Outside }
@@ -38,7 +40,7 @@ namespace MyFirstProject.Civil_Tool_2
         public int OutsideCount => TotalCount - EnableCount;
     }
 
-    /// <summary>Phân tích vị trí các Region của Corridor so với Polyline ranh giới (kể cả cắt qua biên/mặt cắt).</summary>
+    /// <summary>Phân tích nhanh vị trí các Region của Corridor so với Polyline ranh giới (lọc Extents + mặt cắt tối ưu).</summary>
     public static class CorridorRegionPolylineAnalyzer
     {
         private const double Eps = 1e-4;
@@ -47,19 +49,34 @@ namespace MyFirstProject.Civil_Tool_2
         {
             var poly = ExtractBoundaryPolygon(tr, boundaryCurve, out bool isClosed);
             var summary = new CorridorPolylineAnalysisSummary { IsBoundaryClosed = isClosed, BoundaryVertexCount = poly.Vertices.Count };
+            bool invalidPoly = poly.Vertices.Count < 2;
 
             for (int bIdx = 0; bIdx < corridor.Baselines.Count; bIdx++)
             {
-                var baseline = corridor.Baselines[bIdx];
+                Baseline baseline = corridor.Baselines[bIdx];
+                if (invalidPoly) { AddAllOutside(summary, baseline, bIdx); continue; }
+
                 bool isFl = baseline.IsFeatureLineBased();
                 Alignment? alignment = !isFl && PersistentState.IsAlive(baseline.AlignmentId)
-                    ? tr.GetObject(baseline.AlignmentId, OpenMode.ForRead) as Alignment
-                    : null;
-                List<double> hits = alignment != null ? FindAlignmentIntersectionStations(alignment, boundaryCurve) : new();
+                    ? tr.GetObject(baseline.AlignmentId, OpenMode.ForRead) as Alignment : null;
+                FeatureLine? featureLine = isFl && PersistentState.IsAlive(baseline.FeatureLineId)
+                    ? tr.GetObject(baseline.FeatureLineId, OpenMode.ForRead) as FeatureLine : null;
+
+                Extents3d? baselineExt = TryGetExtents((CadEntity?)alignment ?? featureLine);
+                double baseDist = baselineExt.HasValue
+                    ? poly.DistanceToAabb(baselineExt.Value.MinPoint.X, baselineExt.Value.MinPoint.Y, baselineExt.Value.MaxPoint.X, baselineExt.Value.MaxPoint.Y)
+                    : 0.0;
+                if (baselineExt.HasValue && baseDist > 500.0) { AddAllOutside(summary, baseline, bIdx); continue; }
+
+                bool intersectOk = true;
+                List<double> hits = (alignment != null && (!baselineExt.HasValue || baseDist <= 1.0))
+                    ? FindAlignmentIntersectionStations(alignment, boundaryCurve, out intersectOk)
+                    : new List<double>();
+                bool intersectReliable = alignment != null && isClosed && intersectOk;
 
                 for (int rIdx = 0; rIdx < baseline.BaselineRegions.Count; rIdx++)
                 {
-                    var region = baseline.BaselineRegions[rIdx];
+                    BaselineRegion region = baseline.BaselineRegions[rIdx];
                     summary.Items.Add(new RegionAnalysisItem
                     {
                         BaselineIndex = bIdx,
@@ -69,20 +86,53 @@ namespace MyFirstProject.Civil_Tool_2
                         StartStation = region.StartStation,
                         EndStation = region.EndStation,
                         CurrentIsEnabled = region.NeedsProcessing,
-                        Relation = ClassifyRegion(tr, baseline, alignment, isFl, region, poly, hits)
+                        Relation = ClassifyRegion(baseline, alignment, featureLine, isFl, region, poly, hits, intersectReliable)
                     });
                 }
             }
             return summary;
         }
 
-        private static RegionSpatialRelation ClassifyRegion(
-            Transaction tr, Baseline baseline, Alignment? alignment, bool isFeatureLine,
-            BaselineRegion region, BoundaryPolygon2D poly, List<double> alignmentHits)
+        private static void AddAllOutside(CorridorPolylineAnalysisSummary summary, Baseline baseline, int bIdx)
         {
-            if (poly.Vertices.Count < 2) return RegionSpatialRelation.Outside;
+            for (int rIdx = 0; rIdx < baseline.BaselineRegions.Count; rIdx++)
+            {
+                BaselineRegion region = baseline.BaselineRegions[rIdx];
+                summary.Items.Add(new RegionAnalysisItem
+                {
+                    BaselineIndex = bIdx,
+                    RegionIndex = rIdx,
+                    BaselineName = baseline.Name ?? string.Empty,
+                    RegionName = region.Name ?? string.Empty,
+                    StartStation = region.StartStation,
+                    EndStation = region.EndStation,
+                    CurrentIsEnabled = region.NeedsProcessing,
+                    Relation = RegionSpatialRelation.Outside
+                });
+            }
+        }
 
-            var centerPts = SampleCenterlinePoints(tr, baseline, alignment, isFeatureLine, region);
+        private static Extents3d? TryGetExtents(CadEntity? ent)
+        {
+            if (ent == null) return null;
+            try { return ent.GeometricExtents; } catch { return null; }
+        }
+
+        private static RegionSpatialRelation ClassifyRegion(
+            Baseline baseline, Alignment? alignment, FeatureLine? featureLine, bool isFeatureLine,
+            BaselineRegion region, BoundaryPolygon2D poly, List<double> alignmentHits, bool intersectReliable)
+        {
+            if (alignmentHits.Any(st => st >= region.StartStation - 1e-3 && st <= region.EndStation + 1e-3))
+                return RegionSpatialRelation.Intersecting;
+
+            var centerPts = SampleCenterlinePoints(baseline, alignment, featureLine, isFeatureLine, region, 10.0, 3, 61);
+            if (!intersectReliable && centerPts.Count >= 2)
+            {
+                ComputeBounds(centerPts, out double minX, out double minY, out double maxX, out double maxY);
+                if (poly.DistanceToAabb(minX, minY, maxX, maxY) <= 50.0)
+                    centerPts = SampleCenterlinePoints(baseline, alignment, featureLine, isFeatureLine, region, 2.0, 9, 501);
+            }
+
             int insideCount = 0;
             bool anyEdgeCrossed = false;
             for (int i = 0; i < centerPts.Count; i++)
@@ -92,40 +142,80 @@ namespace MyFirstProject.Civil_Tool_2
                     anyEdgeCrossed = true;
             }
 
-            bool hasHit = alignmentHits.Any(st => st >= region.StartStation - 1e-3 && st <= region.EndStation + 1e-3);
-            if (poly.CloseEdges && centerPts.Count > 0 && insideCount == centerPts.Count && !anyEdgeCrossed && !hasHit)
+            if (poly.CloseEdges && centerPts.Count > 0 && insideCount == centerPts.Count && !anyEdgeCrossed)
                 return RegionSpatialRelation.FullyInside;
-            if (insideCount > 0 || anyEdgeCrossed || hasHit)
+            if (insideCount > 0 || anyEdgeCrossed)
                 return RegionSpatialRelation.Intersecting;
 
-            return ClassifyByFootprint(region, alignment, centerPts, poly);
+            return ClassifyByFootprint(region, centerPts, poly);
         }
 
         private static RegionSpatialRelation ClassifyByFootprint(
-            BaselineRegion region, Alignment? alignment, List<Point2d> centerPts, BoundaryPolygon2D poly)
+            BaselineRegion region, List<Point2d> centerPts, BoundaryPolygon2D poly)
         {
+            double aabbDist = 0.0;
+            if (centerPts.Count > 0)
+            {
+                ComputeBounds(centerPts, out double cMinX, out double cMinY, out double cMaxX, out double cMaxY);
+                aabbDist = poly.DistanceToAabb(cMinX, cMinY, cMaxX, cMaxY);
+                if (aabbDist > 500.0) return RegionSpatialRelation.Outside;
+            }
+
             AppliedAssemblyCollection? applied;
             try { applied = region.AppliedAssemblies; } catch { return RegionSpatialRelation.Outside; }
             if (applied == null || applied.Count == 0) return RegionSpatialRelation.Outside;
 
-            if (ProbeFootprintHitOrOutside(applied, alignment, centerPts, poly))
-                return RegionSpatialRelation.Intersecting;
-            if (centerPts.Count > 0 && !IsNearFootprintAabb(applied, alignment, centerPts, poly))
-                return RegionSpatialRelation.Outside;
+            IReadOnlyList<double>? sortedStations = null;
+            try { sortedStations = region.SortedStations(); } catch { }
+            bool hasStations = sortedStations != null && sortedStations.Count == applied.Count;
+            bool hasCenter = centerPts.Count > 0;
 
+            double probedMaxHw = 0.0;
+            int[] probeIdx = applied.Count <= 2 ? new[] { 0, applied.Count - 1 } : new[] { 0, applied.Count / 2, applied.Count - 1 };
+            foreach (int idx in probeIdx.Distinct())
+            {
+                InterpolateCenterFrame(idx, applied.Count, sortedStations, hasStations, region, centerPts, out Point2d cPt, out Point2d norm);
+                if (TryGetAssemblyBoundsFast(applied[idx], hasCenter, cPt, norm, poly, out Point2d pL, out Point2d pR, out double hw, out bool hit))
+                {
+                    if (poly.IntersectsSegment(pL, pR, Eps)) return RegionSpatialRelation.Intersecting;
+                    if (hw > probedMaxHw) probedMaxHw = hw;
+                }
+                else if (hit) return RegionSpatialRelation.Intersecting;
+            }
+
+            double margin = Math.Max(probedMaxHw * 2.5, 40.0);
+            if (hasCenter && aabbDist > margin) return RegionSpatialRelation.Outside;
+
+            return SweepFootprintSections(applied, sortedStations, hasStations, region, centerPts, poly, margin);
+        }
+
+        private static RegionSpatialRelation SweepFootprintSections(
+            AppliedAssemblyCollection applied, IReadOnlyList<double>? sortedStations, bool hasStations,
+            BaselineRegion region, List<Point2d> centerPts, BoundaryPolygon2D poly, double margin)
+        {
+            bool hasCenter = centerPts.Count > 0;
+            double avgGap = applied.Count > 1 ? Math.Max(0.0, region.EndStation - region.StartStation) / (applied.Count - 1) : 0.0;
             bool prevOk = false;
             Point2d prevL = default, prevR = default;
             var quad = new Point2d[4];
+
             for (int i = 0; i < applied.Count; i++)
             {
-                bool ok = TryGetAssemblyBounds(applied[i], alignment, poly, out Point2d left, out Point2d right, out _, out bool hit);
+                InterpolateCenterFrame(i, applied.Count, sortedStations, hasStations, region, centerPts, out Point2d cPt, out Point2d norm);
+                if (hasCenter)
+                {
+                    double localGap = hasStations
+                        ? Math.Max(i > 0 ? Math.Abs(sortedStations![i] - sortedStations[i - 1]) : 0.0,
+                                   i + 1 < applied.Count ? Math.Abs(sortedStations![i + 1] - sortedStations[i]) : 0.0)
+                        : avgGap;
+                    if (poly.DistanceToPoint(cPt) > margin + Math.Max(localGap, 25.0)) { prevOk = false; continue; }
+                }
+
+                bool ok = TryGetAssemblyBoundsFast(applied[i], hasCenter, cPt, norm, poly, out Point2d left, out Point2d right, out _, out bool hit);
                 if (hit) return RegionSpatialRelation.Intersecting;
                 if (!ok) { prevOk = false; continue; }
 
-                if (poly.ContainsOrOnBoundary(left, Eps) || poly.ContainsOrOnBoundary(right, Eps) ||
-                    poly.IntersectsSegment(left, right, Eps))
-                    return RegionSpatialRelation.Intersecting;
-
+                if (poly.IntersectsSegment(left, right, Eps)) return RegionSpatialRelation.Intersecting;
                 if (prevOk)
                 {
                     if (poly.IntersectsSegment(prevL, left, Eps) || poly.IntersectsSegment(prevR, right, Eps))
@@ -139,38 +229,49 @@ namespace MyFirstProject.Civil_Tool_2
             return RegionSpatialRelation.Outside;
         }
 
-        private static bool ProbeFootprintHitOrOutside(
-            AppliedAssemblyCollection applied, Alignment? alignment, List<Point2d> centerPts, BoundaryPolygon2D poly)
+        private static void InterpolateCenterFrame(
+            int idx, int appliedCount, IReadOnlyList<double>? sortedStations, bool hasStations,
+            BaselineRegion region, List<Point2d> centerPts, out Point2d centerPt, out Point2d rightNormal)
         {
-            int[] indices = applied.Count <= 2 ? new[] { 0, applied.Count - 1 } : new[] { 0, applied.Count / 2, applied.Count - 1 };
-            foreach (int idx in indices.Distinct())
+            if (centerPts.Count == 0) { centerPt = default; rightNormal = new Point2d(0.0, -1.0); return; }
+            if (centerPts.Count == 1) { centerPt = centerPts[0]; rightNormal = new Point2d(0.0, -1.0); return; }
+
+            double t = appliedCount <= 1 ? 0.0 : idx / (double)(appliedCount - 1);
+            if (appliedCount > 1 && hasStations)
             {
-                TryGetAssemblyBounds(applied[idx], alignment, poly, out _, out _, out _, out bool directHit);
-                if (directHit) return true;
+                double span = region.EndStation - region.StartStation;
+                if (span > 1e-6) t = Math.Clamp((sortedStations![idx] - region.StartStation) / span, 0.0, 1.0);
             }
-            return false;
+
+            double pos = t * (centerPts.Count - 1);
+            int k = Math.Min((int)Math.Floor(pos), centerPts.Count - 2);
+            double frac = pos - k;
+            Point2d p0 = centerPts[k], p1 = centerPts[k + 1];
+            centerPt = new Point2d(p0.X + (p1.X - p0.X) * frac, p0.Y + (p1.Y - p0.Y) * frac);
+
+            double tx = p1.X - p0.X, ty = p1.Y - p0.Y;
+            if (tx * tx + ty * ty < 1e-12)
+            {
+                for (int step = 1; step < centerPts.Count; step++)
+                {
+                    int a = Math.Max(0, k - step), b = Math.Min(centerPts.Count - 1, k + 1 + step);
+                    tx = centerPts[b].X - centerPts[a].X;
+                    ty = centerPts[b].Y - centerPts[a].Y;
+                    if (tx * tx + ty * ty >= 1e-12) break;
+                }
+            }
+
+            double len = Math.Sqrt(tx * tx + ty * ty);
+            rightNormal = len >= 1e-6 ? new Point2d(ty / len, -tx / len) : new Point2d(0.0, -1.0);
         }
 
-        private static bool IsNearFootprintAabb(
-            AppliedAssemblyCollection applied, Alignment? alignment, List<Point2d> centerPts, BoundaryPolygon2D poly)
+        private static bool TryGetAssemblyBoundsFast(
+            AppliedAssembly aa, bool hasCenterPt, Point2d centerPt, Point2d rightNormal, BoundaryPolygon2D poly,
+            out Point2d left, out Point2d right, out double halfWidth, out bool directHit)
         {
-            double maxHw = 0.0;
-            int[] indices = applied.Count <= 2 ? new[] { 0, applied.Count - 1 } : new[] { 0, applied.Count / 2, applied.Count - 1 };
-            foreach (int idx in indices.Distinct())
-            {
-                if (TryGetAssemblyBounds(applied[idx], alignment, poly, out _, out _, out double hw, out _))
-                    if (hw > maxHw) maxHw = hw;
-            }
-            ComputeBounds(centerPts, out double cMinX, out double cMinY, out double cMaxX, out double cMaxY);
-            return poly.IntersectsAabb(cMinX, cMinY, cMaxX, cMaxY, Math.Max(maxHw * 2.0, 100.0));
-        }
-
-        private static bool TryGetAssemblyBounds(
-            AppliedAssembly aa, Alignment? alignment, BoundaryPolygon2D poly,
-            out Point2d left, out Point2d right, out double maxHalfWidth, out bool directHit)
-        {
-            left = default; right = default; maxHalfWidth = 0.0; directHit = false;
-            double minOff = double.MaxValue, maxOff = double.MinValue;
+            left = default; right = default; halfWidth = 0.0; directHit = false;
+            double nx = rightNormal.X, ny = rightNormal.Y;
+            double minProj = double.MaxValue, maxProj = double.MinValue;
             bool found = false;
 
             foreach (AppliedSubassembly sub in aa.GetAppliedSubassemblies())
@@ -180,44 +281,29 @@ namespace MyFirstProject.Civil_Tool_2
                 foreach (CalculatedPoint cp in pts)
                 {
                     Point3d wPt = cp.XYZ;
-                    if (!TryGetPointOffset(cp, wPt, alignment, out double off))
-                    {
-                        if (poly.ContainsOrOnBoundary(new Point2d(wPt.X, wPt.Y), Eps)) { directHit = true; return false; }
-                        continue;
-                    }
-                    found = true;
-                    maxHalfWidth = Math.Max(maxHalfWidth, Math.Abs(off));
-                    if (off < minOff) { minOff = off; left = new Point2d(wPt.X, wPt.Y); }
-                    if (off > maxOff) { maxOff = off; right = new Point2d(wPt.X, wPt.Y); }
-                }
-            }
-            return found;
-        }
+                    var pt2d = new Point2d(wPt.X, wPt.Y);
+                    if (poly.ContainsOrOnBoundary(pt2d, Eps)) { directHit = true; return false; }
 
-        private static bool TryGetPointOffset(CalculatedPoint cp, Point3d wPt, Alignment? alignment, out double offset)
-        {
-            try { offset = cp.StationOffsetElevationToBaseline.Y; return true; } catch { }
-            if (alignment != null)
-            {
-                try
-                {
-                    double st = 0.0, off = 0.0;
-                    alignment.StationOffset(wPt.X, wPt.Y, ref st, ref off);
-                    offset = off;
-                    return true;
+                    double proj = wPt.X * nx + wPt.Y * ny;
+                    found = true;
+                    if (proj < minProj) { minProj = proj; left = pt2d; }
+                    if (proj > maxProj) { maxProj = proj; right = pt2d; }
                 }
-                catch { }
             }
-            offset = 0.0;
-            return false;
+            if (!found) return false;
+
+            double cProj = hasCenterPt ? (centerPt.X * nx + centerPt.Y * ny) : 0.5 * (minProj + maxProj);
+            halfWidth = Math.Max(Math.Abs(maxProj - cProj), Math.Abs(minProj - cProj));
+            return true;
         }
 
         private static List<Point2d> SampleCenterlinePoints(
-            Transaction tr, Baseline baseline, Alignment? alignment, bool isFeatureLine, BaselineRegion region)
+            Baseline baseline, Alignment? alignment, FeatureLine? featureLine, bool isFeatureLine,
+            BaselineRegion region, double stepMeters, int minSamples, int maxSamples)
         {
             var pts = new List<Point2d>();
             double len = Math.Max(0.0, region.EndStation - region.StartStation);
-            int count = len <= 1e-6 ? 1 : Math.Clamp((int)Math.Ceiling(len / 1.0) + 1, 9, 2001);
+            int count = len <= 1e-6 ? 1 : Math.Clamp((int)Math.Ceiling(len / stepMeters) + 1, minSamples, maxSamples);
             double step = count > 1 ? len / (count - 1) : 0.0;
 
             for (int i = 0; i < count; i++)
@@ -235,26 +321,24 @@ namespace MyFirstProject.Civil_Tool_2
                 }
             }
 
-            if (pts.Count == 0 && isFeatureLine && PersistentState.IsAlive(baseline.FeatureLineId) &&
-                tr.GetObject(baseline.FeatureLineId, OpenMode.ForRead) is Autodesk.Civil.DatabaseServices.FeatureLine fl)
+            if (pts.Count == 0 && featureLine != null)
             {
-                try
-                {
-                    foreach (Point3d p in fl.GetPoints(FeatureLinePointType.AllPoints)) pts.Add(new Point2d(p.X, p.Y));
-                }
+                try { foreach (Point3d p in featureLine.GetPoints(FeatureLinePointType.AllPoints)) pts.Add(new Point2d(p.X, p.Y)); }
                 catch { }
             }
             return pts;
         }
 
-        private static List<double> FindAlignmentIntersectionStations(Alignment alignment, Curve boundaryCurve)
+        private static List<double> FindAlignmentIntersectionStations(Alignment alignment, Curve boundaryCurve, out bool succeeded)
         {
             var result = new List<double>();
+            succeeded = false;
             try
             {
                 using var xyPlane = new Plane(Point3d.Origin, Vector3d.ZAxis);
                 using var pts = new Point3dCollection();
                 alignment.IntersectWith(boundaryCurve, Intersect.OnBothOperands, xyPlane, pts, IntPtr.Zero, IntPtr.Zero);
+                succeeded = true;
                 foreach (Point3d pt in pts)
                 {
                     try
@@ -275,6 +359,7 @@ namespace MyFirstProject.Civil_Tool_2
             var raw = new List<Point2d>();
             if (curve is Polyline pl) ExtractLwPolylineWcs(pl, raw);
             else if (curve is Polyline3d pl3d) ExtractPolyline3dWcs(tr, pl3d, raw);
+            else if (curve is Polyline2d pl2d) ExtractPolyline2dWcs(tr, pl2d, raw);
             else SampleCurveByDistance(curve, raw);
 
             var clean = new List<Point2d>(raw.Count);
@@ -300,7 +385,7 @@ namespace MyFirstProject.Civil_Tool_2
                 {
                     double arcLen = Math.Abs(pl.GetDistanceAtParameter(Math.Min(i + 1.0, pl.EndParam)) - pl.GetDistanceAtParameter(i));
                     double sweep = 4.0 * Math.Atan(Math.Abs(bulge));
-                    int steps = Math.Clamp(Math.Max((int)Math.Ceiling(sweep / (Math.PI / 36.0)), (int)Math.Ceiling(arcLen / 0.5)), 4, 128);
+                    int steps = Math.Clamp(Math.Max((int)Math.Ceiling(sweep / (Math.PI / 18.0)), (int)Math.Ceiling(arcLen / 2.0)), 4, 32);
                     for (int s = 1; s < steps; s++)
                     {
                         double param = i + (double)s / steps;
@@ -320,8 +405,23 @@ namespace MyFirstProject.Civil_Tool_2
             foreach (ObjectId vId in pl3d)
                 if (PersistentState.IsAlive(vId) && tr.GetObject(vId, OpenMode.ForRead) is PolylineVertex3d vx)
                     output.Add(new Point2d(vx.Position.X, vx.Position.Y));
-
             if (output.Count < 2) { output.Clear(); SampleCurveByDistance(pl3d, output); }
+        }
+
+        private static void ExtractPolyline2dWcs(Transaction tr, Polyline2d pl2d, List<Point2d> output)
+        {
+            if (pl2d.PolyType == Poly2dType.SimplePoly)
+            {
+                foreach (ObjectId vId in pl2d)
+                {
+                    if (!PersistentState.IsAlive(vId) || tr.GetObject(vId, OpenMode.ForRead) is not Vertex2d v2) continue;
+                    if (Math.Abs(v2.Bulge) > 1e-6) { output.Clear(); break; }
+                    Point3d p3 = pl2d.VertexPosition(v2);
+                    output.Add(new Point2d(p3.X, p3.Y));
+                }
+                if (output.Count >= 2) return;
+            }
+            SampleCurveByDistance(pl2d, output);
         }
 
         private static void SampleCurveByDistance(Curve curve, List<Point2d> output)
@@ -330,7 +430,7 @@ namespace MyFirstProject.Civil_Tool_2
             {
                 double startDist = curve.GetDistanceAtParameter(curve.StartParam);
                 double len = Math.Max(0.0, curve.GetDistanceAtParameter(curve.EndParam) - startDist);
-                int steps = len <= 1e-6 ? 1 : Math.Clamp((int)Math.Ceiling(len / 0.5), 16, 20000);
+                int steps = len <= 1e-6 ? 1 : Math.Clamp((int)Math.Ceiling(len / 2.0), 16, 2000);
                 double step = len / steps;
                 for (int i = 0; i <= steps; i++)
                 {
@@ -435,9 +535,15 @@ namespace MyFirstProject.Civil_Tool_2
                 return false;
             }
 
-            public bool IntersectsAabb(double minX, double minY, double maxX, double maxY, double padding) =>
-                Vertices.Count >= 2 &&
-                !(maxX + padding < _minX || minX - padding > _maxX || maxY + padding < _minY || minY - padding > _maxY);
+            public double DistanceToAabb(double minX, double minY, double maxX, double maxY)
+            {
+                if (Vertices.Count == 0) return double.MaxValue;
+                double dx = maxX < _minX ? _minX - maxX : (minX > _maxX ? minX - _maxX : 0.0);
+                double dy = maxY < _minY ? _minY - maxY : (minY > _maxY ? minY - _maxY : 0.0);
+                return Math.Sqrt(dx * dx + dy * dy);
+            }
+
+            public double DistanceToPoint(Point2d pt) => DistanceToAabb(pt.X, pt.Y, pt.X, pt.Y);
         }
     }
 }
