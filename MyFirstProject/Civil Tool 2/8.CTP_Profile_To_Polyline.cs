@@ -9,7 +9,6 @@ using Autodesk.AutoCAD.Geometry;
 using Autodesk.Civil.ApplicationServices;
 using Autodesk.Civil.DatabaseServices;
 using MyFirstProject.Extensions;
-using System.Linq;
 
 using Application = Autodesk.AutoCAD.ApplicationServices.Application;
 
@@ -93,45 +92,45 @@ namespace Civil3DCsharp
                         ObjectId alignId = selectedProfile.AlignmentId;
                         Alignment? alignment = tr.GetObject(alignId, OpenMode.ForRead) as Alignment;
                         
-                        // Lấy danh sách cọc
-                        UtilitiesC3D.GCoordinatePointFromAlignment(alignment, 0, out string[] samplelineName, out string[] eastings, out string[] northings, out string[] stationsStr);
-
-                        if (stationsStr != null && stationsStr.Length > 0)
-                        {
-                            List<double> validStations = new List<double>();
-                            foreach (string s in stationsStr)
-                            {
-                                if (double.TryParse(s, out double stat))
-                                {
-                                    if (stat >= startStation && stat <= endStation)
-                                    {
-                                        validStations.Add(Math.Round(stat, 3));
-                                    }
-                                }
-                            }
-
-                            // Sắp xếp và loại bỏ trùng lặp
-                            validStations.Sort();
-                            validStations = validStations.Distinct().ToList();
-
-                            A.Ed.WriteMessage($"\n Lấy mẫu theo {validStations.Count} cọc (Sample Lines)");
-
-                            foreach (double station in validStations)
-                            {
-                                try
-                                {
-                                    double elevation = selectedProfile.ElevationAt(station);
-                                    double x = 0, y = 0;
-                                    profileView.FindXYAtStationAndElevation(station, elevation, ref x, ref y);
-                                    xyPoints.Add(new Point2d(x, y));
-                                }
-                                catch { }
-                            }
-                        }
-                        else
+                        ObjectIdCollection? groupIds = alignment?.GetSampleLineGroupIds();
+                        if (groupIds == null || groupIds.Count == 0)
                         {
                             A.Ed.WriteMessage("\n Lỗi: Không tìm thấy tập hợp Cọc (Sample Line Group) trên tuyến này.");
                             return;
+                        }
+
+                        SampleLineGroup? group = tr.GetObject(groupIds[0], OpenMode.ForRead) as SampleLineGroup;
+                        List<double> sampleStations = new();
+                        if (group != null)
+                        {
+                            // Dùng lý trình gốc; chuỗi hiển thị làm tròn có thể đẩy cọc cuối ra ngoài Profile.
+                            foreach (ObjectId sampleLineId in group.GetSampleLineIds())
+                            {
+                                if (tr.GetObject(sampleLineId, OpenMode.ForRead) is SampleLine sampleLine)
+                                    sampleStations.Add(sampleLine.Station);
+                            }
+                        }
+
+                        if (sampleStations.Count == 0)
+                        {
+                            A.Ed.WriteMessage("\n Lỗi: Không tìm thấy Cọc (Sample Line) trong tập hợp đã chọn.");
+                            return;
+                        }
+
+                        List<double> validStations = ProfileSampleStations.WithinProfile(
+                            sampleStations, startStation, endStation);
+                        A.Ed.WriteMessage($"\n Lấy mẫu theo {validStations.Count} cọc (Sample Lines)");
+
+                        foreach (double station in validStations)
+                        {
+                            try
+                            {
+                                double elevation = selectedProfile.ElevationAt(station);
+                                double x = 0, y = 0;
+                                profileView.FindXYAtStationAndElevation(station, elevation, ref x, ref y);
+                                xyPoints.Add(new Point2d(x, y));
+                            }
+                            catch { }
                         }
                     }
                     else if (sampleMethod == "Interval")
