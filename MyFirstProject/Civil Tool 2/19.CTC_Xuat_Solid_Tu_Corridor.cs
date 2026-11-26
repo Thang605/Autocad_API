@@ -81,6 +81,7 @@ namespace Civil3DCsharp
             var previousCursor = Cursor.Current;
             Cursor.Current = Cursors.WaitCursor;
             var sw = Stopwatch.StartNew();
+            bool shouldOpenOutputs = false;
 
             try
             {
@@ -112,6 +113,7 @@ namespace Civil3DCsharp
                     tr.Commit();
                     sw.Stop();
                     PrintCompletionSummary(ed, sourceCorridor.Name, req, stats, sw.Elapsed.TotalSeconds);
+                    shouldOpenOutputs = req.Destination != OutputDestination.InsertIntoCurrentDrawing && stats.TotalEntities > 0;
                 }
                 catch (Autodesk.AutoCAD.Runtime.Exception eCad)
                 {
@@ -127,6 +129,11 @@ namespace Civil3DCsharp
             finally
             {
                 Cursor.Current = previousCursor;
+            }
+
+            if (shouldOpenOutputs)
+            {
+                OpenExportedOutputs(ed, req);
             }
         }
 
@@ -275,6 +282,7 @@ namespace Civil3DCsharp
                 targetTr.Commit();
             }
 
+            try { targetDb.UpdateExt(true); } catch { }
             targetDb.SaveAs(req.OutputFilePath, DwgVersion.Current);
             return stats;
         }
@@ -330,6 +338,7 @@ namespace Civil3DCsharp
             }
 
             SetDatabaseUnitsToMeters(targetDb);
+            try { targetDb.UpdateExt(true); } catch { }
             targetDb.SaveAs(req.OutputFilePath, DwgVersion.Current);
             return stats;
         }
@@ -457,21 +466,13 @@ namespace Civil3DCsharp
             ed.WriteMessage($"\n  • Thời gian xử lý:    {elapsedSeconds:F2} giây");
             ed.WriteMessage($"\n  • Trạng thái PSet:    {(req.AttachXData ? "Đã đính kèm Property Sets & XData" : "Đã loại bỏ Property Sets phát sinh")}");
             ed.WriteMessage("\n=======================================================\n");
+        }
 
-            if (req.OpenAfterExport && File.Exists(req.OutputFilePath))
-            {
-                try
-                {
-                    Application.DocumentManager.Open(req.OutputFilePath, false);
-                    ed.WriteMessage($"\n📖 Đã mở file '{Path.GetFileName(req.OutputFilePath)}' trong AutoCAD.");
-                }
-                catch (Exception exOpen)
-                {
-                    ed.WriteMessage($"\n⚠ Không thể mở file trực tiếp: {exOpen.Message}");
-                }
-            }
+        private static void OpenExportedOutputs(Editor ed, ExportRequest req)
+        {
+            if (string.IsNullOrWhiteSpace(req.OutputFilePath) || !File.Exists(req.OutputFilePath)) return;
 
-            if (req.OpenFolderAfterExport && File.Exists(req.OutputFilePath))
+            if (req.OpenFolderAfterExport)
             {
                 try
                 {
@@ -484,6 +485,44 @@ namespace Civil3DCsharp
                 {
                     ed.WriteMessage($"\n⚠ Không thể mở thư mục: {exFolder.Message}");
                 }
+            }
+
+            if (req.OpenAfterExport)
+            {
+                OpenExportedDrawingInAppContext(ed, req.OutputFilePath);
+            }
+        }
+
+        private static void OpenExportedDrawingInAppContext(Editor sourceEd, string filePath)
+        {
+            try
+            {
+                string fullPath = Path.GetFullPath(filePath);
+                sourceEd.WriteMessage($"\n📖 Đang tự động mở file '{Path.GetFileName(fullPath)}' trong AutoCAD để kiểm tra...");
+
+                Application.DocumentManager.ExecuteInApplicationContext(state =>
+                {
+                    if (state is not string pathToOpen || !File.Exists(pathToOpen)) return;
+
+                    try
+                    {
+                        Document openedDoc = Application.DocumentManager.Open(pathToOpen, false);
+                        if (openedDoc != null)
+                        {
+                            Application.DocumentManager.MdiActiveDocument = openedDoc;
+                            openedDoc.SendStringToExecute("._ZOOM _Extents\n", true, false, false);
+                        }
+                    }
+                    catch (Exception exOpen)
+                    {
+                        Application.DocumentManager.MdiActiveDocument?.Editor.WriteMessage(
+                            $"\n⚠ Không thể mở file vừa xuất: {exOpen.Message}");
+                    }
+                }, fullPath);
+            }
+            catch (Exception ex)
+            {
+                sourceEd.WriteMessage($"\n⚠ Không thể lên lịch mở file vừa xuất: {ex.Message}");
             }
         }
 

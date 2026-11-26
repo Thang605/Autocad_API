@@ -566,7 +566,7 @@ namespace MyFirstProject.Civil_Tool_2
             };
 
             chkOverwrite = FormBuilder.CheckBox("Ghi đè file nếu đã tồn tại", isChecked: true);
-            chkOpenAfterExport = FormBuilder.CheckBox("Mở file sau khi xuất");
+            chkOpenAfterExport = FormBuilder.CheckBox("Mở file sau khi xuất để kiểm tra", isChecked: true);
             chkOpenFolderAfterExport = FormBuilder.CheckBox("Mở thư mục chứa file");
             pnlExtraFlags.Controls.AddRange(new Control[] { chkOverwrite, chkOpenAfterExport, chkOpenFolderAfterExport });
 
@@ -740,7 +740,7 @@ namespace MyFirstProject.Civil_Tool_2
                 "   • Có tick: giữ Property Set mặc định của Civil 3D và gắn thêm XData (Corridor, Code, EntityType, ExportTime).\n\n" +
                 "3. Output Options:\n" +
                 "   • Chọn kiểu thực thể: 3D Solids (Sampling), 3D Solids (Swept) hoặc 3D Bodies.\n" +
-                "   • Chọn đích đến: chèn vào bản vẽ hiện tại, thêm vào file DWG có sẵn, hoặc lưu ra file DWG mới.",
+                "   • Chọn đích đến: chèn vào bản vẽ hiện tại, thêm vào file DWG có sẵn, hoặc lưu ra file DWG mới (mặc định tự động mở file vừa xuất để kiểm tra).",
                 "Trợ giúp — Xuất Solid Từ Corridor",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
