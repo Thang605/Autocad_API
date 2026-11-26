@@ -187,9 +187,28 @@ namespace Civil3DCsharp
 
         private static string CollapseLinkSep(string s) => s.Replace("_ ", "_");
 
+        public static bool IsEarthShoulderOrSlopeComponent(string? cauKien)
+        {
+            if (string.IsNullOrWhiteSpace(cauKien)) return false;
+            string norm = BimPresetManager.NormalizeCompact(cauKien);
+            return norm == "LEDAT" || norm == "TALUY";
+        }
+
+        private static LayerBimInfo FinalizeLayerBimInfo(LayerBimInfo info)
+        {
+            if (IsEarthShoulderOrSlopeComponent(info.CauKien))
+            {
+                info.VatLieu = "Đất nền";
+            }
+            return info;
+        }
+
         public static LayerBimInfo ParseLayerName(string layerName) => ParseLayerName(layerName, null);
 
         public static LayerBimInfo ParseLayerName(string layerName, IEnumerable<string>? allLayerNames)
+            => FinalizeLayerBimInfo(ParseLayerNameCore(layerName, allLayerNames));
+
+        private static LayerBimInfo ParseLayerNameCore(string layerName, IEnumerable<string>? allLayerNames)
         {
             var result = new LayerBimInfo();
             if (string.IsNullOrWhiteSpace(layerName)) return result;

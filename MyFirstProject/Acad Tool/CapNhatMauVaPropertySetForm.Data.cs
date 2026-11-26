@@ -159,6 +159,11 @@ namespace Civil3DCsharp
                         vatLieu = parsedInfo.VatLieu;
                     }
 
+                    if (IsEarthShoulderOrSlopeComponent(cauKien))
+                    {
+                        vatLieu = "Đất nền";
+                    }
+
                     string doChat = ExtractDoChat(vatLieu);
                     if (string.IsNullOrEmpty(doChat)) doChat = ExtractDoChat(name);
                     if (string.IsNullOrEmpty(doChat)) doChat = ExtractDoChat(cauKien);

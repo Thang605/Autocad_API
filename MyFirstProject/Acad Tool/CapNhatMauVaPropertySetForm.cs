@@ -136,10 +136,20 @@ namespace Civil3DCsharp
 
         private void OnCauKienOrVatLieuCellChanged(DataGridViewRow row, LayerBimRowModel model, bool editedCauKien)
         {
+            bool autoAssignedEarthMaterial = false;
             if (editedCauKien)
+            {
                 model.CauKien = row.Cells["colCauKien"].Value?.ToString()?.Trim() ?? "";
+                if (IsEarthShoulderOrSlopeComponent(model.CauKien))
+                {
+                    model.VatLieu = "Đất nền";
+                    autoAssignedEarthMaterial = true;
+                }
+            }
             else
+            {
                 model.VatLieu = row.Cells["colVatLieu"].Value?.ToString()?.Trim() ?? "";
+            }
 
             bool keepCustom = model.SelectedPresetCode == "CUSTOM";
             if (keepCustom)
@@ -170,7 +180,8 @@ namespace Civil3DCsharp
             try
             {
                 row.Cells["colCheck"].Value = model.IsSelected;
-                if (!editedCauKien && !string.Equals(row.Cells["colVatLieu"].Value?.ToString(), model.VatLieu, StringComparison.Ordinal))
+                if ((!editedCauKien || autoAssignedEarthMaterial) &&
+                    !string.Equals(row.Cells["colVatLieu"].Value?.ToString(), model.VatLieu, StringComparison.Ordinal))
                 {
                     EnsureVatLieuComboItem(model.VatLieu);
                     row.Cells["colVatLieu"].Value = model.VatLieu;

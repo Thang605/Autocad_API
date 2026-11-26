@@ -81,7 +81,8 @@ namespace Civil3DCsharp
         {
             bool hasLeDat = loaded.Any(p => NormalizeCompact(p.MaterialName) == "LEDAT");
             bool hasRanhDat = loaded.Any(p => NormalizeCompact(p.MaterialName) == "RANHDAT");
-            if (hasLeDat && hasRanhDat) return;
+            bool hasDatNen = loaded.Any(p => NormalizeCompact(p.MaterialName) == "DATNEN");
+            if (hasLeDat && hasRanhDat && hasDatNen) return;
 
             var btnc125 = loaded.FirstOrDefault(p => NormalizeCompact(p.MaterialName) == "BETONGNHUACHAT125");
             if (btnc125 != null && btnc125.R == 80 && btnc125.G == 80 && btnc125.B == 80)
@@ -116,6 +117,20 @@ namespace Civil3DCsharp
                     G = 80,
                     B = 50,
                     Keywords = new[] { "Rãnh đất", "RanhDat" }
+                });
+            }
+
+            if (!hasDatNen)
+            {
+                loaded.Add(new BimStandardPreset
+                {
+                    Code = "1.21",
+                    GroupName = "ĐƯỜNG GIAO THÔNG",
+                    MaterialName = "Đất nền",
+                    R = 80,
+                    G = 80,
+                    B = 50,
+                    Keywords = new[] { "Đất nền", "Taluy", "Ta luy" }
                 });
             }
 
