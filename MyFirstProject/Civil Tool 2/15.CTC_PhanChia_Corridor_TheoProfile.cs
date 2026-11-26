@@ -88,47 +88,16 @@ namespace Civil3DCsharp
                                 {
                                     ed.WriteMessage($"\nĐang chia Region '{regionToSplit.Name}' tại lý trình {splitStation:F3}...");
                                     
+                                    // Use the native split to retain Targets, frequencies and stations.
+                                    // Any exception escapes to the transaction rollback below.
                                     double originalEndStation = regionToSplit.EndStation;
-                                    ObjectId assemblyId = regionToSplit.AssemblyId;
-                                    string originalName = regionToSplit.Name;
-
-                                    // 1. Cập nhật lý trình kết thúc của Region hiện tại thành điểm chia
-                                    regionToSplit.EndStation = splitStation;
-
-                                    // 2. Tạo Region mới từ điểm chia đến lý trình kết thúc ban đầu
-                                    string newRegionName = $"{originalName}_Split_{Math.Round(splitStation)}";
-                                    
-                                    // Đảm bảo tên không bị trùng
-                                    int counter = 1;
-                                    string tempName = newRegionName;
-                                    while (true)
-                                    {
-                                        bool isExist = false;
-                                        foreach (BaselineRegion r in baseline.BaselineRegions)
-                                        {
-                                            if (r.Name.Equals(tempName, StringComparison.OrdinalIgnoreCase))
-                                            {
-                                                isExist = true;
-                                                break;
-                                            }
-                                        }
-                                        if (!isExist) break;
-                                        
-                                        tempName = $"{newRegionName}_{counter}";
-                                        counter++;
-                                    }
-                                    newRegionName = tempName;
-
-                                    try
-                                    {
-                                        baseline.BaselineRegions.Add(newRegionName, assemblyId, splitStation, originalEndStation);
-                                        anySplit = true;
-                                        ed.WriteMessage($"\n  -> Đã tạo Region mới: '{newRegionName}' ({splitStation:F3} đến {originalEndStation:F3})");
-                                    }
-                                    catch (Exception ex)
-                                    {
-                                        ed.WriteMessage($"\n  -> Lỗi khi tạo Region mới: {ex.Message}");
-                                    }
+                                    var splitRegion = regionToSplit.Split(splitStation);
+                                    if (splitRegion == null ||
+                                        Math.Abs(regionToSplit.EndStation - splitStation) > 1e-6 ||
+                                        Math.Abs(splitRegion.StartStation - splitStation) > 1e-6 ||
+                                        Math.Abs(splitRegion.EndStation - originalEndStation) > 1e-6)
+                                        throw new InvalidOperationException("Chia Region không đầy đủ; đã hủy thay đổi.");
+                                    anySplit = true;
                                 }
                             }
                         }

@@ -266,8 +266,9 @@ namespace MyFirstProject.Civil_Tool_2
             if (inputPoints == null || inputPoints.Count < 3)
                 throw new ArgumentException("Đường bao cần tối thiểu 3 đỉnh để tạo 3D Solid.");
 
-            if (thickness <= 1e-5)
-                throw new ArgumentException("Độ dày cần lớn hơn 0.");
+            if (!double.IsFinite(thickness) || thickness <= 1e-5 ||
+                inputPoints.Any(p => !double.IsFinite(p.X) || !double.IsFinite(p.Y) || !double.IsFinite(p.Z)))
+                throw new ArgumentException("Độ dày và tọa độ phải hữu hạn, độ dày lớn hơn 0.");
 
             List<Point3d> pts = new List<Point3d>(inputPoints);
             int n = pts.Count;
@@ -303,8 +304,8 @@ namespace MyFirstProject.Civil_Tool_2
 
             // 3. TAM GIÁC HÓA 2D (EAR CLIPPING TRIANGULATION) CHO BỀ MẶT 3D LỒI LÕM
             List<(int, int, int)> triangles = Triangulate2D(pts);
-            if (triangles.Count == 0)
-                throw new InvalidOperationException("Không thể tam giác hóa bề mặt đa giác từ các đỉnh Feature Line.");
+            if (triangles.Count != pts.Count - 2)
+                throw new InvalidOperationException("Tam giác hóa không đầy đủ; giữ nguyên đường bao nguồn.");
 
             // 4. DỰNG KHỐI SUBDMESH KÍN WATERTIGHT VÀ CONVERT THÀNH SOLID3D
             try
@@ -435,53 +436,40 @@ namespace MyFirstProject.Civil_Tool_2
         private static Solid3d CreateSolidFromTriangularPrisms(List<Point3d> topPoints, List<(int, int, int)> triangles, Vector3d extrudeVec)
         {
             Solid3d totalSolid = null;
-            SweepOptions options = new SweepOptions();
-
-            foreach (var (u, v, w) in triangles)
+            try
             {
-                Point3d a = topPoints[u];
-                Point3d b = topPoints[v];
-                Point3d c = topPoints[w];
-
-                using (DBObjectCollection curves = new DBObjectCollection())
+                foreach (var (u, v, w) in triangles)
                 {
-                    curves.Add(new Line(a, b));
-                    curves.Add(new Line(b, c));
-                    curves.Add(new Line(c, a));
-
-                    using (DBObjectCollection regions = CadRegion.CreateFromCurves(curves))
+                    using var curves = new DBObjectCollection();
+                    using var ab = new Line(topPoints[u], topPoints[v]);
+                    using var bc = new Line(topPoints[v], topPoints[w]);
+                    using var ca = new Line(topPoints[w], topPoints[u]);
+                    curves.Add(ab); curves.Add(bc); curves.Add(ca);
+                    using var regions = CadRegion.CreateFromCurves(curves);
+                    try
                     {
-                        if (regions != null && regions.Count > 0 && regions[0] is CadRegion reg)
-                        {
-                            Solid3d prism = new Solid3d();
-                            prism.CreateExtrudedSolid(reg, extrudeVec, options);
-
-                            if (totalSolid == null)
-                            {
-                                totalSolid = prism;
-                            }
-                            else
-                            {
-                                try
-                                {
-                                    totalSolid.BooleanOperation(BooleanOperationType.BoolUnite, prism);
-                                    prism.Dispose();
-                                }
-                                catch
-                                {
-                                    // Nếu không thể unite lăng trụ này, bỏ qua để giữ khối tổng
-                                    prism.Dispose();
-                                }
-                            }
-                        }
+                        if (regions.Count != 1 || regions[0] is not CadRegion reg)
+                            throw new InvalidOperationException("Không tạo đủ mặt lăng trụ; giữ nguyên nguồn.");
+                        using var prism = new Solid3d();
+                        using var options = new SweepOptions();
+                        prism.CreateExtrudedSolid(reg, extrudeVec, options);
+                        if (totalSolid == null) totalSolid = (Solid3d)prism.Clone();
+                        else totalSolid.BooleanOperation(BooleanOperationType.BoolUnite, prism);
+                    }
+                    finally
+                    {
+                        foreach (DBObject region in regions) region.Dispose();
                     }
                 }
+                if (totalSolid == null)
+                    throw new InvalidOperationException("Không thể tạo các lăng trụ 3D.");
+                return totalSolid;
             }
-
-            if (totalSolid == null)
-                throw new InvalidOperationException("Không thể tạo các lăng trụ 3D từ các tam giác bề mặt.");
-
-            return totalSolid;
+            catch
+            {
+                totalSolid?.Dispose();
+                throw;
+            }
         }
 
         public static List<(int, int, int)> Triangulate2D(List<Point3d> pts)
@@ -544,9 +532,7 @@ namespace MyFirstProject.Civil_Tool_2
 
                 if (!earFound)
                 {
-                    // Fallback tránh treo vòng lặp nếu đa giác tự cắt nhẹ
-                    triangles.Add((V[0], V[1], V[2]));
-                    V.RemoveAt(1);
+                    throw new InvalidOperationException("Đường bao suy biến hoặc tự cắt; không tạo khối thiếu/sai tam giác.");
                 }
             }
 

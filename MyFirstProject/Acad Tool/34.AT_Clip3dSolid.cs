@@ -63,13 +63,7 @@ namespace Civil3DCsharp
             List<ObjectId> allSurfaceIds = new List<ObjectId>();
             int convertedBodyCount = 0;
 
-            PrepareTargetsAndConvertBodies(doc, form.SelectedSolidIds, allSolidIds, allSurfaceIds, out convertedBodyCount);
-
-            if (allSolidIds.Count == 0 && allSurfaceIds.Count == 0)
-            {
-                ed.WriteMessage("\n[Lỗi] Không có khối 3D Solid, Body hoặc Surface hợp lệ nào để cắt.");
-                return;
-            }
+            var convertedSources = new Dictionary<ObjectId, ObjectId>();
 
             using (DocumentLock docLock = doc.LockDocument())
             {
@@ -77,6 +71,8 @@ namespace Civil3DCsharp
                 {
                     try
                     {
+                        PrepareTargetsAndConvertBodies(doc, form.SelectedSolidIds, allSolidIds, allSurfaceIds,
+                            out convertedBodyCount, tr, convertedSources);
                         // 1. Thu thập các khối Solid3d và Surface hợp lệ và tính toán Z min/max
                         List<Solid3d> targetSolids = new List<Solid3d>();
                         List<AcDbSurface> targetSurfaces = new List<AcDbSurface>();
@@ -156,7 +152,7 @@ namespace Civil3DCsharp
                             }
                         }
 
-                        if (baseCutters.Count == 0)
+                        if (baseCutters.Count != form.SelectedBoundaryIds.Count || baseCutters.Count == 0)
                         {
                             ed.WriteMessage("\n[Lỗi] Không thể tạo khối dao cắt từ bất kỳ ranh giới Polyline nào được chọn.");
                             return;
@@ -232,6 +228,7 @@ namespace Civil3DCsharp
                                     {
                                         if (!insideClone.IsErased) insideClone.Erase(true);
                                         if (!cutterClone.IsErased) cutterClone.Erase(true);
+                                        throw;
                                     }
                                 }
                                 if (!anyCreated)
@@ -242,7 +239,7 @@ namespace Civil3DCsharp
                             else if (form.ClipMode == ClipSolidMode.KeepOutside)
                             {
                                 double origVolume = 0.0;
-                                try { origVolume = originalSolid.MassProperties.Volume; } catch { }
+                                try { origVolume = originalSolid.MassProperties.Volume; } catch { throw; }
 
                                 Solid3d outsideClone = (Solid3d)originalSolid.Clone();
                                 outsideClone.RecordHistory = false;
@@ -269,13 +266,14 @@ namespace Civil3DCsharp
                                     catch
                                     {
                                         if (!cutterClone.IsErased) cutterClone.Erase(true);
+                                        throw;
                                     }
                                 }
 
                                 if (IsValidSolid(outsideClone))
                                 {
                                     double remainingVol = 0.0;
-                                    try { remainingVol = outsideClone.MassProperties.Volume; } catch { }
+                                    try { remainingVol = outsideClone.MassProperties.Volume; } catch { throw; }
 
                                     // Nếu thể tích còn lại gần bằng 0 -> solid bị cutter trừ sạch hoàn toàn
                                     if (origVolume > 1e-6 && remainingVol <= 1e-6)
@@ -298,9 +296,9 @@ namespace Civil3DCsharp
                                 }
                                 else
                                 {
+                                    isCompletelyInside = outsideClone.IsNull;
                                     outsideClone.Erase(true);
-                                    // Phép Subtract làm solid biến mất -> kiểm tra xem có phải nằm trọn bên trong ranh giới
-                                    isCompletelyInside = CheckIfSolidIntersectsCutters(originalSolid, baseCutters, targetSpace, tr);
+                                    // Only a null ACIS body after successful subtraction proves complete removal.
                                     if (!isCompletelyInside)
                                     {
                                         unaffectedCount++;
@@ -352,6 +350,7 @@ namespace Civil3DCsharp
                                     {
                                         if (!insideClone.IsErased) insideClone.Erase(true);
                                         if (!cutterIn.IsErased) cutterIn.Erase(true);
+                                        throw;
                                     }
                                 }
 
@@ -377,6 +376,7 @@ namespace Civil3DCsharp
                                     catch
                                     {
                                         if (!cutterOut.IsErased) cutterOut.Erase(true);
+                                        throw;
                                     }
                                 }
 
@@ -446,7 +446,7 @@ namespace Civil3DCsharp
                                                 }
                                             }
                                         }
-                                        catch { }
+                                        catch { throw; }
                                     }
                                 }
                                 if (!anyCreated) unaffectedCount++;
@@ -463,13 +463,14 @@ namespace Civil3DCsharp
                                         try
                                         {
                                             AcDbSurface res = outsideClone.BooleanSubtract(cutterClone);
-                                            if (res != null && res != outsideClone)
+                                            if (res == null) throw new InvalidOperationException("Boolean Surface không trả kết quả xác định; giữ nguyên nguồn.");
+                                            if (res != outsideClone)
                                             {
                                                 outsideClone.Dispose();
                                                 outsideClone = res;
                                             }
                                         }
-                                        catch { }
+                                        catch { throw; }
                                     }
                                 }
 
@@ -488,6 +489,7 @@ namespace Civil3DCsharp
                                     else
                                     {
                                         outsideClone.Dispose();
+                                        throw new InvalidOperationException("Không kiểm chứng được Surface sau phép trừ; đã hủy để giữ nguyên nguồn.");
                                     }
                                 }
                                 if (!anyCreated) unaffectedCount++;
@@ -520,7 +522,7 @@ namespace Civil3DCsharp
                                                 }
                                             }
                                         }
-                                        catch { }
+                                        catch { throw; }
                                     }
                                 }
 
@@ -535,13 +537,14 @@ namespace Civil3DCsharp
                                         try
                                         {
                                             AcDbSurface res = outsideClone.BooleanSubtract(cutterOut);
-                                            if (res != null && res != outsideClone)
+                                            if (res == null) throw new InvalidOperationException("Boolean Surface không trả kết quả xác định; giữ nguyên nguồn.");
+                                            if (res != outsideClone)
                                             {
                                                 outsideClone.Dispose();
                                                 outsideClone = res;
                                             }
                                         }
-                                        catch { }
+                                        catch { throw; }
                                     }
                                 }
 
@@ -560,6 +563,7 @@ namespace Civil3DCsharp
                                     else
                                     {
                                         outsideClone.Dispose();
+                                        throw new InvalidOperationException("Không kiểm chứng được Surface sau phép trừ; đã hủy để giữ nguyên nguồn.");
                                     }
                                 }
                             }
@@ -572,6 +576,20 @@ namespace Civil3DCsharp
                             }
                         }
 
+                        // Remove Body sources only when their converted replacement was successfully consumed.
+                        int erasedBodies = 0;
+                        foreach (var pair in convertedSources)
+                        {
+                            var replacement = (Entity)tr.GetObject(pair.Key, OpenMode.ForWrite, true);
+                            if (replacement.IsErased && form.DeleteOriginal)
+                            {
+                                var source = (Body)tr.GetObject(pair.Value, OpenMode.ForWrite);
+                                UnlockLayerIfLocked(db, tr, source.LayerId);
+                                source.Erase();
+                                erasedBodies++;
+                            }
+                            else if (!replacement.IsErased) replacement.Erase();
+                        }
                         foreach (Solid3d cutter in baseCutters)
                         {
                             cutter.Dispose();
@@ -593,9 +611,9 @@ namespace Civil3DCsharp
                             ed.WriteMessage($"\n  • Số phần tạo ra bên trong:                {totalInside} ({createdInsideCount} Solid, {createdSurfaceInsideCount} Surface)" + (form.AssignLayer ? $" (Layer: {form.LayerInside})" : ""));
                         if (totalOutside > 0)
                             ed.WriteMessage($"\n  • Số phần cắt còn lại bên ngoài:           {totalOutside} ({createdOutsideCount} Solid, {createdSurfaceOutsideCount} Surface)" + (form.AssignLayer ? $" (Layer: {form.LayerOutside})" : ""));
-                        int totalErased = erasedOriginalCount + erasedOriginalSurfaceCount + convertedBodyCount;
+                        int totalErased = erasedOriginalCount + erasedOriginalSurfaceCount + erasedBodies;
                         if (totalErased > 0)
-                            ed.WriteMessage($"\n  • Tổng đối tượng gốc đã xóa:               {totalErased} ({erasedOriginalCount} Solid, {convertedBodyCount} Body, {erasedOriginalSurfaceCount} Surface)");
+                            ed.WriteMessage($"\n  • Tổng đối tượng gốc đã xóa:               {totalErased} ({erasedOriginalCount} Solid, {erasedBodies} Body, {erasedOriginalSurfaceCount} Surface)");
                         if (unaffectedCount > 0)
                             ed.WriteMessage($"\n  • Số đối tượng ngoài ranh giới (giữ nguyên): {unaffectedCount}");
                         if (failedCount > 0)
@@ -617,7 +635,7 @@ namespace Civil3DCsharp
             List<ObjectId> selectedIds,
             List<ObjectId> outSolidIds,
             List<ObjectId> outSurfaceIds,
-            out int convertedBodyCount)
+            out int convertedBodyCount, Transaction tr, Dictionary<ObjectId, ObjectId> convertedSources)
         {
             convertedBodyCount = 0;
             Database db = doc.Database;
@@ -650,134 +668,41 @@ namespace Civil3DCsharp
 
             ed.WriteMessage($"\n[Phát hiện Body]: Tìm thấy {bodyIds.Count} đối tượng Body. Đang tự động chuyển đổi sang Surface / Solid3d...");
 
-            // Thử chuyển đổi Native trong một transaction nhanh
-            List<ObjectId> remainingBodies = new List<ObjectId>();
-            using (DocumentLock bLock = doc.LockDocument())
+            foreach (ObjectId bodyId in bodyIds)
             {
-                using (Transaction tr = db.TransactionManager.StartTransaction())
+                var body = (Body)tr.GetObject(bodyId, OpenMode.ForRead);
+                Entity converted = null;
+                using (var candidate = new Solid3d())
                 {
-                    BlockTableRecord currentSpace = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForWrite);
-
-                    foreach (ObjectId bId in bodyIds)
+                    try
                     {
-                        if (bId.IsNull || !bId.IsValid || bId.IsErased) continue;
-                        Body b = tr.GetObject(bId, OpenMode.ForWrite) as Body;
-                        if (b == null || b.IsErased) continue;
-
-                        UnlockLayerIfLocked(db, tr, b.LayerId);
-
-                        bool converted = false;
-
-                        // Thử 1: Chuyển thành Solid3d nếu là solid kín
-                        try
-                        {
-                            Solid3d testSolid = new Solid3d();
-                            testSolid.CreateFrom(b);
-                            testSolid.SetDatabaseDefaults();
-                            testSolid.LayerId = b.LayerId;
-                            testSolid.Color = b.Color;
-                            currentSpace.AppendEntity(testSolid);
-                            tr.AddNewlyCreatedDBObject(testSolid, true);
-                            outSolidIds.Add(testSolid.ObjectId);
-                            b.Erase(true);
-                            converted = true;
-                            convertedBodyCount++;
-                        }
-                        catch { }
-
-                        // Thử 2: Chuyển thành Surface qua Native API
-                        if (!converted)
-                        {
-                            try
-                            {
-                                AcDbSurface testSurf = AcDbSurface.CreateFrom(b);
-                                if (testSurf != null)
-                                {
-                                    testSurf.SetDatabaseDefaults();
-                                    testSurf.LayerId = b.LayerId;
-                                    testSurf.Color = b.Color;
-                                    currentSpace.AppendEntity(testSurf);
-                                    tr.AddNewlyCreatedDBObject(testSurf, true);
-                                    outSurfaceIds.Add(testSurf.ObjectId);
-                                    b.Erase(true);
-                                    converted = true;
-                                    convertedBodyCount++;
-                                }
-                            }
-                            catch { }
-                        }
-
-                        if (!converted)
-                        {
-                            remainingBodies.Add(bId);
-                        }
+                        candidate.CreateFrom(body);
+                        if (IsValidSolid(candidate)) converted = (Solid3d)candidate.Clone();
                     }
-                    tr.Commit();
+                    catch { }
                 }
-            }
-
-            // Với các Body còn lại chưa chuyển được bằng Native API -> Dùng lệnh CONVTOSURFACE của AutoCAD
-            if (remainingBodies.Count > 0)
-            {
-                List<ObjectId> newAppendedIds = new List<ObjectId>();
-                void OnAppended(object sender, ObjectEventArgs args)
+                if (converted == null)
                 {
-                    if (args.DBObject is AcDbSurface || args.DBObject is Solid3d)
-                    {
-                        newAppendedIds.Add(args.DBObject.ObjectId);
-                    }
+                    try { converted = AcDbSurface.CreateFrom(body); }
+                    catch { }
                 }
-
-                db.ObjectAppended += OnAppended;
-                try
+                if (converted == null)
                 {
-                    SelectionSet ss = SelectionSet.FromObjectIds(remainingBodies.ToArray());
-                    ed.Command("._CONVTOSURFACE", ss, "");
+                    ed.WriteMessage($"\nKhông chuyển được Body {bodyId.Handle} bằng API; giữ nguyên nguồn, không chạy CONVTOSURFACE phá hủy nguồn.");
+                    continue;
                 }
-                catch (Exception ex)
+                using (converted)
                 {
-                    ed.WriteMessage($"\n[Cảnh báo khi chạy CONVTOSURFACE]: {ex.Message}");
-                }
-                finally
-                {
-                    db.ObjectAppended -= OnAppended;
-                }
-
-                foreach (ObjectId newId in newAppendedIds)
-                {
-                    if (newId.ObjectClass.IsDerivedFrom(solidClass))
-                    {
-                        outSolidIds.Add(newId);
-                        convertedBodyCount++;
-                    }
-                    else if (newId.ObjectClass.IsDerivedFrom(surfClass))
-                    {
-                        outSurfaceIds.Add(newId);
-                        convertedBodyCount++;
-                    }
-                }
-
-                // Xóa các Body gốc nếu chưa bị xóa
-                using (DocumentLock cleanLock = doc.LockDocument())
-                {
-                    using (Transaction trClean = db.TransactionManager.StartTransaction())
-                    {
-                        foreach (ObjectId bId in remainingBodies)
-                        {
-                            if (bId.IsNull || !bId.IsValid || bId.IsErased) continue;
-                            try
-                            {
-                                DBObject obj = trClean.GetObject(bId, OpenMode.ForWrite);
-                                if (obj != null && !obj.IsErased)
-                                {
-                                    UnlockLayerIfLocked(db, trClean, ((Entity)obj).LayerId);
-                                    obj.Erase(true);
-                                }
-                            }
-                            catch { }
-                        }
-                        trClean.Commit();
-                    }
+                    converted.SetDatabaseDefaults(db);
+                    converted.LayerId = body.LayerId;
+                    converted.Color = body.Color;
+                    var owner = (BlockTableRecord)tr.GetObject(body.OwnerId, OpenMode.ForWrite);
+                    owner.AppendEntity(converted);
+                    tr.AddNewlyCreatedDBObject(converted, true);
+                    convertedSources.Add(converted.ObjectId, bodyId);
+                    if (converted is Solid3d) outSolidIds.Add(converted.ObjectId);
+                    else outSurfaceIds.Add(converted.ObjectId);
+                    convertedBodyCount++;
                 }
             }
 
@@ -1084,14 +1009,13 @@ namespace Civil3DCsharp
 
         private static bool IsValidSolid(Solid3d solid)
         {
-            if (solid == null || solid.IsDisposed) return false;
-            try
-            {
-                var mp = solid.MassProperties;
-                if (mp.Volume > 1e-7) return true;
-            }
-            catch { }
-            return false;
+            if (solid == null || solid.IsDisposed)
+                throw new InvalidOperationException("Solid không hợp lệ; dừng để giữ nguyên nguồn.");
+            if (solid.IsNull) return false;
+            double volume = solid.MassProperties.Volume;
+            if (!double.IsFinite(volume) || volume <= 0)
+                throw new InvalidOperationException("Không xác nhận được thể tích Solid; giữ nguyên nguồn.");
+            return true;
         }
 
         private static bool CheckIfSolidIntersectsCutter(Solid3d solid, Solid3d cutter, BlockTableRecord space, Transaction tr, out double intersectVolume)

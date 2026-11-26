@@ -342,29 +342,15 @@ namespace Civil3DCsharp
                                         if (yt1 > y1 & yt2 < y2)
                                         {
 
-                                            double x = x1;
-                                            double yt11 = UtilitiesC3D.FindY(sectionDatumPoints, x, X, Y, Z);
-                                            double y11 = at * x + b;
-                                            while (Math.Abs(yt11 - y11) > 0.1)
-                                            {
-                                                yt11 = UtilitiesC3D.FindY(sectionDatumPoints, x, X, Y, Z);
-                                                y11 = at * x + b;
-                                                x += 0.1;
-                                            }
+                                            double x = MyFirstProject.Shared.Geometry.BoundedSampling.FindZero(
+                                                x1, x2, x => UtilitiesC3D.FindY(sectionDatumPoints, x, X, Y, Z) - (at * x + b), 0.1);
                                             x2 = x;
                                         }
                                         if (yt1 < y1 & yt2 > y2)
                                         {
 
-                                            double x = x1;
-                                            double yt11 = UtilitiesC3D.FindY(sectionDatumPoints, x, X, Y, Z);
-                                            double y11 = at * x + b;
-                                            while (Math.Abs(yt11 - y11) > 0.1)
-                                            {
-                                                yt11 = UtilitiesC3D.FindY(sectionDatumPoints, x, X, Y, Z);
-                                                y11 = at * x + b;
-                                                x += 0.1;
-                                            }
+                                            double x = MyFirstProject.Shared.Geometry.BoundedSampling.FindZero(
+                                                x1, x2, x => UtilitiesC3D.FindY(sectionDatumPoints, x, X, Y, Z) - (at * x + b), 0.1);
                                             x1 = x;
                                         }
                                         y1 = at * x1 + b;
@@ -404,7 +390,7 @@ namespace Civil3DCsharp
 
                 tr.Commit();
             }
-            catch (Autodesk.AutoCAD.Runtime.Exception e)
+            catch (System.Exception e)
             {
                 A.Ed.WriteMessage(e.Message);
             }
@@ -861,6 +847,11 @@ namespace Civil3DCsharp
                 CivSurface? civSurface = tr.GetObject(surfaceId, OpenMode.ForWrite) as CivSurface;
 
                 double khoangCachDiemMia = UserInput.GInt("Nhập khoảng cách điểm mia tối thiểu yêu cầu:");
+                if (!double.IsFinite(khoangCachDiemMia) || khoangCachDiemMia <= 0)
+                {
+                    A.Ed.WriteMessage("\nKhoảng cách điểm mia phải lớn hơn 0. Đã hủy, không thay đổi Surface.");
+                    return;
+                }
 
                 // chọn mặt phảng để get point
                 ObjectId surfaceId2 = UserInput.GSurfaceId("Chọn mặt phẳng để thêm điểm khóa cắt ngang");
@@ -957,14 +948,10 @@ namespace Civil3DCsharp
                     {
                         double x1 = sectionPoints[i - 1].Location.X;
                         double x2 = sectionPoints[i].Location.X;
-                        double c = Math.Abs(x2 - x1);
-
-                        int j = 0;
-                        while (Math.Abs(x2 - x1) > khoangCachDiemMia)
+                        foreach (double offset in MyFirstProject.Shared.Geometry.BoundedSampling.InteriorOffsets(x1, x2, khoangCachDiemMia))
                         {
-                            x1 = x1 + khoangCachDiemMia - j * 0.1;
 #pragma warning disable CS8602 // Dereference of a possibly null reference.
-                            alignment.PointLocation(sampleLine1.Station, x1, ref easthing, ref northing);
+                            alignment.PointLocation(sampleLine1.Station, offset, ref easthing, ref northing);
 #pragma warning restore CS8602 // Dereference of a possibly null reference.
 #pragma warning disable CS8602 // Dereference of a possibly null reference.
                             Point3d point3D_1 = new(easthing, northing, civSurface.FindElevationAtXY(easthing, northing));
@@ -972,7 +959,7 @@ namespace Civil3DCsharp
 #pragma warning disable CS8602 // Dereference of a possibly null reference.
                             civSurface2.AddVertex(point3D_1);
 #pragma warning restore CS8602 // Dereference of a possibly null reference.
-                            j++;
+
                         }
 
                     }
@@ -985,7 +972,7 @@ namespace Civil3DCsharp
 
                 tr.Commit();
             }
-            catch (Autodesk.AutoCAD.Runtime.Exception e)
+            catch (System.Exception e)
             {
                 A.Ed.WriteMessage(e.Message);
             }

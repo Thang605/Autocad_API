@@ -303,27 +303,25 @@ namespace Civil3DCsharp
                     }
                 }
 
-                // 8. Thêm các điểm PVI mới TRƯỚC (để đảm bảo profile luôn hợp lệ)
-                // Lưu ý: Nếu PVI mới trùng station với PVI cũ, AddPVI sẽ tự động cập nhật elevation
+                // Validate the complete replacement before changing any PVI.
+                stationElevations.Sort((a, b) => a.station.CompareTo(b.station));
+                for (int i = 0; i < stationElevations.Count; i++)
+                {
+                    var point = stationElevations[i];
+                    if (!double.IsFinite(point.station) || !double.IsFinite(point.elevation) ||
+                        point.station < alignment.StartingStation || point.station > alignment.EndingStation ||
+                        (i > 0 && point.station - stationElevations[i - 1].station <= 0.0001))
+                        throw new System.InvalidOperationException("Điểm PVI không hợp lệ hoặc trùng lý trình. Đã hủy toàn bộ điều chỉnh.");
+                }
+                polylineStartStation = stationElevations[0].station;
+                polylineEndStation = stationElevations[^1].station;
                 foreach (var (station, elevation) in stationElevations)
                 {
-                    try
-                    {
-                        // Kiểm tra nếu nằm trong giới hạn Alignment (cho phép mở rộng 1 chút vi sai số)
-                        if (station >= alignment.StartingStation - 0.001 && station <= alignment.EndingStation + 0.001)
-                        {
-                            targetProfile.PVIs.AddPVI(station, elevation);
-                            addedCount++;
-                        }
-                        else
-                        {
-                            A.Ed.WriteMessage($"\n Bỏ qua điểm tại station {station:F2} (ngoài phạm vi alignment)");
-                        }
-                    }
-                    catch (System.Exception ex)
-                    {
-                        A.Ed.WriteMessage($"\n Lỗi thêm PVI tại station {station:F2}: {ex.Message}");
-                    }
+                    ProfilePVI existing = targetProfile.PVIs.Cast<ProfilePVI>()
+                        .FirstOrDefault(p => Math.Abs(p.RawStation - station) <= 0.0001);
+                    if (existing != null) existing.Elevation = elevation;
+                    else targetProfile.PVIs.AddPVI(station, elevation);
+                    addedCount++;
                 }
 
                 // 9. Xóa các PVI cũ SAU KHI đã thêm mới
@@ -351,7 +349,7 @@ namespace Civil3DCsharp
                     {
                          // Nếu Station này KHÔNG nằm trong danh sách điểm mới -> XÓA
                          // Nếu Station này CÓ nằm trong danh sách điểm mới -> GIỮ (vì nó là điểm vừa được update/add)
-                         if (!newStations.Contains(currentStation))
+                         if (!stationElevations.Any(point => Math.Abs(point.station - pvi.RawStation) <= 0.0001))
                          {
                              needsRemoval = true;
                          }
@@ -361,7 +359,7 @@ namespace Civil3DCsharp
                         // Logic tương tự: Chỉ xóa nếu nằm trong phạm vi VÀ không phải là điểm mới
                         if (pvi.RawStation >= polylineStartStation && pvi.RawStation <= polylineEndStation)
                         {
-                             if (!newStations.Contains(currentStation))
+                             if (!stationElevations.Any(point => Math.Abs(point.station - pvi.RawStation) <= 0.0001))
                              {
                                  needsRemoval = true;
                              }
@@ -370,15 +368,8 @@ namespace Civil3DCsharp
 
                     if (needsRemoval)
                     {
-                        try
-                        {
-                            targetProfile.PVIs.RemoveAt(i);
-                            removedCount++;
-                        }
-                        catch
-                        {
-                            // Bỏ qua lỗi nếu không xóa được (ví dụ PVI đầu/cuối còn lại duy nhất)
-                        }
+                        targetProfile.PVIs.RemoveAt(i);
+                        removedCount++;
                     }
                 }
 
@@ -390,7 +381,7 @@ namespace Civil3DCsharp
 
                 tr.Commit();
             }
-            catch (Autodesk.AutoCAD.Runtime.Exception e)
+            catch (System.Exception e)
             {
                 A.Ed.WriteMessage($"\n Lỗi: {e.Message}");
             }

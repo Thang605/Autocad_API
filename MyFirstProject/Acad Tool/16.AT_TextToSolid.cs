@@ -40,6 +40,8 @@ namespace Civil3DCsharp
 
         // Biến lưu trữ kết quả TXTEXP và cấu hình
         private static HashSet<long> _beforeHandles = new HashSet<long>();
+        private static Database? _stepDatabase;
+        private static readonly HashSet<ObjectId> _explodedCurveIds = new();
         private static List<TextSourceInfo> _textSourceInfos = new List<TextSourceInfo>();
         private static bool _useCustomColor = false;
         private static AcadColor? _solidColor = null;
@@ -140,8 +142,27 @@ namespace Civil3DCsharp
                 // Chọn tất cả text cần xử lý
                 ed.SetImpliedSelection(textIds.ToArray());
 
-                // Chạy TXTEXP rồi tự động gọi Step2
-                doc.SendStringToExecute("_.TXTEXP\n_AT_Text_To_Solid_Step2\n", true, false, false);
+                // Capture only objects appended by this synchronous TXTEXP invocation.
+                _stepDatabase = db;
+                _explodedCurveIds.Clear();
+                void CaptureCurve(object sender, ObjectEventArgs args)
+                {
+                    if (args.DBObject is Curve curve && !curve.ObjectId.IsNull)
+                        _explodedCurveIds.Add(curve.ObjectId);
+                }
+                db.ObjectAppended += CaptureCurve;
+                try
+                {
+                    ed.Command("_.TXTEXP");
+                }
+                catch (System.Exception ex)
+                {
+                    ed.WriteMessage($"\nTXTEXP thất bại; giữ các nét đã tạo: {ex.Message}");
+                    ResetState();
+                    return;
+                }
+                finally { db.ObjectAppended -= CaptureCurve; }
+                AT_TextToSolid_Step2();
             }
         }
 
@@ -158,6 +179,11 @@ namespace Civil3DCsharp
 
             ed.WriteMessage("\n\n→ Đang xử lý các đối tượng sinh ra từ TXTEXP...");
 
+            if (!ReferenceEquals(_stepDatabase, db))
+            {
+                ed.WriteMessage("\nBước 2 phải chạy trong đúng bản vẽ của Bước 1. Không thay đổi đối tượng.");
+                return;
+            }
             if (_beforeHandles.Count == 0 || _textSourceInfos.Count == 0)
             {
                 ed.WriteMessage("\n✗ Lỗi: Không có dữ liệu từ Bước 1. Vui lòng chạy lại AT_TextToSolid.");
@@ -173,9 +199,9 @@ namespace Civil3DCsharp
                 BlockTable bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
                 BlockTableRecord btr = (BlockTableRecord)tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForRead);
 
-                foreach (ObjectId objId in btr)
+                foreach (ObjectId objId in _explodedCurveIds)
                 {
-                    if (!_beforeHandles.Contains(objId.Handle.Value))
+                    if (objId.Database == db && objId.IsValid && !objId.IsErased && !_beforeHandles.Contains(objId.Handle.Value))
                     {
                         try
                         {
@@ -275,40 +301,28 @@ namespace Civil3DCsharp
             int totalCreatedCount = 0;
             int processedTextCount = 0;
 
-            // Xử lý tạo Hatch / 3D Solid cho từng nhóm Text
+            var successfullyProcessedIds = new List<ObjectId>();
+            // Each closed boundary is recorded only after its complete output succeeds.
             foreach (var kvp in textToCurvesMap)
             {
                 TextSourceInfo textInfo = kvp.Key;
                 List<ObjectId> curveIds = kvp.Value;
-
-                if (curveIds.Count == 0)
-                    continue;
-
-                bool success = false;
-                int count = 0;
-
-                if (_create3DSolid)
-                {
-                    success = Create3DSolidFromCurves(curveIds, db, ed, textInfo.Layer,
-                        _useCustomColor, _solidColor, textInfo.Color, _extrusionHeight, out count);
-                }
-                else
-                {
-                    success = CreateHatchFromCurves(curveIds, db, ed, textInfo.Layer,
-                        _useCustomColor, _solidColor, textInfo.Color, out count);
-                }
-
-                if (success)
+                if (curveIds.Count == 0) continue;
+                AcadColor color = _useCustomColor && _solidColor != null ? _solidColor : textInfo.Color;
+                int count = _create3DSolid
+                    ? ProcessPolylinesTo3DSolidBatch(curveIds, db, ed, _extrusionHeight, true, color, successfullyProcessedIds)
+                    : ProcessPolylinesToHatchBatch(curveIds, db, ed, true, color, successfullyProcessedIds);
+                if (count > 0)
                 {
                     totalCreatedCount += count;
                     processedTextCount++;
                 }
             }
 
-            // Xóa các curves tạm do TXTEXP sinh ra sau khi đã tạo Hatch/Solid
+            // Preserve ambiguous/open and failed sources; never infer consumption from result count.
             using (Transaction tr = db.TransactionManager.StartTransaction())
             {
-                foreach (ObjectId id in newCurveIds)
+                foreach (ObjectId id in successfullyProcessedIds.Distinct())
                 {
                     try
                     {
@@ -1174,6 +1188,7 @@ namespace Civil3DCsharp
                     {
                         pm?.MeterProgress();
                         PolyBoundaryNode root = rootNodes[j];
+                        using Transaction rootTr = db.TransactionManager.StartTransaction();
                         bool created = false;
 
                         // Tầng 1: Thử tạo Hatch phức hợp (Root + Holes)
@@ -1189,7 +1204,7 @@ namespace Civil3DCsharp
                                 hatch.Elevation = root.Elevation;
 
                                 btr.AppendEntity(hatch);
-                                tr.AddNewlyCreatedDBObject(hatch, true);
+                                rootTr.AddNewlyCreatedDBObject(hatch, true);
 
                                 hatch.SetHatchPattern(HatchPatternType.PreDefined, "SOLID");
                                 hatch.Associative = false;
@@ -1216,6 +1231,11 @@ namespace Civil3DCsharp
                             catch { }
                         }
 
+                        if (!created && root.Holes.Count > 0)
+                        {
+                            ed.WriteMessage("\nKhông tạo được Hatch đầy đủ lỗ; giữ nguyên nhóm nguồn.");
+                            continue;
+                        }
                         // Tầng 2: Fallback tạo hatch đơn lẻ cho root nếu không có holes hoặc hatch phức hợp lỗi
                         if (!created)
                         {
@@ -1229,7 +1249,7 @@ namespace Civil3DCsharp
                                 singleHatch.Elevation = root.Elevation;
 
                                 btr.AppendEntity(singleHatch);
-                                tr.AddNewlyCreatedDBObject(singleHatch, true);
+                                rootTr.AddNewlyCreatedDBObject(singleHatch, true);
 
                                 singleHatch.SetHatchPattern(HatchPatternType.PreDefined, "SOLID");
                                 singleHatch.Associative = false;
@@ -1247,13 +1267,13 @@ namespace Civil3DCsharp
                                 // Tầng 3: Fallback qua Region nếu AppendLoop với entity thất bại
                                 try
                                 {
-                                    Entity ent = (Entity)tr.GetObject(root.Id, OpenMode.ForRead);
+                                    Entity ent = (Entity)rootTr.GetObject(root.Id, OpenMode.ForRead);
                                     DBObjectCollection coll = new DBObjectCollection { ent };
                                     DBObjectCollection regColl = AcadRegion.CreateFromCurves(coll);
                                     if (regColl.Count > 0 && regColl[0] is AcadRegion reg)
                                     {
                                         ObjectId regId = btr.AppendEntity(reg);
-                                        tr.AddNewlyCreatedDBObject(reg, true);
+                                        rootTr.AddNewlyCreatedDBObject(reg, true);
 
                                         Hatch regHatch = new Hatch();
                                         regHatch.SetDatabaseDefaults();
@@ -1261,7 +1281,7 @@ namespace Civil3DCsharp
                                         regHatch.Color = (useCustomColor && customColor != null) ? customColor : root.Color;
 
                                         btr.AppendEntity(regHatch);
-                                        tr.AddNewlyCreatedDBObject(regHatch, true);
+                                        rootTr.AddNewlyCreatedDBObject(regHatch, true);
 
                                         regHatch.SetHatchPattern(HatchPatternType.PreDefined, "SOLID");
                                         regHatch.Associative = false;
@@ -1294,7 +1314,7 @@ namespace Civil3DCsharp
                                         holeHatch.Elevation = hole.Elevation;
 
                                         btr.AppendEntity(holeHatch);
-                                        tr.AddNewlyCreatedDBObject(holeHatch, true);
+                                        rootTr.AddNewlyCreatedDBObject(holeHatch, true);
 
                                         holeHatch.SetHatchPattern(HatchPatternType.PreDefined, "SOLID");
                                         holeHatch.Associative = false;
@@ -1310,6 +1330,7 @@ namespace Civil3DCsharp
                                 }
                             }
                         }
+                        if (created) rootTr.Commit();
                     }
 
                     tr.Commit();
@@ -1450,14 +1471,12 @@ namespace Civil3DCsharp
                                         Entity holeEnt = (Entity)tr.GetObject(hole.Id, OpenMode.ForRead);
                                         DBObjectCollection holeCurveColl = new DBObjectCollection { holeEnt };
                                         DBObjectCollection holeRegColl = AcadRegion.CreateFromCurves(holeCurveColl);
-                                        if (holeRegColl.Count > 0 && holeRegColl[0] is AcadRegion holeRegion)
-                                        {
+                                        if (holeRegColl.Count != 1 || holeRegColl[0] is not AcadRegion holeRegion)
+                                            throw new System.InvalidOperationException("Không tạo được lỗ; giữ nguyên toàn bộ nhóm nguồn.");
+                                        using (holeRegion)
                                             rootRegion.BooleanOperation(BooleanOperationType.BoolSubtract, holeRegion);
-                                            holeRegion.Dispose();
-                                            processedCurveIds.Add(hole.Id);
-                                        }
                                     }
-                                    catch { }
+                                    catch { throw; }
                                 }
 
                                 Solid3d solid = new Solid3d();
@@ -1472,6 +1491,7 @@ namespace Civil3DCsharp
                                 rootRegion.Dispose();
                                 totalCreated++;
                                 processedCurveIds.Add(root.Id);
+                                processedCurveIds.AddRange(root.Holes.Select(hole => hole.Id));
                             }
                         }
                         catch { }
@@ -1564,7 +1584,7 @@ namespace Civil3DCsharp
 
                         if (count > 0)
                         {
-                            processedCurveIds.AddRange(unclosedCurveIds);
+                            ed.WriteMessage("\nGiữ nét rời nguồn: chưa xác định chắc chắn từng nét đã được Region sử dụng.");
                         }
                     }
                     tr.Commit();
@@ -1637,7 +1657,7 @@ namespace Civil3DCsharp
 
                         if (count > 0)
                         {
-                            processedCurveIds.AddRange(unclosedCurveIds);
+                            ed.WriteMessage("\nGiữ nét rời nguồn: chưa xác định chắc chắn từng nét đã được Region sử dụng.");
                         }
                     }
                     tr.Commit();
@@ -1791,6 +1811,8 @@ namespace Civil3DCsharp
 
         private static void ResetState()
         {
+            _stepDatabase = null;
+            _explodedCurveIds.Clear();
             _beforeHandles.Clear();
             _textSourceInfos.Clear();
             _useCustomColor = false;
