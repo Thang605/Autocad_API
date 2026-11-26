@@ -69,6 +69,8 @@ namespace Civil3DCsharp
             {
                 using (Transaction tr = db.TransactionManager.StartTransaction())
                 {
+                    var baseCutters = new List<Solid3d>();
+                    string currentStep = "Chuẩn bị đối tượng";
                     try
                     {
                         PrepareTargetsAndConvertBodies(doc, form.SelectedSolidIds, allSolidIds, allSurfaceIds,
@@ -122,31 +124,33 @@ namespace Civil3DCsharp
                         double extrusionHeight = targetMaxZ - targetMinZ;
                         if (extrusionHeight < 0.1) extrusionHeight = 10.0;
 
-                        List<Solid3d> baseCutters = new List<Solid3d>();
-
                         foreach (ObjectId bId in form.SelectedBoundaryIds)
                         {
                             if (bId.IsNull || !bId.IsValid || bId.IsErased) continue;
+                            currentStep = $"Tạo dao cắt từ ranh {bId.Handle}";
                             Entity boundaryEnt = tr.GetObject(bId, OpenMode.ForRead) as Entity;
                             if (boundaryEnt == null) continue;
 
                             Region region = CreateRegionFromEntity(boundaryEnt, tr, ed);
                             if (region != null)
                             {
+                                Solid3d cutter = null;
                                 try
                                 {
-                                    Solid3d cutter = new Solid3d();
+                                    cutter = new Solid3d();
                                     cutter.RecordHistory = false;
                                     cutter.Extrude(region, extrusionHeight, 0.0);
                                     cutter.TransformBy(Matrix3d.Displacement(new Vector3d(0, 0, targetMinZ)));
                                     baseCutters.Add(cutter);
+                                    cutter = null; // baseCutters owns the native object now.
                                 }
                                 catch (Exception ex)
                                 {
-                                    ed.WriteMessage($"\n[Lỗi khi tạo khối đùn dao cắt]: {ex.Message}");
+                                    ed.WriteMessage($"\n[Lỗi khi tạo khối đùn dao cắt, ranh {bId.Handle}]: {ex.Message}");
                                 }
                                 finally
                                 {
+                                    cutter?.Dispose();
                                     region.Dispose();
                                 }
                             }
@@ -182,6 +186,7 @@ namespace Civil3DCsharp
 
                         foreach (Solid3d originalSolid in targetSolids)
                         {
+                            currentStep = $"Solid {originalSolid.Handle}, layer {originalSolid.Layer}, {form.ClipMode}";
                             totalProcessed++;
                             bool anyCreated = false;
 
@@ -212,8 +217,10 @@ namespace Civil3DCsharp
 
                                     try
                                     {
-                                        insideClone.BooleanOperation(BooleanOperationType.BoolIntersect, cutterClone);
-                                        if (IsValidSolid(insideClone))
+                                        Clip3dSolidBoolean.Apply(ref insideClone, cutterClone,
+                                            BooleanOperationType.BoolIntersect, targetSpace, tr, ed,
+                                            $"Solid {originalSolid.Handle}, ranh {form.SelectedBoundaryIds[baseCutters.IndexOf(baseCutter)].Handle}");
+                                        if (!insideClone.IsErased && IsValidSolid(insideClone))
                                         {
                                             if (form.AssignLayer) insideClone.Layer = form.LayerInside;
                                             createdInsideCount++;
@@ -221,7 +228,7 @@ namespace Civil3DCsharp
                                         }
                                         else
                                         {
-                                            insideClone.Erase(true);
+                                            if (!insideClone.IsErased) insideClone.Erase(true);
                                         }
                                     }
                                     catch
@@ -251,7 +258,7 @@ namespace Civil3DCsharp
 
                                 foreach (Solid3d baseCutter in baseCutters)
                                 {
-                                    if (!IsValidSolid(outsideClone)) break;
+                                    if (outsideClone.IsErased || !IsValidSolid(outsideClone)) break;
 
                                     Solid3d cutterClone = (Solid3d)baseCutter.Clone();
                                     cutterClone.RecordHistory = false;
@@ -261,7 +268,9 @@ namespace Civil3DCsharp
 
                                     try
                                     {
-                                        outsideClone.BooleanOperation(BooleanOperationType.BoolSubtract, cutterClone);
+                                        isCompletelyInside = !Clip3dSolidBoolean.Apply(ref outsideClone, cutterClone,
+                                            BooleanOperationType.BoolSubtract, targetSpace, tr, ed,
+                                            $"Solid {originalSolid.Handle}, ranh {form.SelectedBoundaryIds[baseCutters.IndexOf(baseCutter)].Handle}");
                                     }
                                     catch
                                     {
@@ -270,7 +279,7 @@ namespace Civil3DCsharp
                                     }
                                 }
 
-                                if (IsValidSolid(outsideClone))
+                                if (!outsideClone.IsErased && IsValidSolid(outsideClone))
                                 {
                                     double remainingVol = 0.0;
                                     try { remainingVol = outsideClone.MassProperties.Volume; } catch { throw; }
@@ -279,12 +288,12 @@ namespace Civil3DCsharp
                                     if (origVolume > 1e-6 && remainingVol <= 1e-6)
                                     {
                                         isCompletelyInside = true;
-                                        outsideClone.Erase(true);
+                                        if (!outsideClone.IsErased) outsideClone.Erase(true);
                                     }
                                     // Nếu thể tích không đổi so với ban đầu -> solid này nằm hoàn toàn ở ngoài ranh giới
                                     else if (origVolume > 1e-6 && Math.Abs(remainingVol - origVolume) < 1e-5)
                                     {
-                                        outsideClone.Erase(true);
+                                        if (!outsideClone.IsErased) outsideClone.Erase(true);
                                         unaffectedCount++;
                                     }
                                     else
@@ -296,8 +305,8 @@ namespace Civil3DCsharp
                                 }
                                 else
                                 {
-                                    isCompletelyInside = outsideClone.IsNull;
-                                    outsideClone.Erase(true);
+                                    isCompletelyInside = isCompletelyInside || outsideClone.IsNull;
+                                    if (!outsideClone.IsErased) outsideClone.Erase(true);
                                     // Only a null ACIS body after successful subtraction proves complete removal.
                                     if (!isCompletelyInside)
                                     {
@@ -334,8 +343,10 @@ namespace Civil3DCsharp
 
                                     try
                                     {
-                                        insideClone.BooleanOperation(BooleanOperationType.BoolIntersect, cutterIn);
-                                        if (IsValidSolid(insideClone))
+                                        Clip3dSolidBoolean.Apply(ref insideClone, cutterIn,
+                                            BooleanOperationType.BoolIntersect, targetSpace, tr, ed,
+                                            $"Solid {originalSolid.Handle}, ranh {form.SelectedBoundaryIds[baseCutters.IndexOf(baseCutter)].Handle}");
+                                        if (!insideClone.IsErased && IsValidSolid(insideClone))
                                         {
                                             if (form.AssignLayer) insideClone.Layer = form.LayerInside;
                                             createdInsideCount++;
@@ -343,7 +354,7 @@ namespace Civil3DCsharp
                                         }
                                         else
                                         {
-                                            insideClone.Erase(true);
+                                            if (!insideClone.IsErased) insideClone.Erase(true);
                                         }
                                     }
                                     catch
@@ -362,7 +373,7 @@ namespace Civil3DCsharp
 
                                 foreach (Solid3d baseCutter in baseCutters)
                                 {
-                                    if (!IsValidSolid(outsideClone)) break;
+                                    if (outsideClone.IsErased || !IsValidSolid(outsideClone)) break;
 
                                     Solid3d cutterOut = (Solid3d)baseCutter.Clone();
                                     cutterOut.RecordHistory = false;
@@ -371,7 +382,9 @@ namespace Civil3DCsharp
 
                                     try
                                     {
-                                        outsideClone.BooleanOperation(BooleanOperationType.BoolSubtract, cutterOut);
+                                        Clip3dSolidBoolean.Apply(ref outsideClone, cutterOut,
+                                            BooleanOperationType.BoolSubtract, targetSpace, tr, ed,
+                                            $"Solid {originalSolid.Handle}, ranh {form.SelectedBoundaryIds[baseCutters.IndexOf(baseCutter)].Handle}");
                                     }
                                     catch
                                     {
@@ -380,7 +393,7 @@ namespace Civil3DCsharp
                                     }
                                 }
 
-                                if (IsValidSolid(outsideClone))
+                                if (!outsideClone.IsErased && IsValidSolid(outsideClone))
                                 {
                                     if (form.AssignLayer) outsideClone.Layer = form.LayerOutside;
                                     createdOutsideCount++;
@@ -388,7 +401,7 @@ namespace Civil3DCsharp
                                 }
                                 else
                                 {
-                                    outsideClone.Erase(true);
+                                    if (!outsideClone.IsErased) outsideClone.Erase(true);
                                 }
                             }
 
@@ -409,6 +422,7 @@ namespace Civil3DCsharp
                         foreach (AcDbSurface originalSurf in targetSurfaces)
                         {
                             if (originalSurf == null || originalSurf.IsErased) continue;
+                            currentStep = $"Surface {originalSurf.Handle}, layer {originalSurf.Layer}, {form.ClipMode}";
                             totalProcessed++;
                             bool anyCreated = false;
 
@@ -590,10 +604,7 @@ namespace Civil3DCsharp
                             }
                             else if (!replacement.IsErased) replacement.Erase();
                         }
-                        foreach (Solid3d cutter in baseCutters)
-                        {
-                            cutter.Dispose();
-                        }
+                        currentStep = "Hoàn tất và lưu kết quả";
                         tr.Commit();
 
                         // 5. Báo cáo thống kê chi tiết
@@ -623,7 +634,12 @@ namespace Civil3DCsharp
                     catch (Exception ex)
                     {
                         tr.Abort();
-                        ed.WriteMessage($"\n[Lỗi ngoại lệ khi cắt 3D Solid / Body]: {ex.Message}");
+                        ed.WriteMessage($"\n[Lỗi ngoại lệ khi cắt 3D Solid / Body - {currentStep}]: {ex.Message}");
+                        ed.WriteMessage("\n[Đã hoàn tác] Không lưu kết quả cắt; giữ nguyên toàn bộ đối tượng nguồn.");
+                    }
+                    finally
+                    {
+                        foreach (Solid3d cutter in baseCutters) cutter.Dispose();
                     }
                 }
             }
