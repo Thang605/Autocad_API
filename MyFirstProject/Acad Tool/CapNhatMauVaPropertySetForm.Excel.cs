@@ -75,7 +75,7 @@ namespace Civil3DCsharp
             {
                 if (model.SelectedPresetCode != "CUSTOM")
                 {
-                    ApplyMaterialColor(model);
+                    ApplyComponentOrMaterialColor(model);
                 }
             }
             FilterLayersGrid();
@@ -470,7 +470,7 @@ namespace Civil3DCsharp
                         }
                     }
 
-                    if (!parsedColor && !ApplyMaterialColor(targetModel) && !string.IsNullOrEmpty(presetCode))
+                    if (!parsedColor && !ApplyComponentOrMaterialColor(targetModel) && !string.IsNullOrEmpty(presetCode))
                     {
                         var byCode = _presets.FirstOrDefault(x => string.Equals(x.Code, presetCode, StringComparison.OrdinalIgnoreCase));
                         if (byCode != null)
