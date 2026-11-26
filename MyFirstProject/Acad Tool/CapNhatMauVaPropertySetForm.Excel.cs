@@ -213,7 +213,7 @@ namespace Civil3DCsharp
 
         private void BtnResetPresets_Click(object? sender, EventArgs e)
         {
-            var dr = MessageBox.Show("Khôi phục bảng mẫu màu về 18 mẫu chuẩn mặc định?", "Xác nhận", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            var dr = MessageBox.Show($"Khôi phục bảng mẫu màu về {CapNhatMauLayerForm.GetDefaultPresets().Count} mẫu chuẩn mặc định?", "Xác nhận", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
             if (dr != DialogResult.Yes) return;
 
             _presets = BimPresetManager.ResetToDefaultPresets();

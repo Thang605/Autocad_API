@@ -56,6 +56,7 @@ namespace Civil3DCsharp
                                               !loaded.Any(p => p.GroupName.StartsWith("1-Hệ thống", StringComparison.OrdinalIgnoreCase));
                         if (hasNewStandard)
                         {
+                            UpgradePresetsIfNeeded(loaded);
                             return loaded;
                         }
                     }
@@ -74,6 +75,55 @@ namespace Civil3DCsharp
             catch { }
 
             return defaultPresets;
+        }
+
+        private static void UpgradePresetsIfNeeded(List<BimStandardPreset> loaded)
+        {
+            bool hasLeDat = loaded.Any(p => NormalizeCompact(p.MaterialName) == "LEDAT");
+            bool hasRanhDat = loaded.Any(p => NormalizeCompact(p.MaterialName) == "RANHDAT");
+            if (hasLeDat && hasRanhDat) return;
+
+            var btnc125 = loaded.FirstOrDefault(p => NormalizeCompact(p.MaterialName) == "BETONGNHUACHAT125");
+            if (btnc125 != null && btnc125.R == 80 && btnc125.G == 80 && btnc125.B == 80)
+            {
+                btnc125.R = 102;
+                btnc125.G = 102;
+                btnc125.B = 102;
+            }
+
+            if (!hasLeDat)
+            {
+                loaded.Add(new BimStandardPreset
+                {
+                    Code = "1.19",
+                    GroupName = "ĐƯỜNG GIAO THÔNG",
+                    MaterialName = "Lề đất",
+                    R = 80,
+                    G = 80,
+                    B = 50,
+                    Keywords = new[] { "Lề đất", "Ledat" }
+                });
+            }
+
+            if (!hasRanhDat)
+            {
+                loaded.Add(new BimStandardPreset
+                {
+                    Code = "1.20",
+                    GroupName = "ĐƯỜNG GIAO THÔNG",
+                    MaterialName = "Rãnh đất",
+                    R = 80,
+                    G = 80,
+                    B = 50,
+                    Keywords = new[] { "Rãnh đất", "RanhDat" }
+                });
+            }
+
+            try
+            {
+                SavePresets(loaded);
+            }
+            catch { }
         }
 
         /// <summary>
