@@ -642,7 +642,7 @@ namespace Civil3DCsharp
                 return ("1.7", false);
             if (Regex.IsMatch(tokenText, @"\bK\s*98\b") || normText.Contains("K98"))
                 return ("1.8", false);
-            if (Regex.IsMatch(tokenText, @"\b(DEM\s+DA\s+DAM|DAM\s+SAN\s+DEM|DEM\s+DAM\s+SAN)\b"))
+            if (Regex.IsMatch(tokenText, @"\b(DEM\s+DA\s+DAM|DEM\s+DA\s+\d+X\d+|DAM\s+SAN\s+DEM|DEM\s+DAM\s+SAN)\b"))
                 return ("1.12", false);
             if (Regex.IsMatch(tokenText, @"\bBTXM\b") || normText.Contains("BTXM") ||
                 Regex.IsMatch(tokenText, @"\bBE\s+TONG\s+XI\s+MANG\b") ||
