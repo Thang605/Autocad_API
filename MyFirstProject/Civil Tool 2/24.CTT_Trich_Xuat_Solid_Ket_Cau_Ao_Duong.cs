@@ -21,6 +21,22 @@ using CivSurface = Autodesk.Civil.DatabaseServices.TinSurface;
 
 namespace MyFirstProject.Civil_Tool_2
 {
+    public enum PavementSolidOutputDestination
+    {
+        NewDrawing = 0,
+        ExistingDrawing = 1,
+        CurrentDrawing = 2
+    }
+
+    public class PavementSolidOutputOptions
+    {
+        public PavementSolidOutputDestination Destination { get; set; } = PavementSolidOutputDestination.NewDrawing;
+        public string OutputFilePath { get; set; } = string.Empty;
+        public bool OverwriteExisting { get; set; } = true;
+        public bool OpenAfterExport { get; set; } = true;
+        public bool OpenFolderAfterExport { get; set; } = false;
+    }
+
     public class PavementSolidExtractionResult
     {
         public bool Success { get; set; }
@@ -30,9 +46,11 @@ namespace MyFirstProject.Civil_Tool_2
         public int TotalSurfacesCreated { get; set; }
         public List<ObjectId> CreatedSurfaceIds { get; set; } = new List<ObjectId>();
         public int TotalEntitiesCreated => TotalSolidsCreated + TotalSurfacesCreated;
+        public PavementSolidOutputDestination Destination { get; set; } = PavementSolidOutputDestination.CurrentDrawing;
+        public string OutputFilePath { get; set; } = string.Empty;
     }
 
-    public class CTT_Trich_Xuat_Solid_Ket_Cau_Ao_Duong_Command
+    public partial class CTT_Trich_Xuat_Solid_Ket_Cau_Ao_Duong_Command
     {
         [CommandMethod("CTT_Xuat_Solid_KCAD_Tu_Mat_Phang")]
         public static void XuatSolidKcadTuMatPhang()
@@ -43,21 +61,34 @@ namespace MyFirstProject.Civil_Tool_2
             Editor ed = doc.Editor;
             Database db = doc.Database;
 
+            string pendingFilePath = string.Empty;
+            bool openFile = false;
+            bool openFolder = false;
+
             try
             {
                 using (var form = new TrichXuatSolidKetCauAoDuongForm(db, ed))
                 {
                     Application.ShowModalDialog(form);
+                    pendingFilePath = form.PendingExportedFilePath;
+                    openFile = form.PendingOpenAfterExport;
+                    openFolder = form.PendingOpenFolderAfterExport;
                 }
             }
             catch (System.Exception ex)
             {
                 ed.WriteMessage($"\n[LỖI] Không thể mở giao diện trích xuất 3D Solid kết cấu áo đường: {ex.Message}");
+                return;
+            }
+
+            if (!string.IsNullOrWhiteSpace(pendingFilePath))
+            {
+                OpenExportedOutputs(ed, pendingFilePath, openFile, openFolder);
             }
         }
 
         /// <summary>
-        /// Thực hiện trích xuất các lớp 3D Solid kết cấu áo đường từ danh sách TIN Surface
+        /// Thực hiện trích xuất các lớp 3D Solid / Surface cấu kiện vào bản vẽ hiện hành (tương thích ngược).
         /// </summary>
         public static PavementSolidExtractionResult ThucHienTrichXuatSolid(
             Database db,
@@ -67,6 +98,33 @@ namespace MyFirstProject.Civil_Tool_2
             PavementSolidStackMode stackMode,
             bool keepTwoDecimals,
             bool updateExistingLayerColor,
+            Action<int, string>? progressCallback = null)
+        {
+            return ThucHienTrichXuatSolid(
+                db,
+                ed,
+                surfaceIds,
+                activeLayers,
+                stackMode,
+                keepTwoDecimals,
+                updateExistingLayerColor,
+                null,
+                progressCallback);
+        }
+
+        /// <summary>
+        /// Thực hiện trích xuất các lớp 3D Solid / Surface cấu kiện từ danh sách TIN Surface
+        /// (vào bản vẽ hiện hành hoặc xuất ra file CAD DWG ngoài).
+        /// </summary>
+        public static PavementSolidExtractionResult ThucHienTrichXuatSolid(
+            Database db,
+            Editor ed,
+            List<ObjectId> surfaceIds,
+            List<PavementLayerItem> activeLayers,
+            PavementSolidStackMode stackMode,
+            bool keepTwoDecimals,
+            bool updateExistingLayerColor,
+            PavementSolidOutputOptions? outputOptions,
             Action<int, string>? progressCallback = null)
         {
             if (surfaceIds == null || surfaceIds.Count == 0)
@@ -85,6 +143,20 @@ namespace MyFirstProject.Civil_Tool_2
                     Success = false,
                     Message = "Danh sách lớp kết cấu áo đường trống."
                 };
+            }
+
+            if (outputOptions != null && outputOptions.Destination != PavementSolidOutputDestination.CurrentDrawing)
+            {
+                return ThucHienTrichXuatRaFileDwg(
+                    db,
+                    ed,
+                    surfaceIds,
+                    activeLayers,
+                    stackMode,
+                    keepTwoDecimals,
+                    updateExistingLayerColor,
+                    outputOptions,
+                    progressCallback);
             }
 
             List<ObjectId> allCreatedSolids = new List<ObjectId>();
@@ -562,8 +634,18 @@ namespace MyFirstProject.Civil_Tool_2
             string targetLayerName,
             double zOffset)
         {
-            List<ObjectId> createdIds = new List<ObjectId>();
             List<TinTri> triangles = CollectVisibleTinTriangles(tinSurf, zOffset);
+            return ExtractSurfaceFromTriangles(db, tr, modelSpace, triangles, targetLayerName);
+        }
+
+        private static List<ObjectId> ExtractSurfaceFromTriangles(
+            Database db,
+            Transaction tr,
+            BlockTableRecord modelSpace,
+            List<TinTri> triangles,
+            string targetLayerName)
+        {
+            List<ObjectId> createdIds = new List<ObjectId>();
             if (triangles.Count == 0) return createdIds;
 
             List<List<TinTri>> components = PartitionEdgeConnectedComponents(triangles);

@@ -69,12 +69,12 @@ namespace MyFirstProject.Civil_Tool_2
         public override string ToString() => DisplayText;
     }
 
-    public class TrichXuatSolidKetCauAoDuongForm : Form
+    public partial class TrichXuatSolidKetCauAoDuongForm : Form
     {
         // ═══════════════════════════════════════════════════════════════
         //  PERSISTENT STATE (BẮT BUỘC THEO QUY TẮC RULE 2)
         // ═══════════════════════════════════════════════════════════════
-        private static Size _lastFormSize = new Size(1040, 760);
+        private static Size _lastFormSize = new Size(1060, 800);
         private static List<ObjectId> _lastSelectedSurfaceIds = new List<ObjectId>();
         private static string _lastPresetKey = "DUONG_BTN";
         private static string _lastStructureName = "ĐƯỜNG BTN";
@@ -138,7 +138,7 @@ namespace MyFirstProject.Civil_Tool_2
         {
             this.Text = "Trích Xuất 3D Solid / Surface Cấu Kiện Từ Mặt Phẳng (CTT_Xuat_Solid_KCAD_Tu_Mat_Phang)";
             this.Size = _lastFormSize;
-            this.MinimumSize = new Size(960, 700);
+            this.MinimumSize = new Size(960, 720);
             this.StartPosition = FormStartPosition.CenterScreen;
             this.Font = new WinFormsFont("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point);
             this.BackColor = WinFormsColor.FromArgb(245, 247, 250);
@@ -147,9 +147,9 @@ namespace MyFirstProject.Civil_Tool_2
             Panel pnlHeader = new Panel
             {
                 Dock = DockStyle.Top,
-                Height = 66,
+                Height = 60,
                 BackColor = WinFormsColor.FromArgb(24, 76, 120),
-                Padding = new Padding(16, 10, 16, 10)
+                Padding = new Padding(16, 8, 16, 8)
             };
 
             WinFormsLabel lblHeaderTitle = new WinFormsLabel
@@ -266,7 +266,7 @@ namespace MyFirstProject.Civil_Tool_2
                 Text = "1. Mặt phẳng nguồn (TIN Surface), Mẫu cấu kiện & Tên cấu kiện",
                 Font = new WinFormsFont("Segoe UI", 9.5F, FontStyle.Bold),
                 Dock = DockStyle.Top,
-                Height = 154,
+                Height = 148,
                 Padding = new Padding(12, 8, 12, 8)
             };
 
@@ -420,8 +420,8 @@ namespace MyFirstProject.Civil_Tool_2
                 Text = "3. Phương thức xếp lớp 3D Solid & Quy tắc đặt tên Layer",
                 Font = new WinFormsFont("Segoe UI", 9.5F, FontStyle.Bold),
                 Dock = DockStyle.Bottom,
-                Height = 132,
-                Padding = new Padding(12, 8, 12, 8)
+                Height = 116,
+                Padding = new Padding(12, 6, 12, 6)
             };
 
             radStackDown = new RadioButton
@@ -430,7 +430,7 @@ namespace MyFirstProject.Civil_Tool_2
                 Font = new WinFormsFont("Segoe UI", 9F, FontStyle.Bold),
                 ForeColor = WinFormsColor.FromArgb(20, 65, 110),
                 Left = 16,
-                Top = 24,
+                Top = 21,
                 Width = 900,
                 Checked = true,
                 Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
@@ -442,7 +442,7 @@ namespace MyFirstProject.Civil_Tool_2
                 Text = "Đùn trực tiếp từ mặt phẳng gốc (Tất cả các lớp đều lấy mặt đỉnh tại Surface gốc, không dịch chồng lớp)",
                 Font = new WinFormsFont("Segoe UI", 8.5F, FontStyle.Regular),
                 Left = 16,
-                Top = 49,
+                Top = 44,
                 Width = 900,
                 Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
             };
@@ -453,7 +453,7 @@ namespace MyFirstProject.Civil_Tool_2
                 Text = "Xếp chồng liên tiếp từ dưới lên trên (Khi mặt phẳng chọn là mặt đáy lớp dưới cùng)",
                 Font = new WinFormsFont("Segoe UI", 8.5F, FontStyle.Regular),
                 Left = 16,
-                Top = 73,
+                Top = 67,
                 Width = 900,
                 Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
             };
@@ -464,7 +464,7 @@ namespace MyFirstProject.Civil_Tool_2
                 Text = "Luôn giữ tối thiểu 2 chữ số thập phân ở độ dày trong tên Layer (VD: 0.30 thay vì 0.3)",
                 Font = new WinFormsFont("Segoe UI", 8.5F, FontStyle.Regular),
                 Left = 16,
-                Top = 100,
+                Top = 91,
                 Width = 510
             };
             chkKeepTrailingZero.CheckedChanged += (s, e) => RefreshGridCalculatedColumns();
@@ -474,7 +474,7 @@ namespace MyFirstProject.Civil_Tool_2
                 Text = "Cập nhật màu Layer theo bảng nếu Layer đã tồn tại",
                 Font = new WinFormsFont("Segoe UI", 8.5F, FontStyle.Regular),
                 Left = 540,
-                Top = 100,
+                Top = 91,
                 Width = 380,
                 Checked = true
             };
@@ -726,9 +726,11 @@ namespace MyFirstProject.Civil_Tool_2
             grpLayers.Controls.Add(lblLayerSummary);
             grpLayers.Controls.Add(pnlToolbar);
 
-            // Add groups to pnlMain in correct dock order
+            // Build Group 4 (Output destination .dwg) & add groups to pnlMain in correct dock order
+            BuildOutputGroup();
             pnlMain.Controls.Add(grpLayers);
             pnlMain.Controls.Add(grpOptions);
+            pnlMain.Controls.Add(grpOutput);
             pnlMain.Controls.Add(grpSurface);
 
             // Form Closing & Resize Events (RULE 2)
@@ -765,6 +767,7 @@ namespace MyFirstProject.Civil_Tool_2
         {
             if (_isUpdatingGrid || dgvLayers == null) return;
             ApplyStructureNameToAllRows();
+            RefreshDefaultOutputFilePathIfAuto();
         }
 
         private void ApplyStructureNameToAllRows()
@@ -906,6 +909,7 @@ namespace MyFirstProject.Civil_Tool_2
 
             PopulateGridFromList(preset.CreateLayers());
             _lastPresetKey = preset.Key;
+            RefreshDefaultOutputFilePathIfAuto();
             lblStatus.Text = $"Đã nạp mẫu cấu kiện: {preset.DisplayText}.";
         }
 
@@ -979,6 +983,7 @@ namespace MyFirstProject.Civil_Tool_2
             }
 
             PopulateGridFromList(_lastLayers);
+            RestoreOutputSettings();
         }
 
         private void SaveCurrentSettings()
@@ -993,6 +998,7 @@ namespace MyFirstProject.Civil_Tool_2
             _lastUpdateExistingLayerColor = chkUpdateExistingLayerColor.Checked;
             _lastStackMode = GetSelectedStackMode();
             _lastLayers = ReadLayersFromGrid();
+            SaveOutputSettings();
 
             if (_selectedSurfaceIds != null && _selectedSurfaceIds.Count > 0)
             {
@@ -1097,6 +1103,7 @@ namespace MyFirstProject.Civil_Tool_2
             {
                 _selectedSurfaceIds = new List<ObjectId>(item.SurfaceIds);
                 UpdateSurfaceInfoLabel();
+                RefreshDefaultOutputFilePathIfAuto();
             }
         }
 
@@ -1927,6 +1934,11 @@ namespace MyFirstProject.Civil_Tool_2
                 return;
             }
 
+            if (!ValidateOutputOptions(out PavementSolidOutputOptions outputOptions))
+            {
+                return;
+            }
+
             SaveCurrentSettings();
 
             progressBar.Visible = true;
@@ -1947,6 +1959,7 @@ namespace MyFirstProject.Civil_Tool_2
                     GetSelectedStackMode(),
                     chkKeepTrailingZero.Checked,
                     chkUpdateExistingLayerColor.Checked,
+                    outputOptions,
                     (step, statusText) =>
                     {
                         if (step <= progressBar.Maximum) progressBar.Value = step;
@@ -1967,6 +1980,24 @@ namespace MyFirstProject.Civil_Tool_2
                         "Trích Xuất Cấu Kiện Thành Công",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Information);
+
+                    if (outputOptions.Destination != PavementSolidOutputDestination.CurrentDrawing &&
+                        !string.IsNullOrWhiteSpace(result.OutputFilePath))
+                    {
+                        if (outputOptions.OpenAfterExport)
+                        {
+                            PendingExportedFilePath = result.OutputFilePath;
+                            PendingOpenAfterExport = true;
+                            PendingOpenFolderAfterExport = outputOptions.OpenFolderAfterExport;
+                            this.Close();
+                            return;
+                        }
+
+                        if (outputOptions.OpenFolderAfterExport)
+                        {
+                            OpenFolderSelectingFile(result.OutputFilePath);
+                        }
+                    }
                 }
                 else
                 {
