@@ -28,7 +28,10 @@ namespace Civil3DCsharp
         public void Initialize()
         {
             EnsureResolverAttached();
-            AT_McpBridgeServer.EnsureStarted();
+            if (MyFirstProject.Acad_Tool.KhoiDongMcpBridgeForm.SavedAutoStart)
+            {
+                AT_McpBridgeServer.EnsureStarted(MyFirstProject.Acad_Tool.KhoiDongMcpBridgeForm.SavedPort);
+            }
             MyFirstProject.Civil_Tool_2.FeatureLineDynamicSyncManager.EnsureStarted();
             MyFirstProject.ToolPaletteLoader.EnsurePaletteLoaded();
             MyFirstProject.Shared.Civil.ZoomContextMenuManager.EnsureRegistered();

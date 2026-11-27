@@ -11,6 +11,7 @@ using System.Net;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -24,6 +25,7 @@ using Autodesk.Civil;
 using Autodesk.Civil.ApplicationServices;
 using Autodesk.Civil.DatabaseServices;
 using MyFirstProject.Acad_Tool;
+using MyFirstProject.Shared.Mcp;
 using Application = Autodesk.AutoCAD.ApplicationServices.Application;
 using ATable = Autodesk.AutoCAD.DatabaseServices.Table;
 using CivSurface = Autodesk.Civil.DatabaseServices.Surface;
@@ -59,7 +61,10 @@ namespace Civil3DCsharp
             Document? doc = Application.DocumentManager.MdiActiveDocument;
             Editor? ed = doc?.Editor;
 
-            EnsureStarted(KhoiDongMcpBridgeForm.SavedPort);
+            if (!IsRunning)
+            {
+                EnsureStarted(KhoiDongMcpBridgeForm.SavedPort);
+            }
 
             try
             {
@@ -88,6 +93,12 @@ namespace Civil3DCsharp
                 AppDomain domain = AppDomain.CurrentDomain;
                 lock (domain)
                 {
+                    if (IsRunning && _activePort == port)
+                    {
+                        TryWriteSessionFileSafe();
+                        return;
+                    }
+
                     if (domain.GetData(StopActionDomainKey) is Action oldStop)
                     {
                         try { oldStop(); } catch { }
@@ -104,15 +115,26 @@ namespace Civil3DCsharp
                     }
 
                     _activePort = port;
+                    lock (_policyLock)
+                    {
+                        _sessionToken = McpBridgePolicy.GenerateSessionToken();
+                        _startedUtc = DateTime.UtcNow.ToString("O");
+                    }
+
+                    _pendingRunners.Clear();
+                    _requestGate.ResetForStart();
+
                     _cts = new CancellationTokenSource();
                     _listener = new HttpListener();
                     _listener.Prefixes.Add($"http://127.0.0.1:{port}/");
                     _listener.Start();
 
                     domain.SetData(StopActionDomainKey, new Action(StopBridge));
+                    TryWriteSessionFileSafe();
 
                     CancellationToken token = _cts.Token;
                     Task.Run(() => ListenLoopAsync(_listener, token), token);
+                    Task.Run(() => GatePumpLoopAsync(token), token);
                 }
 
                 try { MyFirstProject.Civil_Tool_2.FeatureLineDynamicSyncManager.EnsureStarted(); } catch { }
@@ -125,9 +147,16 @@ namespace Civil3DCsharp
 
         public static void StopBridge()
         {
+            int portToClean = _activePort;
             try
             {
-                _cts?.Cancel();
+                _requestGate.StopAndWithdrawQueued();
+                _pendingRunners.Clear();
+                if (_cts != null)
+                {
+                    try { _cts.Cancel(); } catch { }
+                    try { _cts.Dispose(); } catch { }
+                }
                 if (_listener != null)
                 {
                     if (_listener.IsListening) _listener.Stop();
@@ -139,15 +168,35 @@ namespace Civil3DCsharp
             {
                 _listener = null;
                 _cts = null;
+                lock (_policyLock) { _sessionToken = ""; }
+                McpBridgePolicy.DeleteSessionFileSafe(portToClean);
             }
         }
 
         /// <summary>
-        /// Tìm và trả về Document mục tiêu từ danh sách các bản vẽ đang mở theo tên hoặc đường dẫn.
-        /// Nếu không chỉ định targetDocName, trả về MdiActiveDocument.
+        /// Định giải bản vẽ mục tiêu theo nguyên tắc fail-closed:
+        /// Ưu tiên document_id -> fullPath -> exact name; báo 409 nếu trùng/mơ hồ; không fallback active doc khi caller truyền tên/ID.
         /// </summary>
-        public static Document ResolveTargetDocument(string? targetDocName)
+        public static Document ResolveTargetDocument(string? targetDocName, string? targetDocId = null, bool strictExactOnly = true)
         {
+            var openDocs = new List<Document>();
+            foreach (Document d in Application.DocumentManager)
+            {
+                openDocs.Add(d);
+            }
+
+            if (!string.IsNullOrWhiteSpace(targetDocId))
+            {
+                string wantId = targetDocId.Trim();
+                Document? byId = openDocs.FirstOrDefault(d =>
+                    d.Database != null &&
+                    string.Equals(McpDocumentTracker.GetDocumentId(d.Database), wantId, StringComparison.OrdinalIgnoreCase));
+                if (byId != null) return byId;
+
+                var avail = openDocs.Select(d => $"{Path.GetFileName(d.Name)} ({McpDocumentTracker.GetDocumentId(d.Database)})").ToList();
+                throw new FileNotFoundException($"Không tìm thấy bản vẽ với document_id='{wantId}'. Danh sách bản vẽ đang mở: [{string.Join(", ", avail)}]");
+            }
+
             if (string.IsNullOrWhiteSpace(targetDocName))
             {
                 Document? active = Application.DocumentManager.MdiActiveDocument;
@@ -156,64 +205,28 @@ namespace Civil3DCsharp
                 return active;
             }
 
-            string filter = targetDocName.Trim();
-            foreach (Document d in Application.DocumentManager)
+            McpResolveResult<Document> res = McpNameResolver.Resolve(
+                openDocs,
+                d => Path.GetFileName(d.Name),
+                d => string.IsNullOrWhiteSpace(d.Database?.Filename) ? d.Name : d.Database.Filename,
+                targetDocName,
+                strictExactOnly: strictExactOnly,
+                allowDefaultFirstWhenEmpty: false,
+                entityKindLabel: "bản vẽ");
+
+            if (res.Ok && res.Value != null)
+                return res.Value;
+
+            if (res.Status == McpResolveStatus.Ambiguous)
             {
-                string dName = Path.GetFileName(d.Name);
-                string dFull = d.Database?.Filename ?? d.Name;
-                if (d.Name.Equals(filter, StringComparison.OrdinalIgnoreCase) ||
-                    dName.Equals(filter, StringComparison.OrdinalIgnoreCase) ||
-                    dName.Equals(Path.GetFileName(filter), StringComparison.OrdinalIgnoreCase) ||
-                    dFull.Equals(filter, StringComparison.OrdinalIgnoreCase) ||
-                    d.Name.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
-                    dFull.Contains(filter, StringComparison.OrdinalIgnoreCase))
-                {
-                    return d;
-                }
+                throw new McpHttpException(
+                    409,
+                    "ambiguous_document",
+                    res.ErrorMessage ?? $"Tên bản vẽ '{targetDocName}' bị trùng giữa nhiều bản vẽ đang mở.",
+                    new Dictionary<string, object?> { ["candidates"] = res.Candidates, ["nothing_ran"] = true });
             }
 
-            var openList = new List<string>();
-            foreach (Document d in Application.DocumentManager)
-            {
-                openList.Add(Path.GetFileName(d.Name));
-            }
-            throw new FileNotFoundException($"Không tìm thấy bản vẽ '{targetDocName}' trong số các bản vẽ đang mở. Danh sách bản vẽ hiện có: [{string.Join(", ", openList)}]");
-        }
-
-        /// <summary>
-        /// Thực thi một hàm đồng bộ ngay trên Main UI Thread của AutoCAD với DocumentLock an toàn.
-        /// Hỗ trợ chỉ định bản vẽ mục tiêu qua targetDocName (mặc định null = MdiActiveDocument).
-        /// </summary>
-        private static T RunOnAutoCadMainThread<T>(Func<Document, T> func, string? targetDocName = null)
-        {
-            if (_uiMarshalControl == null || !_uiMarshalControl.IsHandleCreated)
-            {
-                throw new InvalidOperationException("UI Marshal Control chưa được khởi tạo trên Main Thread.");
-            }
-
-            T result = default!;
-            System.Exception? capturedEx = null;
-
-            _uiMarshalControl.Invoke(new Action(() =>
-            {
-                try
-                {
-                    Document doc = ResolveTargetDocument(targetDocName);
-                    using (doc.LockDocument())
-                    {
-                        result = func(doc);
-                    }
-                }
-                catch (System.Exception ex)
-                {
-                    capturedEx = ex;
-                }
-            }));
-
-            if (capturedEx != null)
-                throw capturedEx;
-
-            return result;
+            throw new FileNotFoundException(res.ErrorMessage ?? $"Không tìm thấy bản vẽ '{targetDocName}'.");
         }
 
         private static async Task ListenLoopAsync(HttpListener listener, CancellationToken token)
@@ -236,334 +249,630 @@ namespace Civil3DCsharp
         private static async Task HandleRequestAsync(HttpListenerContext ctx)
         {
             string path = ctx.Request.Url?.AbsolutePath?.ToLowerInvariant() ?? "/";
+            string method = ctx.Request.HttpMethod.ToUpperInvariant();
+            CancellationToken bridgeCt = _cts?.Token ?? CancellationToken.None;
+
             try
             {
-                if (path == "/status")
+                // 1. Kiểm Host & Origin loopback (chống DNS rebinding / CSRF)
+                McpAccessDecision hostDecision = McpBridgePolicy.ValidateHostAndOrigin(
+                    ctx.Request.Headers["Host"],
+                    ctx.Request.Headers["Origin"],
+                    _activePort);
+                if (!hostDecision.Allowed)
                 {
-                    string reqDoc = ctx.Request.QueryString["document_name"] ?? ctx.Request.QueryString["drawing_name"] ?? "";
-                    var info = RunOnAutoCadMainThread(doc =>
-                    {
-                        Database db = doc.Database;
-                        int entityCount = 0;
-                        var layers = new List<string>();
-                        object? civilSummary = null;
-
-                        using (Transaction tr = db.TransactionManager.StartTransaction())
-                        {
-                            var lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
-                            foreach (ObjectId lid in lt)
-                            {
-                                if (tr.GetObject(lid, OpenMode.ForRead) is LayerTableRecord ltr)
-                                {
-                                    layers.Add(ltr.Name);
-                                }
-                            }
-
-                            var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
-                            var ms = (BlockTableRecord)tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForRead);
-                            foreach (ObjectId _ in ms)
-                            {
-                                entityCount++;
-                            }
-
-                            if (KhoiDongMcpBridgeForm.SavedIncludeCivilInStatus)
-                            {
-                                civilSummary = BuildCivil3DSummarySafe(db, tr);
-                            }
-
-                            tr.Commit();
-                        }
-
-                        var openDocs = new List<object>();
-                        try
-                        {
-                            foreach (Document d in Application.DocumentManager)
-                            {
-                                try
-                                {
-                                    Database ddb = d.Database;
-                                    CivilDocument cdoc = CivilDocument.GetCivilDocument(ddb);
-                                    openDocs.Add(new
-                                    {
-                                        name = Path.GetFileName(d.Name),
-                                        full_path = ddb.Filename,
-                                        is_active = (d == doc),
-                                        alignment_count = cdoc.GetAlignmentIds().Count,
-                                        surface_count = cdoc.GetSurfaceIds().Count,
-                                        corridor_count = cdoc.CorridorCollection.Count
-                                    });
-                                }
-                                catch { }
-                            }
-                        }
-                        catch { }
-
-                        return new
-                        {
-                            status = "connected",
-                            service = "autocad-mcp-csharp-bridge",
-                            bridge_version = "3.2-multidoc-pagination",
-                            pid = Environment.ProcessId,
-                            port = _activePort,
-                            active_document = doc.Name,
-                            full_path = doc.Database.Filename,
-                            modelspace_entity_count = entityCount,
-                            open_documents = openDocs,
-                            civil3d_summary = civilSummary,
-                            layers = layers
-                        };
-                    }, string.IsNullOrWhiteSpace(reqDoc) ? null : reqDoc);
-
-                    await WriteJsonResponseAsync(ctx.Response, 200, info).ConfigureAwait(false);
+                    await WriteErrorResponseAsync(ctx.Response, hostDecision.HttpStatus, hostDecision.ErrorCode, hostDecision.Message).ConfigureAwait(false);
                     return;
                 }
 
-                if (path == "/civil")
+                // 2. Endpoint nhẹ /health (không cần token, không quét bản vẽ hay Civil 3D)
+                if (path == "/health" && method == "GET")
                 {
-                    string body = ctx.Request.HttpMethod == "POST"
-                        ? await ReadBodyAsync(ctx.Request).ConfigureAwait(false)
-                        : "{}";
-                    string queryAction = ctx.Request.QueryString["action"] ?? "";
-                    string queryTarget = ctx.Request.QueryString["target"] ?? "";
-                    string targetDoc = ctx.Request.QueryString["document_name"] ?? ctx.Request.QueryString["drawing_name"] ?? "";
-                    if (string.IsNullOrWhiteSpace(targetDoc) && !string.IsNullOrWhiteSpace(body))
+                    object health = await BuildHealthResponseAsync().ConfigureAwait(false);
+                    await WriteJsonResponseAsync(ctx.Response, 200, health).ConfigureAwait(false);
+                    return;
+                }
+
+                // 3. Xác thực Pairing Token bắt buộc cho mọi route khác
+                string? providedToken = McpBridgePolicy.ExtractTokenFromHeaders(
+                    ctx.Request.Headers["Authorization"],
+                    ctx.Request.Headers["X-MCP-Token"]);
+                if (!McpBridgePolicy.ValidateToken(providedToken, CurrentSessionToken))
+                {
+                    await WriteErrorResponseAsync(ctx.Response, 401, "unauthorized",
+                        "Thiếu hoặc sai Pairing Token (Authorization: Bearer <token> hoặc X-MCP-Token).").ConfigureAwait(false);
+                    return;
+                }
+
+                // 4. Tra cứu Operation Journal (yêu cầu auth, không đi qua queue)
+                if (path == "/operation" && method == "GET")
+                {
+                    await HandleGetOperationAsync(ctx).ConfigureAwait(false);
+                    return;
+                }
+
+                // 5. Đọc body với giới hạn 16 MiB
+                string body = "{}";
+                if (method == "POST" || method == "PUT" || ctx.Request.HasEntityBody)
+                {
+                    var bodyRead = await McpBridgePolicy.ReadBodyWithLimitAsync(
+                        ctx.Request.InputStream, McpBridgePolicy.DefaultMaxBodyBytes, bridgeCt).ConfigureAwait(false);
+                    if (bodyRead.TooLarge)
                     {
-                        try
-                        {
-                            using var jd = JsonDocument.Parse(body);
-                            targetDoc = GetStr(jd.RootElement, "document_name", GetStr(jd.RootElement, "drawing_name", ""));
-                        }
-                        catch { }
+                        await WriteErrorResponseAsync(ctx.Response, 413, "payload_too_large",
+                            $"Kích thước dữ liệu gửi lên vượt giới hạn {McpBridgePolicy.DefaultMaxBodyBytes / (1024 * 1024)} MiB.").ConfigureAwait(false);
+                        return;
                     }
-                    var civilRes = RunOnAutoCadMainThread(doc => ExecuteCivilRequest(doc, body, queryAction, queryTarget), string.IsNullOrWhiteSpace(targetDoc) ? null : targetDoc);
-                    await WriteJsonResponseAsync(ctx.Response, 200, civilRes).ConfigureAwait(false);
+                    body = string.IsNullOrWhiteSpace(bodyRead.Body) ? "{}" : bodyRead.Body;
+                }
+
+                using JsonDocument parsedDoc = JsonDocument.Parse(body);
+                JsonElement root = parsedDoc.RootElement;
+
+                string queryAction = ctx.Request.QueryString["action"] ?? "";
+                string queryTarget = ctx.Request.QueryString["target"] ?? "";
+                string targetDoc = ctx.Request.QueryString["document_name"] ?? ctx.Request.QueryString["drawing_name"] ?? "";
+                if (string.IsNullOrWhiteSpace(targetDoc) && root.ValueKind == JsonValueKind.Object)
+                    targetDoc = GetStr(root, "document_name", GetStr(root, "drawing_name", ""));
+
+                string targetDocId = ctx.Request.QueryString["document_id"] ?? "";
+                if (string.IsNullOrWhiteSpace(targetDocId) && root.ValueKind == JsonValueKind.Object)
+                    targetDocId = GetStr(root, "document_id", "");
+
+                string expectedDocId = ctx.Request.QueryString["expected_document_id"] ?? "";
+                if (string.IsNullOrWhiteSpace(expectedDocId) && root.ValueKind == JsonValueKind.Object)
+                    expectedDocId = GetStr(root, "expected_document_id", "");
+
+                long? expectedRevision = null;
+                if (long.TryParse(ctx.Request.QueryString["expected_revision"], NumberStyles.Integer, CultureInfo.InvariantCulture, out long qRev))
+                    expectedRevision = qRev;
+                else if (root.ValueKind == JsonValueKind.Object)
+                    expectedRevision = GetNullableLong(root, "expected_revision");
+
+                string callerOpId = ctx.Request.Headers["X-Operation-Id"] ?? "";
+                if (string.IsNullOrWhiteSpace(callerOpId) && root.ValueKind == JsonValueKind.Object)
+                    callerOpId = GetStr(root, "operation_id", GetStr(root, "idempotency_key", "")).Trim();
+
+                bool dryRun = root.ValueKind == JsonValueKind.Object && GetBool(root, "dry_run", false);
+                string confirmToken = root.ValueKind == JsonValueKind.Object ? GetStr(root, "confirmation_token", "").Trim() : "";
+
+                // 6. Phân loại risk và kiểm quyền theo McpAccessMode
+                string effectiveAction = ResolveEffectiveAction(path, root, queryAction);
+                bool clearBeforeDraw = path == "/draw" && root.ValueKind == JsonValueKind.Object && GetBool(root, "clear_before_draw", false);
+                bool hasWriteSideEffect = DetectWriteSideEffect(path, effectiveAction, root);
+
+                McpOperationRisk risk = McpBridgePolicy.ClassifyRequest(path, effectiveAction, clearBeforeDraw, hasWriteSideEffect);
+                string routeLabel = string.IsNullOrWhiteSpace(effectiveAction) ? path : $"{path}:{effectiveAction}";
+                McpAccessDecision accessDecision = McpBridgePolicy.EvaluateAccess(CurrentAccessMode, risk, routeLabel);
+                if (!accessDecision.Allowed)
+                {
+                    await WriteErrorResponseAsync(ctx.Response, accessDecision.HttpStatus, accessDecision.ErrorCode, accessDecision.Message,
+                        new Dictionary<string, object?> { ["nothing_ran"] = true }).ConfigureAwait(false);
                     return;
                 }
 
-                if (path == "/clear" && ctx.Request.HttpMethod == "POST")
+                // 7. Nhánh /reload (HTTP 202 submitted, xác minh bằng /health build_id sau khi nạp)
+                if (path == "/reload" && method == "POST")
                 {
-                    string body = await ReadBodyAsync(ctx.Request).ConfigureAwait(false);
-                    string targetDoc = ctx.Request.QueryString["document_name"] ?? ctx.Request.QueryString["drawing_name"] ?? "";
-                    if (string.IsNullOrWhiteSpace(targetDoc) && !string.IsNullOrWhiteSpace(body))
+                    string rawDllPath = GetStr(root, "dll_path", "").Trim().Trim('\uFEFF');
+                    McpPathValidationResult dllCheck = McpFilePolicy.ValidateInputPath(rawDllPath, new[] { ".dll" }, GetAllowedFileRoots());
+                    if (!dllCheck.Ok)
                     {
-                        try
-                        {
-                            using var jd = JsonDocument.Parse(body);
-                            targetDoc = GetStr(jd.RootElement, "document_name", GetStr(jd.RootElement, "drawing_name", ""));
-                        }
-                        catch { }
+                        await WriteErrorResponseAsync(ctx.Response, 400, "invalid_dll_path",
+                            dllCheck.ErrorMessage ?? $"Đường dẫn DLL không hợp lệ: {rawDllPath}",
+                            new Dictionary<string, object?> { ["nothing_ran"] = true }).ConfigureAwait(false);
+                        return;
                     }
-                    int deleted = RunOnAutoCadMainThread(doc =>
+                    string normDllPath = dllCheck.NormalizedPath;
+                    if (!File.Exists(normDllPath))
                     {
-                        Database db = doc.Database;
-                        int count = 0;
-                        using (Transaction tr = db.TransactionManager.StartTransaction())
-                        {
-                            var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
-                            var ms = (BlockTableRecord)tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForWrite);
-                            foreach (ObjectId id in ms)
-                            {
-                                if (tr.GetObject(id, OpenMode.ForWrite, false, true) is Entity ent)
-                                {
-                                    ent.Erase();
-                                    count++;
-                                }
-                            }
-                            tr.Commit();
-                        }
-                        doc.Editor.Regen();
-                        return count;
-                    }, string.IsNullOrWhiteSpace(targetDoc) ? null : targetDoc);
-
-                    await WriteJsonResponseAsync(ctx.Response, 200, new { status = "success", deleted_count = deleted }).ConfigureAwait(false);
-                    return;
-                }
-
-                if (path == "/draw" && ctx.Request.HttpMethod == "POST")
-                {
-                    string body = await ReadBodyAsync(ctx.Request).ConfigureAwait(false);
-                    string targetDoc = "";
-                    try
-                    {
-                        using var jd = JsonDocument.Parse(body);
-                        targetDoc = GetStr(jd.RootElement, "document_name", GetStr(jd.RootElement, "drawing_name", ""));
-                    }
-                    catch { }
-                    var drawRes = RunOnAutoCadMainThread(doc => ExecuteDrawBatch(doc, body), string.IsNullOrWhiteSpace(targetDoc) ? null : targetDoc);
-                    await WriteJsonResponseAsync(ctx.Response, 200, drawRes).ConfigureAwait(false);
-                    return;
-                }
-
-                if (path == "/inspect")
-                {
-                    string targetDoc = ctx.Request.QueryString["document_name"] ?? ctx.Request.QueryString["drawing_name"] ?? "";
-                    var inspectRes = RunOnAutoCadMainThread(doc => InspectModelSpace(doc), string.IsNullOrWhiteSpace(targetDoc) ? null : targetDoc);
-                    await WriteJsonResponseAsync(ctx.Response, 200, inspectRes).ConfigureAwait(false);
-                    return;
-                }
-
-                if (path == "/lisp" && ctx.Request.HttpMethod == "POST")
-                {
-                    string body = await ReadBodyAsync(ctx.Request).ConfigureAwait(false);
-                    string cmdToSend = "";
-                    string targetDoc = "";
-                    using (JsonDocument jdoc = JsonDocument.Parse(body))
-                    {
-                        if (jdoc.RootElement.TryGetProperty("command", out JsonElement cmdEl))
-                        {
-                            cmdToSend = cmdEl.GetString() ?? "";
-                        }
-                        targetDoc = GetStr(jdoc.RootElement, "document_name", GetStr(jdoc.RootElement, "drawing_name", ""));
-                    }
-
-                    bool sent = RunOnAutoCadMainThread(doc =>
-                    {
-                        if (string.IsNullOrWhiteSpace(cmdToSend)) return false;
-                        if (!cmdToSend.EndsWith("\n")) cmdToSend += "\n";
-                        doc.SendStringToExecute(cmdToSend, true, false, false);
-                        try
-                        {
-                            PostMessageW(Application.MainWindow.Handle, WM_NULL, IntPtr.Zero, IntPtr.Zero);
-                        }
-                        catch { }
-                        return true;
-                    }, string.IsNullOrWhiteSpace(targetDoc) ? null : targetDoc);
-
-                    await WriteJsonResponseAsync(ctx.Response, 200, new { status = "ok", dispatched = sent }).ConfigureAwait(false);
-                    return;
-                }
-
-                if (path == "/manage" && ctx.Request.HttpMethod == "POST")
-                {
-                    string body = await ReadBodyAsync(ctx.Request).ConfigureAwait(false);
-                    string targetDoc = "";
-                    try
-                    {
-                        using var jd = JsonDocument.Parse(body);
-                        targetDoc = GetStr(jd.RootElement, "document_name", GetStr(jd.RootElement, "drawing_name", ""));
-                    }
-                    catch { }
-                    var manageRes = RunOnAutoCadMainThread<object>(doc =>
-                    {
-                        using JsonDocument jdoc = JsonDocument.Parse(body);
-                        string act = GetStr(jdoc.RootElement, "action", "").ToLowerInvariant();
-                        string fpath = GetStr(jdoc.RootElement, "file_path", "");
-
-                        if (act.StartsWith("civil"))
-                        {
-                            string subAction = act.Contains(':') ? act.Substring(act.IndexOf(':') + 1) : act.Replace("civil_", "").Replace("civil", "");
-                            if (string.IsNullOrWhiteSpace(subAction)) subAction = "inspect";
-                            string extraJson = (!string.IsNullOrWhiteSpace(fpath) && fpath.TrimStart().StartsWith("{")) ? fpath : body;
-                            return ExecuteCivilRequest(doc, extraJson, subAction, fpath);
-                        }
-
-                        if (act == "zoom_extents")
-                        {
-                            doc.SendStringToExecute("._ZOOM _Extents\n", true, false, false);
-                            try { PostMessageW(Application.MainWindow.Handle, WM_NULL, IntPtr.Zero, IntPtr.Zero); } catch { }
-                            return new { status = "success", action = "zoom_extents" };
-                        }
-                        else if (act == "save")
-                        {
-                            if (!string.IsNullOrWhiteSpace(fpath))
-                            {
-                                string abs = Path.GetFullPath(fpath);
-                                Directory.CreateDirectory(Path.GetDirectoryName(abs) ?? "");
-                                doc.Database.SaveAs(abs, DwgVersion.Current);
-                                return new { status = "success", action = "save_as", saved_path = abs };
-                            }
-                            else
-                            {
-                                doc.SendStringToExecute("._QSAVE\n", true, false, false);
-                                return new { status = "success", action = "save", document = doc.Name };
-                            }
-                        }
-                        return new { status = "error", message = $"Action không hỗ trợ qua HTTP: {act}" };
-                    }, string.IsNullOrWhiteSpace(targetDoc) ? null : targetDoc);
-
-                    await WriteJsonResponseAsync(ctx.Response, 200, manageRes).ConfigureAwait(false);
-                    return;
-                }
-
-                if (path == "/reload" && ctx.Request.HttpMethod == "POST")
-                {
-                    string body = await ReadBodyAsync(ctx.Request).ConfigureAwait(false);
-                    string dllPath = "";
-                    using (JsonDocument jdoc = JsonDocument.Parse(body))
-                    {
-                        dllPath = GetStr(jdoc.RootElement, "dll_path", "").Trim().Trim('\uFEFF');
-                    }
-
-                    if (string.IsNullOrWhiteSpace(dllPath) || !File.Exists(dllPath))
-                    {
-                        await WriteJsonResponseAsync(ctx.Response, 400, new { status = "error", message = $"Không tìm thấy DLL: {dllPath}" }).ConfigureAwait(false);
+                        await WriteErrorResponseAsync(ctx.Response, 400, "dll_not_found",
+                            $"Không tìm thấy DLL: {normDllPath}",
+                            new Dictionary<string, object?> { ["nothing_ran"] = true }).ConfigureAwait(false);
                         return;
                     }
 
-                    await WriteJsonResponseAsync(ctx.Response, 200, new { status = "success", loaded_dll = dllPath }).ConfigureAwait(false);
-
-                    RunOnAutoCadMainThread<object>(doc =>
+                    string previousBuildId = BuildId;
+                    int portToRestart = _activePort;
+                    await WriteJsonResponseAsync(ctx.Response, 202, new
                     {
-                        try { Application.SetSystemVariable("SECURELOAD", (short)0); } catch { }
-                        var asm = ExtensionLoader.Load(dllPath);
+                        status = "submitted",
+                        previous_build_id = previousBuildId,
+                        expected_dll = normDllPath,
+                        build_id = previousBuildId,
+                        bridge_version = BridgeVersion
+                    }).ConfigureAwait(false);
+
+                    _ = Task.Run(() =>
+                    {
                         try
                         {
-                            asm?.GetType("Civil3DCsharp.AT_McpBridgeServer")
-                                ?.GetMethod("EnsureStarted")
-                                ?.Invoke(null, new object[] { _activePort });
+                            var ctrl = _uiMarshalControl;
+                            if (ctrl != null && !ctrl.IsDisposed && ctrl.IsHandleCreated)
+                            {
+                                ctrl.BeginInvoke(new Action(() =>
+                                {
+                                    try
+                                    {
+                                        var asm = ExtensionLoader.Load(normDllPath);
+                                        try
+                                        {
+                                            asm?.GetType("Civil3DCsharp.AT_McpBridgeServer")
+                                                ?.GetMethod("EnsureStarted")
+                                                ?.Invoke(null, new object[] { portToRestart });
+                                        }
+                                        catch { }
+                                    }
+                                    catch { }
+                                }));
+                                try { PostMessageW(Application.MainWindow.Handle, WM_NULL, IntPtr.Zero, IntPtr.Zero); } catch { }
+                            }
                         }
                         catch { }
-                        return true;
                     });
                     return;
                 }
 
-                if ((path == "/table" || path == "/propsets") && ctx.Request.HttpMethod == "POST")
+                // 8. Kiểm tra tính hợp lệ tuyến và sổ thao tác (Idempotency / Operation Journal) cho thao tác ghi
+                bool isKnownRoute = IsSupportedRoute(path, method);
+                if (!isKnownRoute)
                 {
-                    string body = await ReadBodyAsync(ctx.Request).ConfigureAwait(false);
-                    string targetDoc = ctx.Request.QueryString["document_name"] ?? "";
-                    if (string.IsNullOrWhiteSpace(targetDoc))
-                    {
-                        try
-                        {
-                            using var jd = JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);
-                            targetDoc = GetStr(jd.RootElement, "document_name", GetStr(jd.RootElement, "drawing_name", ""));
-                        }
-                        catch { }
-                    }
-                    object res = path == "/table"
-                        ? RunOnAutoCadMainThread(doc => CreateNativeTable(doc, body), string.IsNullOrWhiteSpace(targetDoc) ? null : targetDoc)
-                        : RunOnAutoCadMainThread(doc => ExecutePropertySetRequest(doc, body), string.IsNullOrWhiteSpace(targetDoc) ? null : targetDoc);
-                    await WriteJsonResponseAsync(ctx.Response, 200, res).ConfigureAwait(false);
+                    await WriteErrorResponseAsync(ctx.Response, 404, "not_found", $"Không hỗ trợ tuyến {method} {path}.").ConfigureAwait(false);
                     return;
                 }
 
-                await WriteJsonResponseAsync(ctx.Response, 404, new { status = "not_found" }).ConfigureAwait(false);
+                bool isMutation = risk != McpOperationRisk.Read && !dryRun;
+                string effectiveOpId = isMutation
+                    ? (!string.IsNullOrWhiteSpace(callerOpId) ? callerOpId : Guid.NewGuid().ToString("N"))
+                    : callerOpId;
+
+                if (isMutation)
+                {
+                    string docKeyHint = !string.IsNullOrWhiteSpace(targetDocId) ? targetDocId : targetDoc;
+                    string reqHash = McpOperationJournal.ComputeCanonicalHash(body, McpConfirmationStore.NonPlanFields);
+                    McpBeginResult begin = _operationJournal.BeginOrReplay(effectiveOpId, routeLabel, docKeyHint, reqHash);
+
+                    if (begin.Outcome == McpBeginOutcome.Replay)
+                    {
+                        JsonObject replayObj;
+                        try
+                        {
+                            replayObj = (!string.IsNullOrWhiteSpace(begin.Record.ResultJson)
+                                ? JsonNode.Parse(begin.Record.ResultJson) as JsonObject : null) ?? new JsonObject();
+                        }
+                        catch { replayObj = new JsonObject(); }
+                        replayObj["replayed"] = true;
+                        replayObj["operation_id"] = effectiveOpId;
+                        replayObj["build_id"] = BuildId;
+                        replayObj["bridge_version"] = BridgeVersion;
+                        await WriteJsonResponseAsync(ctx.Response, 200, replayObj).ConfigureAwait(false);
+                        return;
+                    }
+                    if (begin.Outcome == McpBeginOutcome.Conflict)
+                    {
+                        await WriteErrorResponseAsync(ctx.Response, 409, "operation_conflict",
+                            begin.Message ?? "operation_id trùng với yêu cầu khác.",
+                            new Dictionary<string, object?> { ["operation_id"] = effectiveOpId, ["nothing_ran"] = true }).ConfigureAwait(false);
+                        return;
+                    }
+                    if (begin.Outcome == McpBeginOutcome.InProgress)
+                    {
+                        await WriteErrorResponseAsync(ctx.Response, 409, "operation_in_progress",
+                            begin.Message ?? "Thao tác đang được thực thi.",
+                            new Dictionary<string, object?>
+                            {
+                                ["operation_id"] = effectiveOpId,
+                                ["operation_status"] = begin.Record.Status.ToString(),
+                                ["nothing_ran"] = true
+                            }).ConfigureAwait(false);
+                        return;
+                    }
+                    if (begin.Outcome == McpBeginOutcome.RequiresReconcile)
+                    {
+                        await WriteErrorResponseAsync(ctx.Response, 409, "operation_requires_reconcile",
+                            begin.Message ?? "Thao tác trước đó ở trạng thái unknown_commit; cần kiểm tra bản vẽ.",
+                            new Dictionary<string, object?>
+                            {
+                                ["operation_id"] = effectiveOpId,
+                                ["requires_reconcile"] = true,
+                                ["nothing_ran"] = true
+                            }).ConfigureAwait(false);
+                        return;
+                    }
+                }
+
+                // 9. Điều phối qua hàng đợi FIFO + CommandContext UNDO
+                var dispatchOpt = new McpDispatchOptions
+                {
+                    Route = routeLabel,
+                    OperationId = effectiveOpId,
+                    TargetDocName = string.IsNullOrWhiteSpace(targetDoc) ? null : targetDoc,
+                    TargetDocId = string.IsNullOrWhiteSpace(targetDocId) ? null : targetDocId,
+                    ExpectedDocId = string.IsNullOrWhiteSpace(expectedDocId) ? null : expectedDocId,
+                    ExpectedRevision = expectedRevision,
+                    IsMutation = isMutation,
+                    RequiresUndoCommandContext = isMutation && path != "/lisp",
+                    StrictDocumentMatch = isMutation,
+                    TrackInJournal = isMutation
+                };
+
+                McpDispatchResult<object?> dispatched;
+                if (path == "/status")
+                {
+                    dispatched = await ExecuteViaGateAsync(dispatchOpt, BuildStatusPayload, bridgeCt).ConfigureAwait(false);
+                }
+                else if (path == "/civil")
+                {
+                    dispatched = await ExecuteViaGateAsync(dispatchOpt, doc => ExecuteCivilRequest(doc, body, queryAction, queryTarget), bridgeCt).ConfigureAwait(false);
+                }
+                else if (path == "/clear" && method == "POST")
+                {
+                    dispatched = await ExecuteViaGateAsync(dispatchOpt, doc => ExecuteClearRequest(doc, body, dryRun, confirmToken), bridgeCt).ConfigureAwait(false);
+                }
+                else if (path == "/draw" && method == "POST")
+                {
+                    dispatched = await ExecuteViaGateAsync(dispatchOpt, doc => ExecuteDrawBatch(doc, body, dryRun, confirmToken), bridgeCt).ConfigureAwait(false);
+                }
+                else if (path == "/inspect")
+                {
+                    dispatched = await ExecuteViaGateAsync(dispatchOpt, InspectModelSpace, bridgeCt).ConfigureAwait(false);
+                }
+                else if (path == "/lisp" && method == "POST")
+                {
+                    string cmdToSend = GetStr(root, "command", "");
+                    dispatched = await ExecuteViaGateAsync(dispatchOpt, doc =>
+                    {
+                        if (string.IsNullOrWhiteSpace(cmdToSend))
+                            return new { status = "ok", dispatched = false };
+                        string cmd = cmdToSend.EndsWith("\n") ? cmdToSend : cmdToSend + "\n";
+                        doc.SendStringToExecute(cmd, true, false, false);
+                        try { PostMessageW(Application.MainWindow.Handle, WM_NULL, IntPtr.Zero, IntPtr.Zero); } catch { }
+                        return new { status = "ok", dispatched = true };
+                    }, bridgeCt).ConfigureAwait(false);
+                }
+                else if (path == "/manage" && method == "POST")
+                {
+                    dispatched = await ExecuteViaGateAsync(dispatchOpt, doc => ExecuteManageRequest(doc, body), bridgeCt).ConfigureAwait(false);
+                }
+                else if (path == "/table" && method == "POST")
+                {
+                    dispatched = await ExecuteViaGateAsync(dispatchOpt, doc => CreateNativeTable(doc, body), bridgeCt).ConfigureAwait(false);
+                }
+                else if (path == "/propsets" && method == "POST")
+                {
+                    dispatched = await ExecuteViaGateAsync(dispatchOpt, doc => ExecutePropertySetRequest(doc, body), bridgeCt).ConfigureAwait(false);
+                }
+                else
+                {
+                    await WriteErrorResponseAsync(ctx.Response, 404, "not_found", $"Không hỗ trợ tuyến {method} {path}.").ConfigureAwait(false);
+                    return;
+                }
+
+                await WriteJsonResponseAsync(ctx.Response, 200, dispatched.Value!).ConfigureAwait(false);
+            }
+            catch (McpHttpException hex)
+            {
+                try { await WriteErrorResponseAsync(ctx.Response, hex.StatusCode, hex.ErrorCode, hex.Message, hex.Extra).ConfigureAwait(false); }
+                catch { }
+            }
+            catch (JsonException jex)
+            {
+                try { await WriteErrorResponseAsync(ctx.Response, 400, "invalid_json", $"JSON không hợp lệ: {jex.Message}", new Dictionary<string, object?> { ["nothing_ran"] = true }).ConfigureAwait(false); }
+                catch { }
             }
             catch (FileNotFoundException fnfEx)
             {
-                try
-                {
-                    await WriteJsonResponseAsync(ctx.Response, 404, new { status = "error", message = fnfEx.Message }).ConfigureAwait(false);
-                }
+                try { await WriteErrorResponseAsync(ctx.Response, 404, "not_found", fnfEx.Message, new Dictionary<string, object?> { ["nothing_ran"] = true }).ConfigureAwait(false); }
                 catch { }
             }
             catch (ArgumentException aex)
             {
-                try
-                {
-                    await WriteJsonResponseAsync(ctx.Response, 400, new { status = "error", message = aex.Message }).ConfigureAwait(false);
-                }
+                try { await WriteErrorResponseAsync(ctx.Response, 400, "invalid_argument", aex.Message, new Dictionary<string, object?> { ["nothing_ran"] = true }).ConfigureAwait(false); }
                 catch { }
             }
             catch (System.Exception ex)
             {
-                try
-                {
-                    await WriteJsonResponseAsync(ctx.Response, 500, new { status = "error", message = ex.Message }).ConfigureAwait(false);
-                }
+                try { await WriteErrorResponseAsync(ctx.Response, 500, "internal_error", ex.Message).ConfigureAwait(false); }
                 catch { }
             }
+        }
+
+        private static bool IsSupportedRoute(string path, string method)
+        {
+            return (path == "/status" && (method == "GET" || method == "POST")) ||
+                   (path == "/inspect" && (method == "GET" || method == "POST")) ||
+                   (path == "/civil" && (method == "GET" || method == "POST")) ||
+                   (path == "/clear" && method == "POST") ||
+                   (path == "/draw" && method == "POST") ||
+                   (path == "/lisp" && method == "POST") ||
+                   (path == "/manage" && method == "POST") ||
+                   (path == "/table" && method == "POST") ||
+                   (path == "/propsets" && method == "POST");
+        }
+
+        private static string ResolveEffectiveAction(string path, JsonElement root, string queryAction)
+        {
+            if (root.ValueKind != JsonValueKind.Object)
+                return queryAction.Trim().ToLowerInvariant();
+            if (path == "/civil")
+            {
+                string a = GetStr(root, "action", queryAction).Trim().ToLowerInvariant();
+                return string.IsNullOrWhiteSpace(a) ? "inspect" : a;
+            }
+            if (path == "/manage")
+                return GetStr(root, "action", "").Trim().ToLowerInvariant();
+            if (path == "/propsets")
+                return GetStr(root, "action", "list_definitions").Trim().ToLowerInvariant();
+            return "";
+        }
+
+        private static bool DetectWriteSideEffect(string path, string effectiveAction, JsonElement root)
+        {
+            if (root.ValueKind != JsonValueKind.Object) return false;
+
+            string subAct = effectiveAction;
+            JsonElement payload = root;
+            JsonDocument? nestedDoc = null;
+            try
+            {
+                if (path == "/manage" && effectiveAction.StartsWith("civil"))
+                {
+                    subAct = effectiveAction.Contains(':')
+                        ? effectiveAction.Substring(effectiveAction.IndexOf(':') + 1)
+                        : effectiveAction.Replace("civil_", "").Replace("civil", "");
+                    if (string.IsNullOrWhiteSpace(subAct)) subAct = "inspect";
+                    string fpath = GetStr(root, "file_path", "");
+                    if (!string.IsNullOrWhiteSpace(fpath) && fpath.TrimStart().StartsWith("{"))
+                    {
+                        try
+                        {
+                            nestedDoc = JsonDocument.Parse(fpath);
+                            if (nestedDoc.RootElement.ValueKind == JsonValueKind.Object)
+                                payload = nestedDoc.RootElement;
+                        }
+                        catch { }
+                    }
+                }
+                else if (path != "/civil")
+                {
+                    return false;
+                }
+
+                if (subAct is "stake_report" or "alignment_report" or "export_stakes" or "stations")
+                {
+                    return GetBool(payload, "draw_acad_table", false) ||
+                           !string.IsNullOrWhiteSpace(GetStr(payload, "export_csv_path", ""));
+                }
+                if (subAct == "check_surfaces")
+                {
+                    return GetBool(payload, "rebuild", false);
+                }
+                return false;
+            }
+            finally
+            {
+                nestedDoc?.Dispose();
+            }
+        }
+
+        private static object BuildStatusPayload(Document doc)
+        {
+            Database db = doc.Database;
+            McpDocumentMeta meta = McpDocumentTracker.GetDocumentMeta(doc);
+            int entityCount = 0;
+            var layers = new List<string>();
+            object? civilSummary = null;
+
+            using (Transaction tr = db.TransactionManager.StartTransaction())
+            {
+                var lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
+                foreach (ObjectId lid in lt)
+                {
+                    if (tr.GetObject(lid, OpenMode.ForRead) is LayerTableRecord ltr)
+                        layers.Add(ltr.Name);
+                }
+
+                var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+                var ms = (BlockTableRecord)tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForRead);
+                foreach (ObjectId id in ms)
+                {
+                    if (!id.IsErased) entityCount++;
+                }
+
+                if (KhoiDongMcpBridgeForm.SavedIncludeCivilInStatus)
+                    civilSummary = BuildCivil3DSummarySafe(db, tr);
+
+                tr.Commit();
+            }
+
+            var openDocs = new List<object>();
+            try
+            {
+                foreach (Document d in Application.DocumentManager)
+                {
+                    try
+                    {
+                        Database ddb = d.Database;
+                        McpDocumentMeta dm = McpDocumentTracker.GetDocumentMeta(d);
+                        CivilDocument cdoc = CivilDocument.GetCivilDocument(ddb);
+                        openDocs.Add(new
+                        {
+                            document_id = dm.DocumentId,
+                            revision = dm.Revision,
+                            name = dm.Name,
+                            full_path = dm.FullPath,
+                            is_active = ReferenceEquals(d, doc),
+                            alignment_count = cdoc.GetAlignmentIds().Count,
+                            surface_count = cdoc.GetSurfaceIds().Count,
+                            corridor_count = cdoc.CorridorCollection.Count
+                        });
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+
+            return new
+            {
+                status = "connected",
+                service = "autocad-mcp-csharp-bridge",
+                bridge_version = BridgeVersion,
+                build_id = BuildId,
+                assembly_version = AssemblyVersion,
+                access_mode = CurrentAccessMode.ToString(),
+                require_destructive_confirmation = RequireDestructiveConfirmation,
+                pid = Environment.ProcessId,
+                port = _activePort,
+                document_id = meta.DocumentId,
+                revision = meta.Revision,
+                active_document = doc.Name,
+                full_path = meta.FullPath,
+                modelspace_entity_count = entityCount,
+                open_documents = openDocs,
+                civil3d_summary = civilSummary,
+                layers = layers
+            };
+        }
+
+        private static int CountModelSpaceEntities(Database db)
+        {
+            int count = 0;
+            using Transaction tr = db.TransactionManager.StartTransaction();
+            var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            var ms = (BlockTableRecord)tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForRead);
+            foreach (ObjectId id in ms)
+            {
+                if (!id.IsErased) count++;
+            }
+            tr.Commit();
+            return count;
+        }
+
+        private static void EnsureDestructiveConfirmationOrThrow(
+            Document doc, string operation, string body, string confirmToken, int entityCount, string tag)
+        {
+            if (!RequireDestructiveConfirmation && string.IsNullOrWhiteSpace(confirmToken))
+                return;
+
+            McpDocumentMeta meta = McpDocumentTracker.GetDocumentMeta(doc);
+            string reqHash = McpOperationJournal.ComputeCanonicalHash(body, McpConfirmationStore.NonPlanFields);
+            string planFpNow = ComputePlanFingerprint(meta.DocumentId, meta.Revision, entityCount, tag);
+            McpConfirmationCheck chk = _confirmationStore.ValidateAndConsume(confirmToken, operation, meta.DocumentId, reqHash, planFpNow);
+            if (!chk.Ok)
+            {
+                int httpStatus = chk.State == McpConfirmationState.Missing ? 400 : 409;
+                string errCode = chk.State == McpConfirmationState.Missing
+                    ? "confirmation_required"
+                    : $"confirmation_{chk.State.ToString().ToLowerInvariant()}";
+                throw new McpHttpException(httpStatus, errCode,
+                    chk.Message ?? "Xác nhận thao tác xóa hàng loạt không hợp lệ.",
+                    new Dictionary<string, object?>
+                    {
+                        ["confirmation_state"] = chk.State.ToString(),
+                        ["document_id"] = meta.DocumentId,
+                        ["revision"] = meta.Revision,
+                        ["entity_count"] = entityCount,
+                        ["nothing_ran"] = true
+                    });
+            }
+        }
+
+        private static object ExecuteClearRequest(Document doc, string body, bool dryRun, string confirmToken)
+        {
+            Database db = doc.Database;
+            McpDocumentMeta meta = McpDocumentTracker.GetDocumentMeta(doc);
+            int entityCount = CountModelSpaceEntities(db);
+
+            if (dryRun)
+            {
+                string reqHash = McpOperationJournal.ComputeCanonicalHash(body, McpConfirmationStore.NonPlanFields);
+                string planFp = ComputePlanFingerprint(meta.DocumentId, meta.Revision, entityCount, "clear");
+                var (token, expiresUtc) = _confirmationStore.Issue("/clear", meta.DocumentId, reqHash, planFp);
+                return new
+                {
+                    status = "dry_run",
+                    dry_run = true,
+                    action = "clear",
+                    document = doc.Name,
+                    entity_count = entityCount,
+                    document_id = meta.DocumentId,
+                    revision = meta.Revision,
+                    plan_fingerprint = planFp,
+                    confirmation_token = token,
+                    confirmation_expires_utc = expiresUtc.ToString("O"),
+                    require_destructive_confirmation = RequireDestructiveConfirmation
+                };
+            }
+
+            EnsureDestructiveConfirmationOrThrow(doc, "/clear", body, confirmToken, entityCount, "clear");
+
+            int count = 0;
+            using (Transaction tr = db.TransactionManager.StartTransaction())
+            {
+                var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+                var ms = (BlockTableRecord)tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForWrite);
+                foreach (ObjectId id in ms)
+                {
+                    if (tr.GetObject(id, OpenMode.ForWrite, false, true) is Entity ent)
+                    {
+                        ent.Erase();
+                        count++;
+                    }
+                }
+                tr.Commit();
+            }
+            doc.Editor.Regen();
+            return new { status = "success", deleted_count = count };
+        }
+
+        private static object ExecuteManageRequest(Document doc, string body)
+        {
+            using JsonDocument jdoc = JsonDocument.Parse(body);
+            string act = GetStr(jdoc.RootElement, "action", "").ToLowerInvariant();
+            string fpath = GetStr(jdoc.RootElement, "file_path", "");
+
+            if (act.StartsWith("civil"))
+            {
+                string subAction = act.Contains(':') ? act.Substring(act.IndexOf(':') + 1) : act.Replace("civil_", "").Replace("civil", "");
+                if (string.IsNullOrWhiteSpace(subAction)) subAction = "inspect";
+                string extraJson = (!string.IsNullOrWhiteSpace(fpath) && fpath.TrimStart().StartsWith("{")) ? fpath : body;
+                return ExecuteCivilRequest(doc, extraJson, subAction, fpath);
+            }
+
+            if (act == "zoom_extents")
+            {
+                doc.SendStringToExecute("._ZOOM _Extents\n", true, false, false);
+                try { PostMessageW(Application.MainWindow.Handle, WM_NULL, IntPtr.Zero, IntPtr.Zero); } catch { }
+                return new { status = "success", action = "zoom_extents" };
+            }
+
+            if (act == "save")
+            {
+                if (!string.IsNullOrWhiteSpace(fpath))
+                {
+                    McpPathValidationResult pathCheck = McpFilePolicy.ValidateOutputPath(
+                        fpath, new[] { ".dwg", ".dxf", ".dwt" }, GetAllowedFileRoots());
+                    if (!pathCheck.Ok)
+                    {
+                        throw new McpHttpException(400, "invalid_output_path",
+                            pathCheck.ErrorMessage ?? $"Đường dẫn lưu bản vẽ không hợp lệ: {fpath}",
+                            new Dictionary<string, object?> { ["nothing_ran"] = true });
+                    }
+                    string abs = pathCheck.NormalizedPath;
+                    string? parentDir = Path.GetDirectoryName(abs);
+                    if (!string.IsNullOrWhiteSpace(parentDir))
+                        Directory.CreateDirectory(parentDir);
+                    doc.Database.SaveAs(abs, DwgVersion.Current);
+                    return new { status = "success", action = "save_as", saved_path = abs };
+                }
+
+                doc.SendStringToExecute("._QSAVE\n", true, false, false);
+                return new { status = "success", action = "save", document = doc.Name };
+            }
+
+            throw new McpHttpException(400, "invalid_action",
+                $"Action không hỗ trợ qua HTTP /manage: '{act}'.",
+                new Dictionary<string, object?> { ["invalid_action"] = act, ["nothing_ran"] = true });
         }
 
         // ═══════════════════════════════════════════════════════════════════════════
@@ -591,13 +900,13 @@ namespace Civil3DCsharp
                     int profiles = 0, slGroups = 0, sampleLines = 0, sectionViews = 0;
                     foreach (ObjectId aId in cdoc.GetAlignmentIds())
                     {
-                        if (tr.GetObject(aId, OpenMode.ForWrite) is Alignment al)
+                        if (tr.GetObject(aId, OpenMode.ForRead) is Alignment al)
                         {
                             profiles += al.GetProfileIds().Count;
                             foreach (ObjectId gId in al.GetSampleLineGroupIds())
                             {
                                 slGroups++;
-                                if (tr.GetObject(gId, OpenMode.ForWrite) is SampleLineGroup grp)
+                                if (tr.GetObject(gId, OpenMode.ForRead) is SampleLineGroup grp)
                                 {
                                     sampleLines += grp.GetSampleLineIds().Count;
                                     foreach (SectionViewGroup svg in grp.SectionViewGroups)
@@ -612,7 +921,7 @@ namespace Civil3DCsharp
                     int parcels = 0;
                     foreach (ObjectId sId in cdoc.GetSiteIds())
                     {
-                        if (tr.GetObject(sId, OpenMode.ForWrite) is Site site)
+                        if (tr.GetObject(sId, OpenMode.ForRead) is Site site)
                         {
                             parcels += site.GetParcelIds().Count;
                         }
@@ -649,7 +958,7 @@ namespace Civil3DCsharp
                 foreach (ObjectId aId in cdoc.GetAlignmentIds())
                 {
                     if (aId.IsNull || aId.IsErased) continue;
-                    if (tr.GetObject(aId, OpenMode.ForWrite) is Alignment al)
+                    if (tr.GetObject(aId, OpenMode.ForRead) is Alignment al)
                     {
                         alignmentNames.Add(al.Name);
                         profileCount += al.GetProfileIds().Count;
@@ -659,7 +968,7 @@ namespace Civil3DCsharp
                         {
                             if (gId.IsNull || gId.IsErased) continue;
                             sampleLineGroupCount++;
-                            if (tr.GetObject(gId, OpenMode.ForWrite) is SampleLineGroup grp)
+                            if (tr.GetObject(gId, OpenMode.ForRead) is SampleLineGroup grp)
                             {
                                 sampleLineCount += grp.GetSampleLineIds().Count;
                                 sectionViewGroupCount += grp.SectionViewGroups.Count;
@@ -675,7 +984,7 @@ namespace Civil3DCsharp
                 foreach (ObjectId sId in cdoc.GetSurfaceIds())
                 {
                     if (sId.IsNull || sId.IsErased) continue;
-                    if (tr.GetObject(sId, OpenMode.ForWrite) is CivSurface surf)
+                    if (tr.GetObject(sId, OpenMode.ForRead) is CivSurface surf)
                     {
                         surfaceNames.Add(surf.Name);
                     }
@@ -684,7 +993,7 @@ namespace Civil3DCsharp
                 foreach (ObjectId cId in cdoc.CorridorCollection)
                 {
                     if (cId.IsNull || cId.IsErased) continue;
-                    if (tr.GetObject(cId, OpenMode.ForWrite) is Corridor corr)
+                    if (tr.GetObject(cId, OpenMode.ForRead) is Corridor corr)
                     {
                         corridorNames.Add(corr.Name);
                     }
@@ -696,7 +1005,7 @@ namespace Civil3DCsharp
                 {
                     if (siteId.IsNull || siteId.IsErased) continue;
                     siteCount++;
-                    if (tr.GetObject(siteId, OpenMode.ForWrite) is Site site)
+                    if (tr.GetObject(siteId, OpenMode.ForRead) is Site site)
                     {
                         parcelCount += site.GetParcelIds().Count;
                     }
@@ -707,7 +1016,7 @@ namespace Civil3DCsharp
                 foreach (ObjectId netId in cdoc.GetPipeNetworkIds())
                 {
                     if (netId.IsNull || netId.IsErased) continue;
-                    if (tr.GetObject(netId, OpenMode.ForWrite) is Network net)
+                    if (tr.GetObject(netId, OpenMode.ForRead) is Network net)
                     {
                         pipeNetworkNames.Add(net.Name);
                         pipeCount += net.GetPipeIds().Count;
@@ -751,28 +1060,14 @@ namespace Civil3DCsharp
             }
         }
 
-        private static Document ResolveCivilTargetDocument(Document activeDoc, JsonElement root)
+        private static Document ResolveCivilTargetDocument(Document activeDoc, JsonElement root, bool strictExactOnly = true)
         {
+            string docId = GetStr(root, "document_id", "").Trim();
             string docFilter = GetStr(root, "document_name", GetStr(root, "drawing_name", "")).Trim();
-            if (!string.IsNullOrWhiteSpace(docFilter))
+            if (!string.IsNullOrWhiteSpace(docId) || !string.IsNullOrWhiteSpace(docFilter))
             {
-                foreach (Document d in Application.DocumentManager)
-                {
-                    string dName = Path.GetFileName(d.Name);
-                    string dFull = d.Database?.Filename ?? d.Name;
-                    if (d.Name.Equals(docFilter, StringComparison.OrdinalIgnoreCase) ||
-                        dName.Equals(docFilter, StringComparison.OrdinalIgnoreCase) ||
-                        dName.Equals(Path.GetFileName(docFilter), StringComparison.OrdinalIgnoreCase) ||
-                        dFull.Equals(docFilter, StringComparison.OrdinalIgnoreCase) ||
-                        d.Name.Contains(docFilter, StringComparison.OrdinalIgnoreCase) ||
-                        dFull.Contains(docFilter, StringComparison.OrdinalIgnoreCase))
-                    {
-                        return d;
-                    }
-                }
+                return ResolveTargetDocument(docFilter, docId, strictExactOnly);
             }
-
-            // Luôn mặc định sử dụng activeDoc, loại bỏ hoàn toàn việc tự động chuyển sang bản vẽ khác (anti-pattern hijacking)
             return activeDoc;
         }
 
@@ -781,15 +1076,17 @@ namespace Civil3DCsharp
             using JsonDocument jdoc = JsonDocument.Parse(string.IsNullOrWhiteSpace(bodyJson) ? "{}" : bodyJson);
             JsonElement root = jdoc.RootElement;
 
-            Document doc = ResolveCivilTargetDocument(activeDoc, root);
+            string action = GetStr(root, "action", queryAction).Trim().ToLowerInvariant();
+            if (string.IsNullOrWhiteSpace(action)) action = "inspect";
+
+            bool hasWrite = DetectWriteSideEffect("/civil", action, root);
+            McpOperationRisk civilRisk = McpBridgePolicy.ClassifyRequest("/civil", action, false, hasWrite);
+            Document doc = ResolveCivilTargetDocument(activeDoc, root, strictExactOnly: civilRisk != McpOperationRisk.Read);
             bool needExtraLock = (doc != activeDoc);
             DocumentLock? extraLock = needExtraLock ? doc.LockDocument() : null;
             try
             {
                 Database db = doc.Database;
-                string action = GetStr(root, "action", queryAction).Trim().ToLowerInvariant();
-                if (string.IsNullOrWhiteSpace(action)) action = "inspect";
-
                 string targetName = GetStr(root, "target_name", GetStr(root, "alignment_name", queryTarget)).Trim();
                 int maxItems = Math.Max(10, GetInt(root, "max_items", 500));
                 bool summaryOnly = GetBool(root, "summary_only", GetBool(root, "summary", action == "summary"));
@@ -849,7 +1146,11 @@ namespace Civil3DCsharp
                         return ExecutePropertySetFromCivil(doc, root, action);
 
                     default:
-                        return InspectAllCivil3DData(db, root, summaryOnly, entityType, targetName, maxItems, page, pageSize);
+                        throw new McpHttpException(
+                            400,
+                            "invalid_action",
+                            $"Action Civil 3D không hợp lệ: '{action}'. Hãy dùng một trong các action được hỗ trợ (inspect, summary, stake_report, check_surfaces, rebuild, sync_fl_surfaces, test_fl_dynamic_sync, query_elevation, adjust_profile, adjust_sample_lines, property_sets/schedule_tables).",
+                            new Dictionary<string, object?> { ["invalid_action"] = action, ["nothing_ran"] = true });
                 }
             }
             finally
@@ -1558,29 +1859,44 @@ namespace Civil3DCsharp
             string exportCsvPath = GetStr(root, "export_csv_path", "").Trim();
             Point3d insertPt = GetPt3d(root, "insert_point", Point3d.Origin);
 
+            string? validatedCsvPath = null;
+            if (!string.IsNullOrWhiteSpace(exportCsvPath))
+            {
+                McpPathValidationResult csvCheck = McpFilePolicy.ValidateOutputPath(
+                    exportCsvPath, new[] { ".csv" }, GetAllowedFileRoots());
+                if (!csvCheck.Ok)
+                {
+                    throw new McpHttpException(400, "invalid_output_path",
+                        csvCheck.ErrorMessage ?? $"Đường dẫn xuất CSV không hợp lệ: {exportCsvPath}",
+                        new Dictionary<string, object?> { ["nothing_ran"] = true });
+                }
+                validatedCsvPath = csvCheck.NormalizedPath;
+            }
+
             using Transaction tr = db.TransactionManager.StartTransaction();
             CivilDocument cdoc = CivilDocument.GetCivilDocument(db);
 
-            Alignment? selectedAlign = FindAlignment(cdoc, tr, targetAlignmentName, requireSampleLines: string.IsNullOrWhiteSpace(targetAlignmentName));
-            if (selectedAlign == null)
-            {
-                selectedAlign = FindAlignment(cdoc, tr, targetAlignmentName, requireSampleLines: false);
-            }
+            Alignment? selectedAlign = string.IsNullOrWhiteSpace(targetAlignmentName)
+                ? (FindAlignment(cdoc, tr, "", requireSampleLines: true, strictExactOnly: false, openMode: OpenMode.ForRead)
+                   ?? FindAlignment(cdoc, tr, "", requireSampleLines: false, strictExactOnly: false, openMode: OpenMode.ForRead))
+                : FindAlignment(cdoc, tr, targetAlignmentName, requireSampleLines: false, strictExactOnly: false, openMode: OpenMode.ForRead);
             if (selectedAlign == null)
             {
                 tr.Commit();
-                return new { status = "error", message = "Không tìm thấy tuyến Alignment nào trong bản vẽ." };
+                throw new McpHttpException(404, "alignment_not_found",
+                    "Không tìm thấy tuyến Alignment nào trong bản vẽ.",
+                    new Dictionary<string, object?> { ["nothing_ran"] = true });
             }
 
             // Tìm bề mặt tự nhiên (EG Surface)
-            CivSurface? egSurface = FindSurface(cdoc, tr, surfaceName);
+            CivSurface? egSurface = FindSurface(cdoc, tr, surfaceName, strictExactOnly: false, openMode: OpenMode.ForRead);
 
             // Tìm Profile tự nhiên (EG) và Profile thiết kế (FG)
             Profile? egProfile = null;
             Profile? fgProfile = null;
             foreach (ObjectId pId in selectedAlign.GetProfileIds())
             {
-                if (tr.GetObject(pId, OpenMode.ForWrite) is Profile pr)
+                if (tr.GetObject(pId, OpenMode.ForRead) is Profile pr)
                 {
                     if (!string.IsNullOrWhiteSpace(profileName) && pr.Name.Equals(profileName, StringComparison.OrdinalIgnoreCase))
                     {
@@ -1596,16 +1912,16 @@ namespace Civil3DCsharp
                     }
                 }
             }
-            if (fgProfile == null && selectedAlign.GetProfileIds().Count > 0)
+            if (fgProfile == null && string.IsNullOrWhiteSpace(profileName) && selectedAlign.GetProfileIds().Count > 0)
             {
-                fgProfile = tr.GetObject(selectedAlign.GetProfileIds()[0], OpenMode.ForWrite) as Profile;
+                fgProfile = tr.GetObject(selectedAlign.GetProfileIds()[0], OpenMode.ForRead) as Profile;
             }
 
             // Tìm SampleLineGroup
             SampleLineGroup? selectedGroup = null;
             foreach (ObjectId gId in selectedAlign.GetSampleLineGroupIds())
             {
-                if (tr.GetObject(gId, OpenMode.ForWrite) is SampleLineGroup grp)
+                if (tr.GetObject(gId, OpenMode.ForRead) is SampleLineGroup grp)
                 {
                     if (string.IsNullOrWhiteSpace(groupName) || grp.Name.Equals(groupName, StringComparison.OrdinalIgnoreCase))
                     {
@@ -1622,7 +1938,7 @@ namespace Civil3DCsharp
                 int idx = 1;
                 foreach (ObjectId slId in selectedGroup.GetSampleLineIds())
                 {
-                    if (tr.GetObject(slId, OpenMode.ForWrite) is not SampleLine sl) continue;
+                    if (tr.GetObject(slId, OpenMode.ForRead) is not SampleLine sl) continue;
                     double sta = sl.Station;
                     double x = 0, y = 0;
                     try { selectedAlign.PointLocation(sta, 0, ref x, ref y); } catch { }
@@ -1681,38 +1997,29 @@ namespace Civil3DCsharp
                 }
             }
 
-            // Xuất file CSV nếu được yêu cầu
+            // Xuất file CSV an toàn (staging atomic + chống CSV formula injection, không nuốt lỗi)
             string? savedCsv = null;
-            if (!string.IsNullOrWhiteSpace(exportCsvPath))
+            if (!string.IsNullOrWhiteSpace(validatedCsvPath))
             {
-                try
+                var sb = new StringBuilder();
+                sb.AppendLine("STT,TenCoc,LyTrinh,LyTrinhKm,ToaDo_X_Easting,ToaDo_Y_Northing,BeRongTrai,BeRongPhai,CaoDoTuNhien,CaoDoThietKe,DaoDap");
+                foreach (var r in stakeRows)
                 {
-                    string absCsv = Path.GetFullPath(exportCsvPath);
-                    Directory.CreateDirectory(Path.GetDirectoryName(absCsv) ?? "");
-                    var sb = new StringBuilder();
-                    sb.AppendLine("STT,TenCoc,LyTrinh,LyTrinhKm,ToaDo_X_Easting,ToaDo_Y_Northing,BeRongTrai,BeRongPhai,CaoDoTuNhien,CaoDoThietKe,DaoDap");
-                    foreach (var r in stakeRows)
-                    {
-                        sb.AppendLine(string.Format(
-                            CultureInfo.InvariantCulture,
-                            "{0},\"{1}\",{2:F3},\"{3}\",{4:F3},{5:F3},{6:F2},{7:F2},{8},{9},{10}",
-                            r.Index,
-                            r.StakeName,
-                            r.Station,
-                            r.StationFormatted,
-                            r.Easting,
-                            r.Northing,
-                            r.LeftWidth,
-                            r.RightWidth,
-                            r.NaturalElevation?.ToString("F3", CultureInfo.InvariantCulture) ?? "",
-                            r.DesignElevation?.ToString("F3", CultureInfo.InvariantCulture) ?? "",
-                            r.CutFill?.ToString("F3", CultureInfo.InvariantCulture) ?? ""
-                        ));
-                    }
-                    File.WriteAllText(absCsv, sb.ToString(), new UTF8Encoding(true));
-                    savedCsv = absCsv;
+                    sb.AppendLine(string.Join(",",
+                        r.Index.ToString(CultureInfo.InvariantCulture),
+                        McpFilePolicy.EscapeCsvCell(r.StakeName),
+                        r.Station.ToString("F3", CultureInfo.InvariantCulture),
+                        McpFilePolicy.EscapeCsvCell(r.StationFormatted),
+                        r.Easting.ToString("F3", CultureInfo.InvariantCulture),
+                        r.Northing.ToString("F3", CultureInfo.InvariantCulture),
+                        r.LeftWidth.ToString("F2", CultureInfo.InvariantCulture),
+                        r.RightWidth.ToString("F2", CultureInfo.InvariantCulture),
+                        r.NaturalElevation?.ToString("F3", CultureInfo.InvariantCulture) ?? "",
+                        r.DesignElevation?.ToString("F3", CultureInfo.InvariantCulture) ?? "",
+                        r.CutFill?.ToString("F3", CultureInfo.InvariantCulture) ?? ""));
                 }
-                catch { }
+                McpFilePolicy.WriteTextAtomic(validatedCsvPath, sb.ToString(), new UTF8Encoding(true));
+                savedCsv = validatedCsvPath;
             }
 
             // Vẽ bảng AutoCAD Table trực tiếp lên ModelSpace nếu draw_acad_table = true
@@ -1935,43 +2242,57 @@ namespace Civil3DCsharp
             var before = new { sub = CaptureStats(subSurfId), parent = CaptureStats(parentSurfId) };
 
             var shiftVec = new Vector3d(0.40, 0.40, 0.20);
-            using (Transaction tr1 = db.TransactionManager.StartTransaction())
+            bool shiftedApplied = false;
+            object? shifted = null;
+            object? restored = null;
+
+            try
             {
-                if (tr1.GetObject(sourceCurveId, OpenMode.ForWrite) is Entity ent)
+                using (Transaction tr1 = db.TransactionManager.StartTransaction())
                 {
-                    ent.TransformBy(Matrix3d.Displacement(shiftVec));
+                    if (tr1.GetObject(sourceCurveId, OpenMode.ForWrite) is Entity ent)
+                    {
+                        ent.TransformBy(Matrix3d.Displacement(shiftVec));
+                    }
+                    tr1.Commit();
+                    shiftedApplied = true;
                 }
-                tr1.Commit();
-            }
 
-            MyFirstProject.Civil_Tool_2.FeatureLineDynamicSyncManager.SyncAllInDocument(
-                db, doc.Editor, false, out int shiftUpdatedSubs, out int shiftRebuiltParents);
-            var shifted = new
-            {
-                updated_sub_surfaces = shiftUpdatedSubs,
-                rebuilt_parent_surfaces = shiftRebuiltParents,
-                sub = CaptureStats(subSurfId),
-                parent = CaptureStats(parentSurfId)
-            };
-
-            using (Transaction tr2 = db.TransactionManager.StartTransaction())
-            {
-                if (tr2.GetObject(sourceCurveId, OpenMode.ForWrite) is Entity ent)
+                MyFirstProject.Civil_Tool_2.FeatureLineDynamicSyncManager.SyncAllInDocument(
+                    db, doc.Editor, false, out int shiftUpdatedSubs, out int shiftRebuiltParents);
+                shifted = new
                 {
-                    ent.TransformBy(Matrix3d.Displacement(-shiftVec));
-                }
-                tr2.Commit();
+                    updated_sub_surfaces = shiftUpdatedSubs,
+                    rebuilt_parent_surfaces = shiftRebuiltParents,
+                    sub = CaptureStats(subSurfId),
+                    parent = CaptureStats(parentSurfId)
+                };
             }
-
-            MyFirstProject.Civil_Tool_2.FeatureLineDynamicSyncManager.SyncAllInDocument(
-                db, doc.Editor, false, out int restoreUpdatedSubs, out int restoreRebuiltParents);
-            var restored = new
+            finally
             {
-                updated_sub_surfaces = restoreUpdatedSubs,
-                rebuilt_parent_surfaces = restoreRebuiltParents,
-                sub = CaptureStats(subSurfId),
-                parent = CaptureStats(parentSurfId)
-            };
+                if (shiftedApplied)
+                {
+                    using (Transaction tr2 = db.TransactionManager.StartTransaction())
+                    {
+                        if (!sourceCurveId.IsNull && !sourceCurveId.IsErased &&
+                            tr2.GetObject(sourceCurveId, OpenMode.ForWrite) is Entity ent)
+                        {
+                            ent.TransformBy(Matrix3d.Displacement(-shiftVec));
+                        }
+                        tr2.Commit();
+                    }
+
+                    MyFirstProject.Civil_Tool_2.FeatureLineDynamicSyncManager.SyncAllInDocument(
+                        db, doc.Editor, false, out int restoreUpdatedSubs, out int restoreRebuiltParents);
+                    restored = new
+                    {
+                        updated_sub_surfaces = restoreUpdatedSubs,
+                        rebuilt_parent_surfaces = restoreRebuiltParents,
+                        sub = CaptureStats(subSurfId),
+                        parent = CaptureStats(parentSurfId)
+                    };
+                }
+            }
 
             return new
             {
@@ -2002,10 +2323,11 @@ namespace Civil3DCsharp
             int rebuiltSurfaces = 0;
             int rebuiltCorridors = 0;
 
+            OpenMode objMode = doRebuild ? OpenMode.ForWrite : OpenMode.ForRead;
             foreach (ObjectId sId in cdoc.GetSurfaceIds())
             {
                 if (sId.IsNull || sId.IsErased) continue;
-                if (tr.GetObject(sId, OpenMode.ForWrite) is not CivSurface surf) continue;
+                if (tr.GetObject(sId, objMode) is not CivSurface surf) continue;
                 if (!string.IsNullOrWhiteSpace(targetName) && !surf.Name.Contains(targetName, StringComparison.OrdinalIgnoreCase))
                     continue;
 
@@ -2055,7 +2377,7 @@ namespace Civil3DCsharp
             foreach (ObjectId cId in cdoc.CorridorCollection)
             {
                 if (cId.IsNull || cId.IsErased) continue;
-                if (tr.GetObject(cId, OpenMode.ForWrite) is not Corridor corr) continue;
+                if (tr.GetObject(cId, objMode) is not Corridor corr) continue;
                 if (!string.IsNullOrWhiteSpace(targetName) && !corr.Name.Contains(targetName, StringComparison.OrdinalIgnoreCase))
                     continue;
 
@@ -2117,17 +2439,17 @@ namespace Civil3DCsharp
             using Transaction tr = db.TransactionManager.StartTransaction();
             CivilDocument cdoc = CivilDocument.GetCivilDocument(db);
 
-            CivSurface? surf = FindSurface(cdoc, tr, surfaceName);
+            CivSurface? surf = FindSurface(cdoc, tr, surfaceName, strictExactOnly: false, openMode: OpenMode.ForRead);
             Alignment? align = !string.IsNullOrWhiteSpace(alignmentName)
-                ? FindAlignment(cdoc, tr, alignmentName, requireSampleLines: false)
-                : FindAlignment(cdoc, tr, "", requireSampleLines: false);
+                ? FindAlignment(cdoc, tr, alignmentName, requireSampleLines: false, strictExactOnly: false, openMode: OpenMode.ForRead)
+                : FindAlignment(cdoc, tr, "", requireSampleLines: false, strictExactOnly: false, openMode: OpenMode.ForRead);
 
             Profile? fgProf = null;
             if (align != null)
             {
                 foreach (ObjectId pId in align.GetProfileIds())
                 {
-                    if (tr.GetObject(pId, OpenMode.ForWrite) is Profile pr)
+                    if (tr.GetObject(pId, OpenMode.ForRead) is Profile pr)
                     {
                         if (!string.IsNullOrWhiteSpace(profileName) && pr.Name.Equals(profileName, StringComparison.OrdinalIgnoreCase))
                         {
@@ -2257,33 +2579,80 @@ namespace Civil3DCsharp
             using Transaction tr = db.TransactionManager.StartTransaction();
             CivilDocument cdoc = CivilDocument.GetCivilDocument(db);
 
-            Alignment? align = FindAlignment(cdoc, tr, alignName, requireSampleLines: false);
+            Alignment? align = FindAlignment(cdoc, tr, alignName, requireSampleLines: false, strictExactOnly: true, openMode: OpenMode.ForRead);
             if (align == null)
             {
                 tr.Commit();
-                return new { status = "error", message = "Không tìm thấy Alignment để điều chỉnh Profile." };
+                throw new McpHttpException(404, "alignment_not_found",
+                    "Không tìm thấy Alignment để điều chỉnh Profile.",
+                    new Dictionary<string, object?> { ["nothing_ran"] = true });
+            }
+
+            var allProfiles = new List<Profile>();
+            foreach (ObjectId pId in align.GetProfileIds())
+            {
+                if (pId.IsNull || pId.IsErased) continue;
+                if (tr.GetObject(pId, OpenMode.ForRead) is Profile pr)
+                    allProfiles.Add(pr);
             }
 
             Profile? targetProfile = null;
-            foreach (ObjectId pId in align.GetProfileIds())
+            if (!string.IsNullOrWhiteSpace(profName))
             {
-                if (tr.GetObject(pId, OpenMode.ForWrite) is Profile pr)
+                McpResolveResult<Profile> profRes = McpNameResolver.Resolve(
+                    allProfiles,
+                    p => p.Name,
+                    null,
+                    profName,
+                    strictExactOnly: true,
+                    allowDefaultFirstWhenEmpty: false,
+                    entityKindLabel: $"Profile trên tuyến '{align.Name}'");
+
+                if (profRes.Status == McpResolveStatus.Ambiguous)
                 {
-                    if (!string.IsNullOrWhiteSpace(profName) && pr.Name.Equals(profName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        targetProfile = pr;
-                        break;
-                    }
-                    if (pr.ProfileType == ProfileType.FG && targetProfile == null)
-                        targetProfile = pr;
+                    tr.Commit();
+                    throw new McpHttpException(409, "ambiguous_profile",
+                        profRes.ErrorMessage ?? $"Tên Profile '{profName}' bị trùng trên tuyến '{align.Name}'.",
+                        new Dictionary<string, object?>
+                        {
+                            ["candidates"] = profRes.Candidates,
+                            ["available_profiles"] = allProfiles.Select(p => p.Name).ToList(),
+                            ["nothing_ran"] = true
+                        });
+                }
+
+                if (!profRes.Ok || profRes.Value == null)
+                {
+                    tr.Commit();
+                    throw new McpHttpException(404, "profile_not_found",
+                        profRes.ErrorMessage ?? $"Không tìm thấy Profile '{profName}' trên tuyến '{align.Name}'.",
+                        new Dictionary<string, object?>
+                        {
+                            ["candidates"] = profRes.Candidates,
+                            ["available_profiles"] = allProfiles.Select(p => p.Name).ToList(),
+                            ["nothing_ran"] = true
+                        });
+                }
+
+                targetProfile = profRes.Value;
+            }
+            else
+            {
+                targetProfile = allProfiles.FirstOrDefault(p => p.ProfileType == ProfileType.FG);
+                if (targetProfile == null)
+                {
+                    tr.Commit();
+                    throw new McpHttpException(404, "profile_not_found",
+                        $"Không tìm thấy Profile thiết kế (FG) trên tuyến '{align.Name}'.",
+                        new Dictionary<string, object?>
+                        {
+                            ["available_profiles"] = allProfiles.Select(p => p.Name).ToList(),
+                            ["nothing_ran"] = true
+                        });
                 }
             }
 
-            if (targetProfile == null)
-            {
-                tr.Commit();
-                return new { status = "error", message = $"Không tìm thấy Profile thiết kế trên tuyến '{align.Name}'." };
-            }
+            targetProfile.UpgradeOpen();
 
             int updatedCount = 0;
             int addedCount = 0;
@@ -2419,19 +2788,26 @@ namespace Civil3DCsharp
             using Transaction tr = db.TransactionManager.StartTransaction();
             CivilDocument cdoc = CivilDocument.GetCivilDocument(db);
 
-            Alignment? align = FindAlignment(cdoc, tr, alignName, requireSampleLines: true);
+            Alignment? align = FindAlignment(cdoc, tr, alignName, requireSampleLines: string.IsNullOrWhiteSpace(alignName), strictExactOnly: true, openMode: OpenMode.ForRead);
             if (align == null)
             {
                 tr.Commit();
-                return new { status = "error", message = "Không tìm thấy Alignment có chứa SampleLineGroup." };
+                throw new McpHttpException(404, "alignment_not_found",
+                    "Không tìm thấy Alignment có chứa SampleLineGroup.",
+                    new Dictionary<string, object?> { ["nothing_ran"] = true });
             }
 
             int updatedSampleLines = 0;
+            int matchedGroupCount = 0;
+            var availableGroups = new List<string>();
             foreach (ObjectId gId in align.GetSampleLineGroupIds())
             {
-                if (tr.GetObject(gId, OpenMode.ForWrite) is not SampleLineGroup grp) continue;
+                if (tr.GetObject(gId, OpenMode.ForRead) is not SampleLineGroup grp) continue;
+                availableGroups.Add(grp.Name);
                 if (!string.IsNullOrWhiteSpace(groupName) && !grp.Name.Equals(groupName, StringComparison.OrdinalIgnoreCase))
                     continue;
+                matchedGroupCount++;
+                grp.UpgradeOpen();
 
                 foreach (ObjectId slId in grp.GetSampleLineIds())
                 {
@@ -2460,6 +2836,14 @@ namespace Civil3DCsharp
                     }
                     catch { }
                 }
+            }
+
+            if (!string.IsNullOrWhiteSpace(groupName) && matchedGroupCount == 0)
+            {
+                tr.Commit();
+                throw new McpHttpException(404, "sample_line_group_not_found",
+                    $"Không tìm thấy SampleLineGroup '{groupName}' trên tuyến '{align.Name}'. Danh sách hiện có: [{string.Join(", ", availableGroups)}]",
+                    new Dictionary<string, object?> { ["candidates"] = availableGroups, ["nothing_ran"] = true });
             }
 
             tr.Commit();
@@ -2519,44 +2903,95 @@ namespace Civil3DCsharp
             return 0.0;
         }
 
-        private static Alignment? FindAlignment(CivilDocument cdoc, Transaction tr, string nameFilter, bool requireSampleLines)
+        private static Alignment? FindAlignment(
+            CivilDocument cdoc,
+            Transaction tr,
+            string nameFilter,
+            bool requireSampleLines,
+            bool strictExactOnly = false,
+            OpenMode openMode = OpenMode.ForRead)
         {
+            var items = new List<Alignment>();
             foreach (ObjectId aId in cdoc.GetAlignmentIds())
             {
                 if (aId.IsNull || aId.IsErased) continue;
-                if (tr.GetObject(aId, OpenMode.ForWrite) is Alignment al)
+                if (tr.GetObject(aId, openMode) is Alignment al)
                 {
-                    if (!string.IsNullOrWhiteSpace(nameFilter))
-                    {
-                        if (al.Name.Equals(nameFilter, StringComparison.OrdinalIgnoreCase) ||
-                            al.Name.Contains(nameFilter, StringComparison.OrdinalIgnoreCase))
-                        {
-                            return al;
-                        }
-                    }
-                    else if (!requireSampleLines || al.GetSampleLineGroupIds().Count > 0)
-                    {
-                        return al;
-                    }
+                    if (string.IsNullOrWhiteSpace(nameFilter) && requireSampleLines && al.GetSampleLineGroupIds().Count == 0)
+                        continue;
+                    items.Add(al);
                 }
+            }
+
+            if (items.Count == 0 && string.IsNullOrWhiteSpace(nameFilter))
+                return null;
+
+            McpResolveResult<Alignment> res = McpNameResolver.Resolve(
+                items,
+                a => a.Name,
+                null,
+                nameFilter,
+                strictExactOnly: strictExactOnly,
+                allowDefaultFirstWhenEmpty: true,
+                entityKindLabel: "tuyến (Alignment)");
+
+            if (res.Ok) return res.Value;
+            if (res.Status == McpResolveStatus.Ambiguous)
+            {
+                throw new McpHttpException(409, "ambiguous_alignment",
+                    res.ErrorMessage ?? $"Tên Alignment '{nameFilter}' bị mơ hồ.",
+                    new Dictionary<string, object?> { ["candidates"] = res.Candidates, ["nothing_ran"] = true });
+            }
+            if (!string.IsNullOrWhiteSpace(nameFilter))
+            {
+                throw new McpHttpException(404, "alignment_not_found",
+                    res.ErrorMessage ?? $"Không tìm thấy Alignment '{nameFilter}'.",
+                    new Dictionary<string, object?> { ["candidates"] = res.Candidates, ["nothing_ran"] = true });
             }
             return null;
         }
 
-        private static CivSurface? FindSurface(CivilDocument cdoc, Transaction tr, string nameFilter)
+        private static CivSurface? FindSurface(
+            CivilDocument cdoc,
+            Transaction tr,
+            string nameFilter,
+            bool strictExactOnly = false,
+            OpenMode openMode = OpenMode.ForRead)
         {
+            var items = new List<CivSurface>();
             foreach (ObjectId sId in cdoc.GetSurfaceIds())
             {
                 if (sId.IsNull || sId.IsErased) continue;
-                if (tr.GetObject(sId, OpenMode.ForWrite) is CivSurface surf)
+                if (tr.GetObject(sId, openMode) is CivSurface surf)
                 {
-                    if (string.IsNullOrWhiteSpace(nameFilter) ||
-                        surf.Name.Equals(nameFilter, StringComparison.OrdinalIgnoreCase) ||
-                        surf.Name.Contains(nameFilter, StringComparison.OrdinalIgnoreCase))
-                    {
-                        return surf;
-                    }
+                    items.Add(surf);
                 }
+            }
+
+            if (items.Count == 0 && string.IsNullOrWhiteSpace(nameFilter))
+                return null;
+
+            McpResolveResult<CivSurface> res = McpNameResolver.Resolve(
+                items,
+                s => s.Name,
+                null,
+                nameFilter,
+                strictExactOnly: strictExactOnly,
+                allowDefaultFirstWhenEmpty: true,
+                entityKindLabel: "bề mặt (Surface)");
+
+            if (res.Ok) return res.Value;
+            if (res.Status == McpResolveStatus.Ambiguous)
+            {
+                throw new McpHttpException(409, "ambiguous_surface",
+                    res.ErrorMessage ?? $"Tên Surface '{nameFilter}' bị mơ hồ.",
+                    new Dictionary<string, object?> { ["candidates"] = res.Candidates, ["nothing_ran"] = true });
+            }
+            if (!string.IsNullOrWhiteSpace(nameFilter))
+            {
+                throw new McpHttpException(404, "surface_not_found",
+                    res.ErrorMessage ?? $"Không tìm thấy Surface '{nameFilter}'.",
+                    new Dictionary<string, object?> { ["candidates"] = res.Candidates, ["nothing_ran"] = true });
             }
             return null;
         }
@@ -2693,20 +3128,60 @@ namespace Civil3DCsharp
             }
         }
 
-        private static object ExecuteDrawBatch(Document doc, string jsonBody)
+        private static object ExecuteDrawBatch(Document doc, string jsonBody, bool dryRun = false, string confirmToken = "")
         {
             Database db = doc.Database;
             int drawnCount = 0;
             bool clearBefore = false;
-            bool zoomExtents = true;
+            bool zoomExtents = KhoiDongMcpBridgeForm.SavedAutoZoom;
 
             using JsonDocument jdoc = JsonDocument.Parse(jsonBody);
             JsonElement root = jdoc.RootElement;
 
             if (root.TryGetProperty("clear_before_draw", out JsonElement cbEl) && cbEl.ValueKind == JsonValueKind.True)
                 clearBefore = true;
-            if (root.TryGetProperty("zoom_extents", out JsonElement zeEl) && zeEl.ValueKind == JsonValueKind.False)
-                zoomExtents = false;
+            if (root.TryGetProperty("zoom_extents", out JsonElement zeEl))
+            {
+                if (zeEl.ValueKind == JsonValueKind.True) zoomExtents = true;
+                else if (zeEl.ValueKind == JsonValueKind.False) zoomExtents = false;
+            }
+
+            if (dryRun)
+            {
+                McpDocumentMeta meta = McpDocumentTracker.GetDocumentMeta(doc);
+                int entityCount = CountModelSpaceEntities(db);
+                int plannedLayers = root.TryGetProperty("layers", out JsonElement lEl) && lEl.ValueKind == JsonValueKind.Array ? lEl.GetArrayLength() : 0;
+                int plannedShapes = root.TryGetProperty("shapes", out JsonElement sEl) && sEl.ValueKind == JsonValueKind.Array ? sEl.GetArrayLength() : 0;
+                int plannedAnnots = root.TryGetProperty("annotations", out JsonElement aEl) && aEl.ValueKind == JsonValueKind.Array ? aEl.GetArrayLength() : 0;
+                string tag = clearBefore ? "draw_clear" : "draw";
+                string reqHash = McpOperationJournal.ComputeCanonicalHash(jsonBody, McpConfirmationStore.NonPlanFields);
+                string planFp = ComputePlanFingerprint(meta.DocumentId, meta.Revision, entityCount, tag);
+                var (token, expiresUtc) = _confirmationStore.Issue("/draw", meta.DocumentId, reqHash, planFp);
+                return new
+                {
+                    status = "dry_run",
+                    dry_run = true,
+                    action = "draw",
+                    clear_before_draw = clearBefore,
+                    entity_count = entityCount,
+                    planned_layers_count = plannedLayers,
+                    planned_shapes_count = plannedShapes,
+                    planned_annotations_count = plannedAnnots,
+                    document = doc.Name,
+                    document_id = meta.DocumentId,
+                    revision = meta.Revision,
+                    plan_fingerprint = planFp,
+                    confirmation_token = token,
+                    confirmation_expires_utc = expiresUtc.ToString("O"),
+                    require_destructive_confirmation = RequireDestructiveConfirmation
+                };
+            }
+
+            if (clearBefore)
+            {
+                int currentCount = CountModelSpaceEntities(db);
+                EnsureDestructiveConfirmationOrThrow(doc, "/draw", jsonBody, confirmToken, currentCount, "draw_clear");
+            }
 
             using (Transaction tr = db.TransactionManager.StartTransaction())
             {
@@ -3594,28 +4069,40 @@ namespace Civil3DCsharp
 
         private static string GetStr(JsonElement el, string prop, string defVal)
         {
-            if (el.TryGetProperty(prop, out JsonElement v) && v.ValueKind == JsonValueKind.String)
+            if (el.ValueKind == JsonValueKind.Object && el.TryGetProperty(prop, out JsonElement v) && v.ValueKind == JsonValueKind.String)
                 return v.GetString() ?? defVal;
             return defVal;
         }
 
         private static int GetInt(JsonElement el, string prop, int defVal)
         {
-            if (el.TryGetProperty(prop, out JsonElement v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out int res))
+            if (el.ValueKind == JsonValueKind.Object && el.TryGetProperty(prop, out JsonElement v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out int res))
                 return res;
             return defVal;
         }
 
+        private static long? GetNullableLong(JsonElement el, string prop)
+        {
+            if (el.ValueKind == JsonValueKind.Object && el.TryGetProperty(prop, out JsonElement v))
+            {
+                if (v.ValueKind == JsonValueKind.Number && v.TryGetInt64(out long lv))
+                    return lv;
+                if (v.ValueKind == JsonValueKind.String && long.TryParse(v.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out long sv))
+                    return sv;
+            }
+            return null;
+        }
+
         private static double GetDbl(JsonElement el, string prop, double defVal)
         {
-            if (el.TryGetProperty(prop, out JsonElement v) && v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out double res))
+            if (el.ValueKind == JsonValueKind.Object && el.TryGetProperty(prop, out JsonElement v) && v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out double res))
                 return res;
             return defVal;
         }
 
         private static bool GetBool(JsonElement el, string prop, bool defVal)
         {
-            if (el.TryGetProperty(prop, out JsonElement v))
+            if (el.ValueKind == JsonValueKind.Object && el.TryGetProperty(prop, out JsonElement v))
             {
                 if (v.ValueKind == JsonValueKind.True) return true;
                 if (v.ValueKind == JsonValueKind.False) return false;
@@ -3625,7 +4112,7 @@ namespace Civil3DCsharp
 
         private static Point3d GetPt3d(JsonElement el, string prop, Point3d defVal)
         {
-            if (el.TryGetProperty(prop, out JsonElement v) && v.ValueKind == JsonValueKind.Array)
+            if (el.ValueKind == JsonValueKind.Object && el.TryGetProperty(prop, out JsonElement v) && v.ValueKind == JsonValueKind.Array)
             {
                 var coords = new List<double>();
                 foreach (JsonElement c in v.EnumerateArray())
@@ -3643,7 +4130,7 @@ namespace Civil3DCsharp
         private static List<Point2d> GetPts2d(JsonElement el, string prop)
         {
             var res = new List<Point2d>();
-            if (el.TryGetProperty(prop, out JsonElement v) && v.ValueKind == JsonValueKind.Array)
+            if (el.ValueKind == JsonValueKind.Object && el.TryGetProperty(prop, out JsonElement v) && v.ValueKind == JsonValueKind.Array)
             {
                 foreach (JsonElement ptEl in v.EnumerateArray())
                 {
@@ -3662,10 +4149,26 @@ namespace Civil3DCsharp
             return res;
         }
 
-        private static async Task<string> ReadBodyAsync(HttpListenerRequest req)
+        private static Task WriteErrorResponseAsync(
+            HttpListenerResponse response,
+            int statusCode,
+            string errorCode,
+            string message,
+            Dictionary<string, object?>? extra = null)
         {
-            using var reader = new StreamReader(req.InputStream, Encoding.UTF8);
-            return await reader.ReadToEndAsync().ConfigureAwait(false);
+            var dict = new Dictionary<string, object?>
+            {
+                ["status"] = "error",
+                ["error_code"] = errorCode,
+                ["message"] = message,
+                ["build_id"] = BuildId,
+                ["bridge_version"] = BridgeVersion
+            };
+            if (extra != null)
+            {
+                foreach (var kv in extra) dict[kv.Key] = kv.Value;
+            }
+            return WriteJsonResponseAsync(response, statusCode, dict);
         }
 
         private static async Task WriteJsonResponseAsync(HttpListenerResponse response, int statusCode, object payload)

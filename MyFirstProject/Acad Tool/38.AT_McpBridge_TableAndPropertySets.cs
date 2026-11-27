@@ -17,6 +17,7 @@ using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
+using MyFirstProject.Shared.Mcp;
 using AecDataType = Autodesk.Aec.PropertyData.DataType;
 using Application = Autodesk.AutoCAD.ApplicationServices.Application;
 using ATable = Autodesk.AutoCAD.DatabaseServices.Table;
@@ -526,27 +527,35 @@ namespace Civil3DCsharp
             Document? srcDoc = null;
             Database? srcDb = null;
             bool ownsSrcDb = false;
-            if (!string.IsNullOrWhiteSpace(srcName))
-            {
-                srcDoc = ResolveTargetDocument(srcName);
-                if (srcDoc == doc) throw new ArgumentException("Bản vẽ nguồn trùng với bản vẽ đích.");
-                srcDb = srcDoc.Database;
-            }
-            else if (!string.IsNullOrWhiteSpace(srcFile))
-            {
-                if (!File.Exists(srcFile)) throw new FileNotFoundException($"Không tìm thấy file nguồn: {srcFile}");
-                srcDb = new Database(false, true);
-                srcDb.ReadDwgFile(srcFile, FileOpenMode.OpenForReadAndAllShare, true, "");
-                srcDb.CloseInput(true);
-                ownsSrcDb = true;
-            }
-            else throw new ArgumentException("Cần 'source_document' (tên bản vẽ đang mở) hoặc 'source_file' (đường dẫn .dwg).");
-
+            string resolvedSource = "";
             var imported = new List<string>();
             var skipped = new List<string>();
             var missing = new List<string>();
             try
             {
+                if (!string.IsNullOrWhiteSpace(srcName))
+                {
+                    srcDoc = ResolveTargetDocument(srcName);
+                    if (srcDoc == doc) throw new ArgumentException("Bản vẽ nguồn trùng với bản vẽ đích.");
+                    srcDb = srcDoc.Database;
+                    resolvedSource = srcDoc.Name;
+                }
+                else if (!string.IsNullOrWhiteSpace(srcFile))
+                {
+                    McpPathValidationResult pathCheck = McpFilePolicy.ValidateInputPath(srcFile, new[] { ".dwg" }, GetAllowedFileRoots());
+                    if (!pathCheck.Ok)
+                        throw new ArgumentException(pathCheck.ErrorMessage ?? $"Đường dẫn file nguồn không hợp lệ: {srcFile}");
+                    string normSrcFile = pathCheck.NormalizedPath;
+                    if (!File.Exists(normSrcFile))
+                        throw new FileNotFoundException($"Không tìm thấy file nguồn: {normSrcFile}");
+                    srcDb = new Database(false, true);
+                    ownsSrcDb = true;
+                    srcDb.ReadDwgFile(normSrcFile, FileOpenMode.OpenForReadAndAllShare, true, "");
+                    srcDb.CloseInput(true);
+                    resolvedSource = normSrcFile;
+                }
+                else throw new ArgumentException("Cần 'source_document' (tên bản vẽ đang mở) hoặc 'source_file' (đường dẫn .dwg).");
+
                 using DocumentLock? srcLock = srcDoc?.LockDocument();
                 var psIds = new ObjectIdCollection();
                 var styIds = new ObjectIdCollection();
@@ -611,7 +620,7 @@ namespace Civil3DCsharp
             }
             finally
             {
-                if (ownsSrcDb) srcDb.Dispose();
+                if (ownsSrcDb) srcDb?.Dispose();
             }
 
             return new
@@ -619,7 +628,7 @@ namespace Civil3DCsharp
                 status = missing.Count == 0 ? "success" : "partial",
                 action = "import",
                 document = doc.Name,
-                source = srcDoc?.Name ?? srcFile,
+                source = resolvedSource,
                 overwrite,
                 imported,
                 skipped_existing = skipped,
