@@ -62,10 +62,11 @@ namespace Civil3DCsharp
                         int purgedDefCount = 0;
                         int rebuiltCorridorCount = 0;
 
+                        var removedDefinitionIds = new HashSet<ObjectId>();
                         // 1. Ngắt liên kết động (Xóa AeccDbCorridorSolidMgr trong Named Objects Dictionary)
                         if (breakDynamicLink)
                         {
-                            removedMgrCount = RemoveCorridorSolidDynamicLinkManager(db, tr, ed);
+                            removedMgrCount = RemoveCorridorSolidDynamicLinkManager(db, tr, ed, scanAllCorridors);
                         }
 
                         // 2. Xóa hoặc làm sạch Property Sets trên các đối tượng 3DSOLID / BODY đã chọn
@@ -83,7 +84,6 @@ namespace Civil3DCsharp
                                     bool isSolid = ent is Solid3d;
                                     bool isBody = ent is Body;
 
-                                    RemoveCorridorPropertySetsFromEntity(ent, tr);
                                     ent.Erase(true);
 
                                     if (isSolid) deletedSolidCount++;
@@ -91,7 +91,7 @@ namespace Civil3DCsharp
                                 }
                                 else if (cleanPropertySets)
                                 {
-                                    if (RemoveCorridorPropertySetsFromEntity(ent, tr))
+                                    if (RemoveCorridorPropertySetsFromEntity(ent, tr, selectedCorridorId, scanAllCorridors, removedDefinitionIds))
                                     {
                                         cleanedEntityCount++;
                                     }
@@ -99,10 +99,13 @@ namespace Civil3DCsharp
                             }
                         }
 
+                        if (cleanPropertySets)
+                            ed.WriteMessage("\nChỉ gỡ Property Set xác nhận được definition và CorridorHandle; giữ nguyên các Property Set/extension chưa xác định.");
+
                         // 3. Xóa các định nghĩa PropertySetDefinition của Corridor nếu được chọn
                         if (purgePropertySetDefs)
                         {
-                            purgedDefCount = PurgeUnusedCorridorPropertySetDefinitions(db, tr);
+                            purgedDefCount = PurgeUnusedCorridorPropertySetDefinitions(db, tr, removedDefinitionIds);
                         }
 
                         // 4. Tự động Rebuild Corridor nếu được chọn
@@ -195,198 +198,67 @@ namespace Civil3DCsharp
         /// <summary>
         /// Tìm và xóa đối tượng quản lý liên kết động AeccDbCorridorSolidMgr trong Named Objects Dictionary
         /// </summary>
-        private static int RemoveCorridorSolidDynamicLinkManager(Database db, Transaction tr, Editor ed)
+        private static int RemoveCorridorSolidDynamicLinkManager(Database db, Transaction tr, Editor ed, bool allCorridors)
         {
-            int removedCount = 0;
-            try
-            {
-                if (!db.NamedObjectsDictionaryId.IsValid || db.NamedObjectsDictionaryId.IsErased)
-                    return 0;
-
-                if (tr.GetObject(db.NamedObjectsDictionaryId, OpenMode.ForWrite) is not DBDictionary nod)
-                    return 0;
-
-                var keysToRemove = new List<(string Key, ObjectId ObjId)>();
-                foreach (DBDictionaryEntry entry in nod)
-                {
-                    if (entry.Key.Equals("AeccDbCorridorSolidMgr", StringComparison.OrdinalIgnoreCase) ||
-                        entry.Key.IndexOf("CorridorSolidMgr", StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        keysToRemove.Add((entry.Key, entry.Value));
-                    }
-                }
-
-                foreach (var (key, objId) in keysToRemove)
-                {
-                    try
-                    {
-                        string handleStr = objId.Handle.ToString();
-
-                        if (!objId.IsNull && objId.IsValid && !objId.IsErased)
-                        {
-                            var mgrObj = tr.GetObject(objId, OpenMode.ForWrite);
-                            if (mgrObj != null && !mgrObj.IsErased)
-                            {
-                                try
-                                {
-                                    mgrObj.Erase(true);
-                                }
-                                catch
-                                {
-                                    try
-                                    {
-                                        dynamic comObj = mgrObj.AcadObject;
-                                        comObj.Delete();
-                                    }
-                                    catch { }
-                                }
-                            }
-                        }
-
-                        if (nod.Contains(key))
-                        {
-                            nod.Remove(key);
-                        }
-
-                        removedCount++;
-                        ed.WriteMessage($"\n  [x] Đã gỡ bỏ '{key}' (Handle: {handleStr}) khỏi Named Objects Dictionary.");
-                    }
-                    catch (Exception exItem)
-                    {
-                        ed.WriteMessage($"\n  ⚠ Không thể gỡ '{key}': {exItem.Message}");
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                ed.WriteMessage($"\n⚠ Cảnh báo khi truy cập Named Objects Dictionary: {ex.Message}");
-            }
-
-            return removedCount;
+            var nod = (DBDictionary)tr.GetObject(db.NamedObjectsDictionaryId, OpenMode.ForRead);
+            const string key = "AeccDbCorridorSolidMgr";
+            if (!nod.Contains(key)) return 0;
+            if (!allCorridors)
+                throw new InvalidOperationException("Bộ quản lý liên kết dùng chung toàn bản vẽ. Không thể ngắt riêng Corridor đã chọn bằng API hiện có; không thay đổi dữ liệu.");
+            ObjectId managerId = nod.GetAt(key);
+            if (!string.Equals(managerId.ObjectClass.Name, key, StringComparison.Ordinal))
+                throw new InvalidOperationException("Không xác nhận được identity bộ quản lý Corridor; giữ nguyên dữ liệu.");
+            // All-corridor mode only; never delete similarly named NOD entries or invoke COM fallback.
+            var manager = tr.GetObject(managerId, OpenMode.ForWrite);
+            manager.Erase(true);
+            nod.UpgradeOpen();
+            nod.Remove(key);
+            return 1;
         }
 
         /// <summary>
         /// Gỡ bỏ Property Sets của Corridor khỏi đối tượng Solid / Body
         /// </summary>
-        private static bool RemoveCorridorPropertySetsFromEntity(CadEntity ent, Transaction tr)
+        private static bool RemoveCorridorPropertySetsFromEntity(CadEntity ent, Transaction tr,
+            ObjectId selectedCorridorId, bool allCorridors, HashSet<ObjectId> removedDefinitions)
         {
-            if (ent == null || ent.IsErased) return false;
-            bool anyRemoved = false;
-
-            try
+            bool removed = false;
+            foreach (ObjectId id in PropertyDataServices.GetPropertySets(ent))
             {
-                ObjectIdCollection psetIds = PropertyDataServices.GetPropertySets(ent);
-                if (psetIds != null && psetIds.Count > 0)
-                {
-                    foreach (ObjectId psId in psetIds)
-                    {
-                        if (!psId.IsValid || psId.IsErased) continue;
-                        try
-                        {
-                            var pset = tr.GetObject(psId, OpenMode.ForWrite);
-                            if (pset != null && !pset.IsErased)
-                            {
-                                pset.Erase(true);
-                                anyRemoved = true;
-                            }
-                        }
-                        catch { }
-                    }
-                }
+                if (!id.IsValid || id.IsErased) continue;
+                if (tr.GetObject(id, OpenMode.ForRead) is not PropertySet set) continue;
+                if (tr.GetObject(set.PropertySetDefinition, OpenMode.ForRead) is not PropertySetDefinition definition) continue;
+                // Exact known definition AND an actual corridor handle, not a substring match.
+                if (!string.Equals(definition.Name, "Corridor Property Data", StringComparison.OrdinalIgnoreCase)) continue;
+                string handle;
+                try { handle = Convert.ToString(set.GetAt(set.PropertyNameToId("CorridorHandle"))) ?? ""; }
+                catch { continue; }
+                if (!long.TryParse(handle, System.Globalization.NumberStyles.HexNumber,
+                        System.Globalization.CultureInfo.InvariantCulture, out long value)) continue;
+                ObjectId corridorId;
+                try { corridorId = ent.Database.GetObjectId(false, new Handle(value), 0); }
+                catch { continue; }
+                if (corridorId.IsNull || corridorId.IsErased ||
+                    tr.GetObject(corridorId, OpenMode.ForRead) is not Corridor ||
+                    (!allCorridors && corridorId != selectedCorridorId)) continue;
+                ObjectId definitionId = set.PropertySetDefinition;
+                PropertyDataServices.RemovePropertySet(ent, definitionId);
+                removedDefinitions.Add(definitionId);
+                removed = true;
             }
-            catch { }
-
-            try
-            {
-                ObjectId extDictId = ent.ExtensionDictionary;
-                if (extDictId.IsValid && !extDictId.IsErased)
-                {
-                    if (tr.GetObject(extDictId, OpenMode.ForWrite) is DBDictionary extDict && !extDict.IsErased)
-                    {
-                        var keysToRemove = new List<string>();
-                        foreach (DBDictionaryEntry entry in extDict)
-                        {
-                            string kUpper = entry.Key.ToUpperInvariant();
-                            if (kUpper.Contains("PROPERTY") || kUpper.Contains("AEC") || kUpper.Contains("CORRIDOR"))
-                            {
-                                keysToRemove.Add(entry.Key);
-                            }
-                        }
-
-                        foreach (string key in keysToRemove)
-                        {
-                            try
-                            {
-                                ObjectId entryId = extDict.GetAt(key);
-                                if (entryId.IsValid && !entryId.IsErased)
-                                {
-                                    var entryObj = tr.GetObject(entryId, OpenMode.ForWrite);
-                                    if (entryObj != null && !entryObj.IsErased)
-                                    {
-                                        entryObj.Erase(true);
-                                    }
-                                }
-                                extDict.Remove(key);
-                                anyRemoved = true;
-                            }
-                            catch { }
-                        }
-                    }
-                }
-            }
-            catch { }
-
-            return anyRemoved;
+            return removed;
         }
 
-        /// <summary>
-        /// Xóa các định nghĩa PropertySetDefinition mặc định của Corridor
-        /// </summary>
-        private static int PurgeUnusedCorridorPropertySetDefinitions(Database db, Transaction tr)
+        private static int PurgeUnusedCorridorPropertySetDefinitions(Database db, Transaction tr,
+            HashSet<ObjectId> removedDefinitions)
         {
-            int count = 0;
-            try
-            {
-                var propSetDefs = new DictionaryPropertySetDefinitions(db);
-                ObjectIdCollection recs = propSetDefs.Records;
-                if (recs != null && recs.Count > 0)
-                {
-                    var idsToErase = new List<ObjectId>();
-                    foreach (ObjectId id in recs)
-                    {
-                        if (!id.IsValid || id.IsErased) continue;
-                        try
-                        {
-                            if (tr.GetObject(id, OpenMode.ForRead) is PropertySetDefinition def && !def.IsErased)
-                            {
-                                string defName = def.Name ?? string.Empty;
-                                if (defName.IndexOf("Corridor", StringComparison.OrdinalIgnoreCase) >= 0)
-                                {
-                                    idsToErase.Add(id);
-                                }
-                            }
-                        }
-                        catch { }
-                    }
-
-                    foreach (ObjectId id in idsToErase)
-                    {
-                        try
-                        {
-                            var def = tr.GetObject(id, OpenMode.ForWrite);
-                            if (def != null && !def.IsErased)
-                            {
-                                def.Erase(true);
-                                count++;
-                            }
-                        }
-                        catch { }
-                    }
-                }
-            }
-            catch { }
-
-            return count;
+            // Only definitions actually detached in this operation may be considered.
+            var candidates = new ObjectIdCollection();
+            foreach (ObjectId id in removedDefinitions)
+                if (id.IsValid && !id.IsErased) candidates.Add(id);
+            db.Purge(candidates); // AutoCAD filters out every definition still referenced elsewhere.
+            foreach (ObjectId id in candidates) tr.GetObject(id, OpenMode.ForWrite).Erase(true);
+            return candidates.Count;
         }
     }
 }

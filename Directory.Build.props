@@ -21,6 +21,9 @@
   </PropertyGroup>
 
   <PropertyGroup>
+    <!-- Dropbox conflict copies are recovery artifacts, never project inputs. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);**/*conflicted copy*</DefaultItemExcludes>
+
     <!-- Cho phép đọc cấu hình project net10.0-windows trên Linux VM (như Google Jules) -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
 

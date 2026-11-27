@@ -153,6 +153,35 @@ namespace MyFirstProject.Civil_Tool_2
         }
 
         internal static bool RebuildSurfaceFromRecipeInternal(
+            CivilDocument civDoc, Database db, Transaction tr, Editor ed,
+            CivSurface targetSurface, FeatureLineSurfaceRecipe recipe,
+            CivSurface? parentSurfaceOverride, out int validCurveCount, out int newTriCount)
+        {
+            validCurveCount = 0;
+            newTriCount = 0;
+            // A failed recipe must never leave cleared definitions in the caller's transaction.
+            using (Transaction rebuild = db.TransactionManager.StartTransaction())
+            {
+                try
+                {
+                    var target = (CivSurface)rebuild.GetObject(targetSurface.ObjectId, OpenMode.ForWrite);
+                    var parent = parentSurfaceOverride == null ? null :
+                        (CivSurface)rebuild.GetObject(parentSurfaceOverride.ObjectId, OpenMode.ForWrite);
+                    if (!RebuildSurfaceFromRecipeCore(civDoc, db, rebuild, ed, target, recipe, parent,
+                            out validCurveCount, out newTriCount))
+                        return false;
+                    rebuild.Commit();
+                    return true;
+                }
+                catch (System.Exception ex)
+                {
+                    ed.WriteMessage($"\nKhông thể đồng bộ Surface; đã hoàn tác: {ex.Message}");
+                    return false;
+                }
+            }
+        }
+
+        private static bool RebuildSurfaceFromRecipeCore(
             CivilDocument civDoc,
             Database db,
             Transaction tr,
@@ -235,8 +264,8 @@ namespace MyFirstProject.Civil_Tool_2
                         if (pasteOp != null && pasteOp.Enabled)
                         {
                             pasteOp.Enabled = false;
-                            parentSurf.Rebuild();
                             tempDisabledPaste = true;
+                            parentSurf.Rebuild();
                         }
 
                         if (CountVisibleTriangles(parentSurf) > 0)
@@ -245,17 +274,14 @@ namespace MyFirstProject.Civil_Tool_2
                             oldTriGrid = new SpatialTriangleGrid2D(oldGraph);
                         }
                     }
-                    catch { }
                     finally
                     {
                         if (tempDisabledPaste && pasteOp != null)
                         {
-                            try { pasteOp.Enabled = true; } catch { }
+                            pasteOp.Enabled = true;
+                            parentSurf.Rebuild();
                         }
-                        if (wasParentLocked)
-                        {
-                            try { parentSurf.Lock = true; } catch { }
-                        }
+                        if (wasParentLocked) parentSurf.Lock = true;
                     }
                 }
 

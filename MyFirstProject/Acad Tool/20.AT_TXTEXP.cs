@@ -139,6 +139,12 @@ namespace Civil3DCsharp
                 tr.Commit();
             }
 
+            var importedBlocks = new List<ObjectId>();
+            void CaptureImport(object sender, ObjectEventArgs args)
+            {
+                if (args.DBObject is BlockReference block && !block.ObjectId.IsNull)
+                    importedBlocks.Add(block.ObjectId);
+            }
             // --- STEP 2: EXECUTE WMF ---
             try
             {
@@ -160,8 +166,10 @@ namespace Civil3DCsharp
                 catch { throw new System.Exception("WMFOUT failed"); }
 
                 // WMFIN
+                db.ObjectAppended += CaptureImport;
                 try { ed.Command("_.WMFIN", tempFile, Point3d.Origin, "2.0", "2.0", "0.0"); }
                 catch { throw new System.Exception("WMFIN failed"); }
+                finally { db.ObjectAppended -= CaptureImport; }
             }
             catch
             {
@@ -182,17 +190,12 @@ namespace Civil3DCsharp
             {
                 BlockTableRecord btr = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForWrite);
                 
-                // Find Last Entity (The WMF Block)
-                // WMFIN creates a BlockReference or MInsertBlock
-                ObjectId lastId = btr.Cast<ObjectId>().LastOrDefault();
-                
-                // Verify it's not our clone
-                if (lastId == cloneId) 
-                {
-                    // Failed to import?
-                    tr.Commit();
-                    return;
-                }
+                var liveImports = importedBlocks.Where(id => id.IsValid && !id.IsErased &&
+                    tr.GetObject(id, OpenMode.ForRead).OwnerId == db.CurrentSpaceId).ToList();
+                if (liveImports.Count != 1)
+                    throw new System.InvalidOperationException("WMFIN không tạo đúng một block hợp lệ; giữ nguyên Text nguồn.");
+                ObjectId lastId = liveImports[0];
+                int appendedCount = 0;
 
                 Entity? wmfEnt = tr.GetObject(lastId, OpenMode.ForWrite) as Entity;
                 if (wmfEnt is BlockReference wmfBlock)
@@ -239,20 +242,19 @@ namespace Civil3DCsharp
 
                                 btr.AppendEntity(newEnt);
                                 tr.AddNewlyCreatedDBObject(newEnt, true);
+                                appendedCount++;
                             }
                         }
                     }
                     wmfBlock.Erase();
                 }
 
-                // Cleanup
-                try {
-                    Entity clone = (Entity)tr.GetObject(cloneId, OpenMode.ForWrite);
-                    clone.Erase();
-                    
-                    Entity original = (Entity)tr.GetObject(textId, OpenMode.ForWrite);
-                    original.Erase();
-                } catch { }
+                if (appendedCount == 0)
+                    throw new System.InvalidOperationException("Không có hình học thay thế hợp lệ; giữ nguyên Text nguồn.");
+                Entity clone = (Entity)tr.GetObject(cloneId, OpenMode.ForWrite);
+                clone.Erase();
+                Entity original = (Entity)tr.GetObject(textId, OpenMode.ForWrite);
+                original.Erase();
 
                 tr.Commit();
             }

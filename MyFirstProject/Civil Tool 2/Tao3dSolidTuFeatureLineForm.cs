@@ -744,11 +744,16 @@ namespace MyFirstProject.Civil_Tool_2
                             System.Windows.Forms.Application.DoEvents();
 
                             // Tạo khối Solid3d
-                            Solid3d solid = CT_Tao_3d_Solid_Tu_Feature_Line_Command.CreateSolidFromPolygon(
+                            using Transaction itemTr = _db.TransactionManager.StartTransaction();
+                            var itemSpace = (BlockTableRecord)itemTr.GetObject(_db.CurrentSpaceId, OpenMode.ForWrite);
+                            using Solid3d solid = CT_Tao_3d_Solid_Tu_Feature_Line_Command.CreateSolidFromPolygon(
                                 item.Points, thickness, isDown);
 
                             if (solid != null)
                             {
+                                double volume = solid.MassProperties.Volume;
+                                if (solid.IsNull || !double.IsFinite(volume) || volume <= 0)
+                                    throw new InvalidOperationException("Solid không có thể tích hợp lệ; giữ nguyên đường bao.");
                                 // Quyết định Layer
                                 string finalLayer = item.SourceLayer;
                                 if (targetLayerSetting == "[Layer hiện hành]")
@@ -764,20 +769,21 @@ namespace MyFirstProject.Civil_Tool_2
                                 solid.Layer = finalLayer;
                                 solid.Color = Autodesk.AutoCAD.Colors.Color.FromColorIndex(ColorMethod.ByLayer, 256);
 
-                                ObjectId solidId = btr.AppendEntity(solid);
-                                tr.AddNewlyCreatedDBObject(solid, true);
-                                createdSolidIds.Add(solidId);
+                                ObjectId solidId = itemSpace.AppendEntity(solid);
+                                itemTr.AddNewlyCreatedDBObject(solid, true);
 
                                 // Xóa đối tượng nguồn nếu người dùng chọn
                                 if (deleteSource)
                                 {
-                                    CadEntity sourceEnt = tr.GetObject(item.Id, OpenMode.ForWrite) as CadEntity;
+                                    CadEntity sourceEnt = itemTr.GetObject(item.Id, OpenMode.ForWrite) as CadEntity;
                                     if (sourceEnt != null && !sourceEnt.IsErased)
                                     {
                                         sourceEnt.Erase(true);
                                     }
                                 }
 
+                                itemTr.Commit();
+                                createdSolidIds.Add(solidId);
                                 successCount++;
                             }
                             else

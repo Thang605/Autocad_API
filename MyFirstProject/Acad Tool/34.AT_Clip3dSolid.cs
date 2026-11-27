@@ -114,11 +114,11 @@ namespace Civil3DCsharp
             try
             {
                 cutters = BuildCutterSolids(db, ed, form, solidIds, bodyIds, surfaceIds);
-                if (cutters.Count == 0)
+                if (cutters.Count == 0 || cutters.Count != form.SelectedBoundaryIds.Count)
                 {
-                    ed.WriteMessage("\n[Lỗi] Không thể tạo khối dao cắt từ bất kỳ ranh giới nào được chọn. Dữ liệu gốc được giữ nguyên.");
+                    ed.WriteMessage("\n[Lỗi] Không tạo được đầy đủ dao cắt cho các ranh giới đã chọn. Dữ liệu gốc được giữ nguyên.");
                     MessageBox.Show(
-                        "Không thể tạo khối dao cắt (Region) từ ranh giới đã chọn.\nVui lòng kiểm tra thông báo trên Command Line để xem chi tiết lỗi hình học của Polyline.",
+                        "Có ranh giới không tạo được dao cắt (Region).\nĐã hủy để giữ nguyên dữ liệu; kiểm tra thông báo trên Command Line.",
                         "Cảnh báo cắt 3D Solid",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Warning);
@@ -330,7 +330,8 @@ namespace Civil3DCsharp
                     origSolid, origSolid, activeCutters, form, space, tr, ed, stats,
                     out bool shouldErase, out bool isCompletelyInside, out bool hadFailure);
 
-                if (hadFailure) stats.FailedCount++;
+                if (hadFailure)
+                    throw new InvalidOperationException($"Không xác định được kết quả cắt Solid {origSolid.Handle}; hủy transaction để giữ nguyên nguồn.");
 
                 if (shouldErase && form.DeleteOriginal)
                 {
@@ -368,7 +369,8 @@ namespace Civil3DCsharp
                     origSurf, origSurf, activeCutters, form, space, tr, ed, stats,
                     out bool shouldErase, out bool isCompletelyInside, out bool hadFailure);
 
-                if (hadFailure) stats.FailedCount++;
+                if (hadFailure)
+                    throw new InvalidOperationException($"Không xác định được kết quả cắt Surface {origSurf.Handle}; hủy transaction để giữ nguyên nguồn.");
 
                 if (shouldErase && form.DeleteOriginal)
                 {
@@ -459,7 +461,8 @@ namespace Civil3DCsharp
                     continue;
                 }
 
-                if (hadFailure) stats.FailedCount++;
+                if (hadFailure)
+                    throw new InvalidOperationException($"Không xác định được kết quả cắt Body {origBody.Handle}; hủy transaction để giữ nguyên nguồn.");
 
                 if (shouldErase && form.DeleteOriginal)
                 {
@@ -603,7 +606,8 @@ namespace Civil3DCsharp
                             }
 
                             if (convertedValid) stats.BodyConvertedCount++;
-                            if (hadFailure) stats.FailedCount++;
+                            if (hadFailure)
+                                throw new InvalidOperationException($"Không xác định được kết quả cắt Body {origBody.Handle}; hủy transaction để giữ nguyên nguồn.");
 
                             if (anyShouldErase && form.DeleteOriginal)
                             {
@@ -769,7 +773,8 @@ namespace Civil3DCsharp
                 }
                 else
                 {
-                    isCompletelyInside = CheckIfSolidIntersectsCutters(solidToClip, activeCutters, space, tr);
+                    // Only a successful subtraction with an empty ACIS body proves removal.
+                    isCompletelyInside = !hadFailure && outsideClone.IsNull;
                     if (isCompletelyInside) shouldEraseOriginal = true;
                     else if (!hadFailure) stats.UnaffectedCount++;
                 }
@@ -1106,9 +1111,8 @@ namespace Civil3DCsharp
                 }
                 else
                 {
-                    isCompletelyInside = CheckIfSurfaceIntersectsCutters(surfToClip, activeCutters);
-                    if (isCompletelyInside) shouldEraseOriginal = true;
-                    else if (!hadFailure) stats.UnaffectedCount++;
+                    hadFailure = true;
+                    ed.WriteMessage("\n[Cảnh báo]: Không xác định được Surface sau phép trừ; giữ nguyên nguồn.");
                 }
             }
             finally
@@ -1141,6 +1145,10 @@ namespace Civil3DCsharp
                     appended = true;
                     AppendResultEntity(outsideClone, propertySource, form.AssignLayer, form.LayerOutside, space, tr);
                     stats.CreatedSurfaceOutside++;
+                }
+                else
+                {
+                    hadFailure = true;
                 }
             }
             finally
@@ -1176,7 +1184,9 @@ namespace Civil3DCsharp
                         }
 
                         AcDbSurface res = targetSurf.BooleanSubtract(cutterClone);
-                        if (res != null && res != targetSurf)
+                        if (res == null)
+                            throw new InvalidOperationException("Boolean Surface không trả kết quả xác định; giữ nguyên nguồn.");
+                        if (res != targetSurf)
                         {
                             targetSurf.Dispose();
                             targetSurf = res;
@@ -1193,7 +1203,11 @@ namespace Civil3DCsharp
                     if (shifted && targetSurf != null && !targetSurf.IsDisposed && shiftToOrigin.Length > 1e-6)
                     {
                         try { targetSurf.TransformBy(Matrix3d.Displacement(-shiftToOrigin)); }
-                        catch { }
+                        catch (Exception ex)
+                        {
+                            hadFailure = true;
+                            ed.WriteMessage($"\n[Cảnh báo khôi phục tọa độ Surface]: {ex.Message}");
+                        }
                     }
                 }
             }
@@ -1840,17 +1854,13 @@ namespace Civil3DCsharp
 
         private static bool IsValidSolid(Solid3d solid)
         {
-            if (solid == null || solid.IsDisposed || solid.IsNull) return false;
-            if (GetSolidVolume(solid) > 1e-7) return true;
-            try
-            {
-                Extents3d ext = solid.GeometricExtents;
-                return ext.MaxPoint.DistanceTo(ext.MinPoint) > 1e-4;
-            }
-            catch
-            {
-                return false;
-            }
+            if (solid == null || solid.IsDisposed || solid.IsErased)
+                throw new InvalidOperationException("Solid không hợp lệ; giữ nguyên nguồn.");
+            if (solid.IsNull) return false;
+            double volume = GetSolidVolume(solid);
+            if (!double.IsFinite(volume) || volume <= 0)
+                throw new InvalidOperationException("Không xác nhận được thể tích Solid; giữ nguyên nguồn.");
+            return true;
         }
 
         private static double GetSolidVolume(Solid3d solid)
@@ -1952,8 +1962,10 @@ namespace Civil3DCsharp
 
         private static double GetSurfaceArea(AcDbSurface surf)
         {
-            try { return surf.GetArea(); }
-            catch { return 0.0; }
+            double area = surf.GetArea();
+            if (!double.IsFinite(area) || area <= 0)
+                throw new InvalidOperationException("Không xác nhận được diện tích Surface; giữ nguyên nguồn.");
+            return area;
         }
 
         private static bool CheckIfSolidIntersectsCutters(

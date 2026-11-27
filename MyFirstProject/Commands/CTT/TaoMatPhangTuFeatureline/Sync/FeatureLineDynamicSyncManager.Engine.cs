@@ -204,6 +204,10 @@ namespace MyFirstProject.Civil_Tool_2
                             updatedSubCount++;
                             dirtySurfaceIds.Add(surfId);
                         }
+                        else
+                        {
+                            ed.WriteMessage($"\nĐồng bộ thất bại: giữ nguyên Surface {surfId.Handle}.");
+                        }
                     }
 
                     // 3. Cascade Rebuild toàn bộ chuỗi mặt phẳng tổng (PasteSurface) theo đúng thứ tự phụ thuộc
@@ -547,6 +551,7 @@ namespace MyFirstProject.Civil_Tool_2
                 catch (System.Exception ex)
                 {
                     ed.WriteMessage($"\n⚠️ Không thể rebuild mặt phẳng tổng '{parentSurf.Name}': {ex.Message}");
+                    throw;
                 }
                 finally
                 {

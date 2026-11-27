@@ -285,6 +285,7 @@ namespace MyFirstProject
             Add(C3, "Ngắt liên kết & xóa Solid/Body Corridor", "CTC_Ngat_Lien_Ket_Solid_Corridor", "Ngắt liên kết động của 3D Solid với Corridor và dọn dẹp Body");
             Add(C3, "Trích xuất ranh giới Corridor", "CTC_Trich_Xuat_Ranh_Gioi_Corridor", "Xuất đường bao ranh giới chân taluy / phạm vi chiếm dụng của Corridor");
             Add(C3, "Quản lý & tạo Subassembly .NET", "CTC_Quan_Ly_Subassembly_DotNet", "Quản lý, cấu hình và chèn các Subassembly .NET tùy chỉnh");
+            Add(C3, "Thư viện Subassembly và kiểm tra Corridor", "CTC_Thu_Vien_Subassembly", "Duyệt PKT/ATC và mã Corridor; nhập PKT Autodesk Metric đã xác minh, ghép tại gốc Assembly");
 
             const string C4 = "Civil — 4. Cọc & Lý trình (Sample Line)";
             Add(C4, "Phát sinh cọc tự động trên tuyến", "CTS_Phat_Sinh_Coc", "Phát sinh cọc lý trình Km, H, cọc chi tiết và cọc đặc biệt trên tuyến");
