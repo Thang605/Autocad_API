@@ -117,6 +117,11 @@ namespace Civil3DCsharp
                 if (cutters.Count == 0)
                 {
                     ed.WriteMessage("\n[Lỗi] Không thể tạo khối dao cắt từ bất kỳ ranh giới nào được chọn. Dữ liệu gốc được giữ nguyên.");
+                    MessageBox.Show(
+                        "Không thể tạo khối dao cắt (Region) từ ranh giới đã chọn.\nVui lòng kiểm tra thông báo trên Command Line để xem chi tiết lỗi hình học của Polyline.",
+                        "Cảnh báo cắt 3D Solid",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
                     return;
                 }
                 stats.BoundaryCount = cutters.Count;
@@ -242,7 +247,17 @@ namespace Civil3DCsharp
                         try
                         {
                             cutter.RecordHistory = false;
+
+                            // Tịnh tiến Region về gốc tọa độ trước khi Extrude để tránh lỗi sai số tọa độ lớn (VN-2000)
+                            Vector3d shiftToOrigin = GetOriginShift2d(region);
+                            if (shiftToOrigin.Length > 1e-6)
+                                region.TransformBy(Matrix3d.Displacement(shiftToOrigin));
+
                             cutter.Extrude(region, extrusionHeight, 0.0);
+
+                            if (shiftToOrigin.Length > 1e-6)
+                                cutter.TransformBy(Matrix3d.Displacement(-shiftToOrigin));
+
                             Extents3d rawExt = cutter.GeometricExtents;
                             double zShift = targetMinZ - rawExt.MinPoint.Z;
                             if (Math.Abs(zShift) > 1e-7)
@@ -297,6 +312,11 @@ namespace Civil3DCsharp
             {
                 Solid3d origSolid = tr.GetObject(solidId, OpenMode.ForRead) as Solid3d;
                 if (origSolid == null || origSolid.IsErased) continue;
+                if (origSolid.IsNull)
+                {
+                    stats.FailedCount++;
+                    continue;
+                }
 
                 List<CutterInfo> activeCutters = GetIntersectingCutters(origSolid, cutters);
                 if (activeCutters.Count == 0)
@@ -675,7 +695,12 @@ namespace Civil3DCsharp
                     using (Solid3d cutterClone = (Solid3d)cutter.Solid.Clone())
                     {
                         cutterClone.RecordHistory = false;
-                        insideClone.BooleanOperation(BooleanOperationType.BoolIntersect, cutterClone);
+                        if (!ExecuteBooleanSafe(insideClone, cutterClone, BooleanOperationType.BoolIntersect, space, tr, out string boolErr))
+                        {
+                            hadFailure = true;
+                            ed.WriteMessage($"\n[Cảnh báo Intersect Solid]: {boolErr}");
+                            continue;
+                        }
                     }
 
                     if (IsValidSolid(insideClone))
@@ -692,7 +717,7 @@ namespace Civil3DCsharp
                 }
                 finally
                 {
-                    if (!appended && !insideClone.IsDisposed) insideClone.Dispose();
+                    if (!appended) DisposeOrEraseSolid(insideClone);
                 }
             }
 
@@ -722,7 +747,7 @@ namespace Civil3DCsharp
 
             try
             {
-                SubtractCuttersFromSolid(outsideClone, activeCutters, ed, ref hadFailure);
+                SubtractCuttersFromSolid(outsideClone, activeCutters, space, tr, ed, ref hadFailure);
 
                 if (IsValidSolid(outsideClone))
                 {
@@ -748,14 +773,14 @@ namespace Civil3DCsharp
                 }
                 else
                 {
-                    isCompletelyInside = CheckIfSolidIntersectsCutters(solidToClip, activeCutters);
+                    isCompletelyInside = CheckIfSolidIntersectsCutters(solidToClip, activeCutters, space, tr);
                     if (isCompletelyInside) shouldEraseOriginal = true;
                     else if (!hadFailure) stats.UnaffectedCount++;
                 }
             }
             finally
             {
-                if (!appended && !outsideClone.IsDisposed) outsideClone.Dispose();
+                if (!appended) DisposeOrEraseSolid(outsideClone);
             }
         }
 
@@ -776,7 +801,7 @@ namespace Civil3DCsharp
 
             try
             {
-                SubtractCuttersFromSolid(outsideClone, activeCutters, ed, ref hadFailure);
+                SubtractCuttersFromSolid(outsideClone, activeCutters, space, tr, ed, ref hadFailure);
 
                 if (IsValidSolid(outsideClone))
                 {
@@ -787,13 +812,15 @@ namespace Civil3DCsharp
             }
             finally
             {
-                if (!appended && !outsideClone.IsDisposed) outsideClone.Dispose();
+                if (!appended) DisposeOrEraseSolid(outsideClone);
             }
         }
 
         private static void SubtractCuttersFromSolid(
             Solid3d targetSolid,
             List<CutterInfo> activeCutters,
+            BlockTableRecord space,
+            Transaction tr,
             Editor ed,
             ref bool hadFailure)
         {
@@ -806,13 +833,75 @@ namespace Civil3DCsharp
                     using (Solid3d cutterClone = (Solid3d)cutter.Solid.Clone())
                     {
                         cutterClone.RecordHistory = false;
-                        targetSolid.BooleanOperation(BooleanOperationType.BoolSubtract, cutterClone);
+                        if (!ExecuteBooleanSafe(targetSolid, cutterClone, BooleanOperationType.BoolSubtract, space, tr, out string boolErr))
+                        {
+                            hadFailure = true;
+                            ed.WriteMessage($"\n[Cảnh báo Subtract Solid]: {boolErr}");
+                        }
                     }
                 }
                 catch (Exception ex)
                 {
                     hadFailure = true;
                     ed.WriteMessage($"\n[Cảnh báo Subtract Solid]: {ex.Message}");
+                }
+            }
+        }
+
+        private static bool ExecuteBooleanSafe(
+            Solid3d target,
+            Solid3d tool,
+            BooleanOperationType op,
+            BlockTableRecord space,
+            Transaction tr,
+            out string errorMsg)
+        {
+            errorMsg = string.Empty;
+            Vector3d shiftToOrigin = GetOriginShift3d(target, tool);
+
+            if (shiftToOrigin.Length > 1e-6)
+            {
+                target.TransformBy(Matrix3d.Displacement(shiftToOrigin));
+                tool.TransformBy(Matrix3d.Displacement(shiftToOrigin));
+            }
+
+            try
+            {
+                try
+                {
+                    target.BooleanOperation(op, tool);
+                    return true;
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception acEx) when (acEx.ErrorStatus == ErrorStatus.NotInDatabase)
+                {
+                    // Fallback nếu phiên bản ACIS yêu cầu đối tượng nằm trong Database mới thực hiện BooleanOperation
+                    if (target.ObjectId.IsNull)
+                    {
+                        space.AppendEntity(target);
+                        tr.AddNewlyCreatedDBObject(target, true);
+                    }
+                    if (tool.ObjectId.IsNull)
+                    {
+                        space.AppendEntity(tool);
+                        tr.AddNewlyCreatedDBObject(tool, true);
+                    }
+
+                    target.BooleanOperation(op, tool);
+                    return true;
+                }
+            }
+            catch (Exception ex)
+            {
+                errorMsg = ex.Message;
+                return false;
+            }
+            finally
+            {
+                DisposeOrEraseSolid(tool);
+                if (!target.IsDisposed && !target.IsErased && !target.IsNull && shiftToOrigin.Length > 1e-6)
+                {
+                    try { target.TransformBy(Matrix3d.Displacement(-shiftToOrigin)); }
+                    catch { }
                 }
             }
         }
@@ -1035,11 +1124,17 @@ namespace Civil3DCsharp
         #endregion
 
         #region Boundary Region Builders
+        private struct PolyVertex2d
+        {
+            public Point2d Point;
+            public double Bulge;
+        }
+
         private static Region CreateRegionFromEntity(Entity ent, Transaction tr, Editor ed)
         {
             if (ent == null) return null;
 
-            ed.WriteMessage($"\n[Kiểm tra ranh giới]: Loại đối tượng = {ent.GetType().Name}, Layer = {ent.Layer}");
+            ed.WriteMessage($"\n[Kiểm tra ranh giới]: Handle = {ent.Handle}, Loại = {ent.GetType().Name}, Layer = {ent.Layer}");
 
             // Chiến lược 0: Đối tượng là Region sẵn có
             if (ent is Region srcRegion)
@@ -1048,7 +1143,7 @@ namespace Civil3DCsharp
                 if (reg != null) return reg;
             }
 
-            // Chiến lược 1: Polyline chuẩn hóa phẳng (Normal = ZAxis, Elevation = 0)
+            // Chiến lược 1: Polyline chuẩn hóa & tự động làm sạch (khử đỉnh trùng, cung vi mô, đỉnh gập ngược)
             if (ent is Polyline pl)
             {
                 Region reg = TryCreateRegionFromPolyline(pl, ed);
@@ -1062,7 +1157,7 @@ namespace Civil3DCsharp
                 if (reg != null) return reg;
             }
 
-            // Chiến lược 3: Tái tạo đa giác phẳng / Circle / Ellipse trong WCS
+            // Chiến lược 3: Tái tạo đa giác phẳng đã làm sạch / Circle / Ellipse trong WCS
             Region regWcs = TryCreateRegionFromWcsGeometry(ent, tr, ed);
             if (regWcs != null) return regWcs;
 
@@ -1110,42 +1205,140 @@ namespace Civil3DCsharp
             Polyline plClone = null;
             try
             {
-                if (pl.Normal.IsEqualTo(Vector3d.ZAxis, new Tolerance(1e-6, 1e-6)))
-                {
-                    plClone = (Polyline)pl.Clone();
-                    plClone.Elevation = 0.0;
-                    if (!plClone.Closed) plClone.Closed = true;
-                }
-                else if (pl.Normal.Z < -0.9999)
-                {
-                    // Polyline bị Mirror (Normal = -Z): dựng lại theo WCS +Z và đảo dấu bulge
-                    plClone = new Polyline { Elevation = 0.0, Normal = Vector3d.ZAxis, Closed = true };
-                    for (int i = 0; i < pl.NumberOfVertices; i++)
-                    {
-                        Point3d p = pl.GetPoint3dAt(i);
-                        plClone.AddVertexAt(i, new Point2d(p.X, p.Y), -pl.GetBulgeAt(i), 0.0, 0.0);
-                    }
-                }
-
+                plClone = BuildSanitizedPolyline(pl, ed);
                 if (plClone != null)
                 {
-                    int n = plClone.NumberOfVertices;
-                    if (n > 2 && plClone.GetPoint2dAt(0).GetDistanceTo(plClone.GetPoint2dAt(n - 1)) < 1e-4)
-                    {
-                        plClone.RemoveVertexAt(n - 1);
-                    }
                     return CreateSingleRegion(plClone);
                 }
             }
             catch (Exception ex)
             {
-                ed.WriteMessage($"\n  • Chiến lược 1 (Polyline chuẩn hóa): {ex.Message}");
+                ed.WriteMessage($"\n  • Chiến lược 1 (Polyline làm sạch): {ex.Message}");
             }
             finally
             {
                 if (plClone != null && !plClone.IsDisposed) plClone.Dispose();
             }
             return null;
+        }
+
+        private static Polyline BuildSanitizedPolyline(Polyline pl, Editor ed)
+        {
+            if (pl == null || pl.NumberOfVertices < 3) return null;
+
+            double bulgeSign;
+            if (pl.Normal.IsEqualTo(Vector3d.ZAxis, new Tolerance(1e-6, 1e-6)))
+                bulgeSign = 1.0;
+            else if (pl.Normal.Z < -0.9999)
+                bulgeSign = -1.0;
+            else
+                return null;
+
+            var verts = new List<PolyVertex2d>(pl.NumberOfVertices);
+            for (int i = 0; i < pl.NumberOfVertices; i++)
+            {
+                Point3d p = pl.GetPoint3dAt(i);
+                verts.Add(new PolyVertex2d
+                {
+                    Point = new Point2d(p.X, p.Y),
+                    Bulge = pl.GetBulgeAt(i) * bulgeSign
+                });
+            }
+
+            List<PolyVertex2d> cleaned = SanitizeClosedVertices(verts, pl.Handle.ToString(), ed);
+            if (cleaned.Count < 3) return null;
+
+            var result = new Polyline { Elevation = 0.0, Normal = Vector3d.ZAxis, Closed = true };
+            for (int i = 0; i < cleaned.Count; i++)
+            {
+                result.AddVertexAt(i, cleaned[i].Point, cleaned[i].Bulge, 0.0, 0.0);
+            }
+            return result;
+        }
+
+        private static List<PolyVertex2d> SanitizeClosedVertices(List<PolyVertex2d> source, string handleText, Editor ed)
+        {
+            var verts = new List<PolyVertex2d>(source);
+            int removedDuplicates = 0;
+            int removedSpikes = 0;
+            int cleanedMicroBulges = 0;
+
+            if (verts.Count > 2 && verts[0].Point.GetDistanceTo(verts[verts.Count - 1].Point) < 1e-4)
+            {
+                verts.RemoveAt(verts.Count - 1);
+                removedDuplicates++;
+            }
+
+            // 1. Khử đỉnh trùng liền kề (chuyển bulge của đỉnh bị gộp sang đỉnh trước)
+            int idx = 0;
+            while (idx < verts.Count && verts.Count >= 3)
+            {
+                int next = (idx + 1) % verts.Count;
+                if (verts[idx].Point.GetDistanceTo(verts[next].Point) < 1e-4)
+                {
+                    double nextBulge = verts[next].Bulge;
+                    verts[idx] = new PolyVertex2d { Point = verts[idx].Point, Bulge = nextBulge };
+                    verts.RemoveAt(next);
+                    removedDuplicates++;
+                    if (next <= idx && idx > 0) idx--;
+                }
+                else
+                {
+                    idx++;
+                }
+            }
+
+            // 2. Khử cung tròn vi mô (< 1cm có độ võng < 0.1mm) dễ gây lỗi ACIS
+            for (int i = 0; i < verts.Count; i++)
+            {
+                int next = (i + 1) % verts.Count;
+                double chord = verts[i].Point.GetDistanceTo(verts[next].Point);
+                double bulge = verts[i].Bulge;
+                if (Math.Abs(bulge) > 1e-9 && chord < 0.01 && 0.5 * chord * Math.Abs(bulge) < 1e-4)
+                {
+                    verts[i] = new PolyVertex2d { Point = verts[i].Point, Bulge = 0.0 };
+                    cleanedMicroBulges++;
+                }
+            }
+
+            // 3. Khử đỉnh gập ngược / gai nhọn tự cắt (góc gập > ~174°, cos < -0.995) giữa 2 đoạn thẳng
+            for (int pass = 0; pass < 10 && verts.Count >= 4; pass++)
+            {
+                bool removedInPass = false;
+                for (int i = 0; i < verts.Count; i++)
+                {
+                    int prev = (i - 1 + verts.Count) % verts.Count;
+                    int next = (i + 1) % verts.Count;
+
+                    if (Math.Abs(verts[prev].Bulge) >= 1e-4 || Math.Abs(verts[i].Bulge) >= 1e-4)
+                        continue;
+
+                    Vector2d v1 = verts[i].Point - verts[prev].Point;
+                    Vector2d v2 = verts[next].Point - verts[i].Point;
+                    double l1 = v1.Length;
+                    double l2 = v2.Length;
+
+                    if (l1 > 1e-9 && l2 > 1e-9)
+                    {
+                        double cosAngle = (v1.X * v2.X + v1.Y * v2.Y) / (l1 * l2);
+                        if (cosAngle < -0.995)
+                        {
+                            verts.RemoveAt(i);
+                            removedSpikes++;
+                            removedInPass = true;
+                            break;
+                        }
+                    }
+                }
+                if (!removedInPass) break;
+            }
+
+            if (removedDuplicates > 0 || removedSpikes > 0 || cleanedMicroBulges > 0)
+            {
+                ed.WriteMessage($"\n  • [Làm sạch ranh giới H={handleText}]: Loại bỏ {removedDuplicates} đỉnh trùng, {removedSpikes} đỉnh gập ngược, {cleanedMicroBulges} cung vi mô.");
+            }
+
+            return verts;
         }
 
         private static Region TryCreateRegionFromCurveExplode(Curve curve, Editor ed)
@@ -1218,12 +1411,24 @@ namespace Civil3DCsharp
 
                 if (flatCurves.Count == 0) return null;
 
+                Vector3d shiftToOrigin = GetOriginShift2d(flatCurves[0] as Entity);
+                if (shiftToOrigin.Length > 1e-6)
+                {
+                    Matrix3d disp = Matrix3d.Displacement(shiftToOrigin);
+                    foreach (DBObject c in flatCurves)
+                    {
+                        if (c is Entity ent) ent.TransformBy(disp);
+                    }
+                }
+
                 using (DBObjectCollection regions = Region.CreateFromCurves(flatCurves))
                 {
                     if (regions != null && regions.Count > 0)
                     {
                         Region reg = (Region)regions[0];
                         for (int i = 1; i < regions.Count; i++) regions[i].Dispose();
+                        if (shiftToOrigin.Length > 1e-6)
+                            reg.TransformBy(Matrix3d.Displacement(-shiftToOrigin));
                         return reg;
                     }
                 }
@@ -1264,17 +1469,17 @@ namespace Civil3DCsharp
                 }
 
                 List<Point2d> wcsPoints = ExtractWcsPoints2d(ent, tr);
-                if (wcsPoints.Count > 2 && wcsPoints[wcsPoints.Count - 1].GetDistanceTo(wcsPoints[0]) < 1e-4)
-                {
-                    wcsPoints.RemoveAt(wcsPoints.Count - 1);
-                }
+                var rawVerts = new List<PolyVertex2d>(wcsPoints.Count);
+                foreach (Point2d pt in wcsPoints)
+                    rawVerts.Add(new PolyVertex2d { Point = pt, Bulge = 0.0 });
 
-                if (wcsPoints.Count >= 3)
+                List<PolyVertex2d> cleaned = SanitizeClosedVertices(rawVerts, ent.Handle.ToString(), ed);
+                if (cleaned.Count >= 3)
                 {
                     using (Polyline polyWcs = new Polyline { Closed = true, Elevation = 0.0, Normal = Vector3d.ZAxis })
                     {
-                        for (int i = 0; i < wcsPoints.Count; i++)
-                            polyWcs.AddVertexAt(i, wcsPoints[i], 0.0, 0.0, 0.0);
+                        for (int i = 0; i < cleaned.Count; i++)
+                            polyWcs.AddVertexAt(i, cleaned[i].Point, 0.0, 0.0, 0.0);
                         return CreateSingleRegion(polyWcs);
                     }
                 }
@@ -1308,6 +1513,12 @@ namespace Civil3DCsharp
 
         private static Region CreateSingleRegion(DBObject curve)
         {
+            Vector3d shiftToOrigin = GetOriginShift2d(curve as Entity);
+            if (shiftToOrigin.Length > 1e-6 && curve is Entity ent)
+            {
+                ent.TransformBy(Matrix3d.Displacement(shiftToOrigin));
+            }
+
             using (DBObjectCollection curves = new DBObjectCollection())
             {
                 curves.Add(curve);
@@ -1317,6 +1528,8 @@ namespace Civil3DCsharp
                     {
                         Region reg = (Region)regions[0];
                         for (int i = 1; i < regions.Count; i++) regions[i].Dispose();
+                        if (shiftToOrigin.Length > 1e-6)
+                            reg.TransformBy(Matrix3d.Displacement(-shiftToOrigin));
                         return reg;
                     }
                 }
@@ -1416,10 +1629,12 @@ namespace Civil3DCsharp
 
         private static bool IsValidSolid(Solid3d solid)
         {
-            if (solid == null || solid.IsDisposed) return false;
+            if (solid == null || solid.IsDisposed || solid.IsNull) return false;
+            if (GetSolidVolume(solid) > 1e-7) return true;
             try
             {
-                return solid.MassProperties.Volume > 1e-7;
+                Extents3d ext = solid.GeometricExtents;
+                return ext.MaxPoint.DistanceTo(ext.MinPoint) > 1e-4;
             }
             catch
             {
@@ -1429,8 +1644,84 @@ namespace Civil3DCsharp
 
         private static double GetSolidVolume(Solid3d solid)
         {
-            try { return solid.MassProperties.Volume; }
-            catch { return 0.0; }
+            if (solid == null || solid.IsDisposed || solid.IsNull) return 0.0;
+            try
+            {
+                return solid.MassProperties.Volume;
+            }
+            catch
+            {
+                try
+                {
+                    Extents3d ext = solid.GeometricExtents;
+                    Point3d center = new Point3d(
+                        0.5 * (ext.MinPoint.X + ext.MaxPoint.X),
+                        0.5 * (ext.MinPoint.Y + ext.MaxPoint.Y),
+                        0.5 * (ext.MinPoint.Z + ext.MaxPoint.Z));
+                    using (Solid3d shifted = (Solid3d)solid.Clone())
+                    {
+                        shifted.RecordHistory = false;
+                        shifted.TransformBy(Matrix3d.Displacement(Point3d.Origin - center));
+                        return shifted.MassProperties.Volume;
+                    }
+                }
+                catch
+                {
+                    return 0.0;
+                }
+            }
+        }
+
+        private static Vector3d GetOriginShift2d(Entity ent)
+        {
+            if (ent == null) return new Vector3d(0, 0, 0);
+            try
+            {
+                Extents3d ext = ent.GeometricExtents;
+                double cx = 0.5 * (ext.MinPoint.X + ext.MaxPoint.X);
+                double cy = 0.5 * (ext.MinPoint.Y + ext.MaxPoint.Y);
+                if (Math.Abs(cx) > 1000.0 || Math.Abs(cy) > 1000.0)
+                    return new Vector3d(-cx, -cy, 0.0);
+            }
+            catch { }
+            return new Vector3d(0, 0, 0);
+        }
+
+        private static Vector3d GetOriginShift3d(Entity primary, Entity secondary)
+        {
+            foreach (Entity ent in new[] { primary, secondary })
+            {
+                if (ent == null || ent.IsDisposed) continue;
+                try
+                {
+                    Extents3d ext = ent.GeometricExtents;
+                    double cx = 0.5 * (ext.MinPoint.X + ext.MaxPoint.X);
+                    double cy = 0.5 * (ext.MinPoint.Y + ext.MaxPoint.Y);
+                    double cz = 0.5 * (ext.MinPoint.Z + ext.MaxPoint.Z);
+                    if (Math.Abs(cx) > 1000.0 || Math.Abs(cy) > 1000.0 || Math.Abs(cz) > 1000.0)
+                        return new Vector3d(-cx, -cy, -cz);
+                    return new Vector3d(0, 0, 0);
+                }
+                catch { }
+            }
+            return new Vector3d(0, 0, 0);
+        }
+
+        private static void DisposeOrEraseSolid(Solid3d solid)
+        {
+            if (solid == null || solid.IsDisposed) return;
+            if (!solid.ObjectId.IsNull)
+            {
+                try
+                {
+                    if (!solid.IsErased) solid.Erase(true);
+                }
+                catch { }
+            }
+            else
+            {
+                solid.Dispose();
+            }
         }
 
         private static bool IsValidSurface(AcDbSurface surf)
@@ -1454,23 +1745,34 @@ namespace Civil3DCsharp
             catch { return 0.0; }
         }
 
-        private static bool CheckIfSolidIntersectsCutters(Solid3d solid, List<CutterInfo> cutters)
+        private static bool CheckIfSolidIntersectsCutters(
+            Solid3d solid,
+            List<CutterInfo> cutters,
+            BlockTableRecord space,
+            Transaction tr)
         {
             foreach (CutterInfo cutter in cutters)
             {
+                Solid3d testInside = null;
+                Solid3d testCutter = null;
                 try
                 {
-                    using (Solid3d testInside = (Solid3d)solid.Clone())
-                    using (Solid3d testCutter = (Solid3d)cutter.Solid.Clone())
+                    testInside = (Solid3d)solid.Clone();
+                    testCutter = (Solid3d)cutter.Solid.Clone();
+                    testInside.RecordHistory = false;
+                    testCutter.RecordHistory = false;
+                    if (ExecuteBooleanSafe(testInside, testCutter, BooleanOperationType.BoolIntersect, space, tr, out _))
                     {
-                        testInside.RecordHistory = false;
-                        testCutter.RecordHistory = false;
-                        testInside.BooleanOperation(BooleanOperationType.BoolIntersect, testCutter);
                         if (IsValidSolid(testInside) && GetSolidVolume(testInside) > 1e-6)
                             return true;
                     }
                 }
                 catch { }
+                finally
+                {
+                    DisposeOrEraseSolid(testInside);
+                    DisposeOrEraseSolid(testCutter);
+                }
             }
             return false;
         }
@@ -1511,8 +1813,11 @@ namespace Civil3DCsharp
             BlockTableRecord space,
             Transaction tr)
         {
-            space.AppendEntity(result);
-            tr.AddNewlyCreatedDBObject(result, true);
+            if (result.ObjectId.IsNull)
+            {
+                space.AppendEntity(result);
+                tr.AddNewlyCreatedDBObject(result, true);
+            }
             result.SetPropertiesFrom(propertySource);
             if (assignLayer && !string.IsNullOrWhiteSpace(targetLayer))
                 result.Layer = targetLayer;
