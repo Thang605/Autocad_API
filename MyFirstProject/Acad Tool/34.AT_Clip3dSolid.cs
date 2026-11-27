@@ -692,15 +692,11 @@ namespace Civil3DCsharp
 
                 try
                 {
-                    using (Solid3d cutterClone = (Solid3d)cutter.Solid.Clone())
+                    if (!ExecuteBooleanSafe(ref insideClone, cutter.Solid, BooleanOperationType.BoolIntersect, space, tr, out string boolErr))
                     {
-                        cutterClone.RecordHistory = false;
-                        if (!ExecuteBooleanSafe(insideClone, cutterClone, BooleanOperationType.BoolIntersect, space, tr, out string boolErr))
-                        {
-                            hadFailure = true;
-                            ed.WriteMessage($"\n[Cảnh báo Intersect Solid]: {boolErr}");
-                            continue;
-                        }
+                        hadFailure = true;
+                        ed.WriteMessage($"\n[Cảnh báo Intersect Solid]: {boolErr}");
+                        continue;
                     }
 
                     if (IsValidSolid(insideClone))
@@ -747,7 +743,7 @@ namespace Civil3DCsharp
 
             try
             {
-                SubtractCuttersFromSolid(outsideClone, activeCutters, space, tr, ed, ref hadFailure);
+                SubtractCuttersFromSolid(ref outsideClone, activeCutters, space, tr, ed, ref hadFailure);
 
                 if (IsValidSolid(outsideClone))
                 {
@@ -801,7 +797,7 @@ namespace Civil3DCsharp
 
             try
             {
-                SubtractCuttersFromSolid(outsideClone, activeCutters, space, tr, ed, ref hadFailure);
+                SubtractCuttersFromSolid(ref outsideClone, activeCutters, space, tr, ed, ref hadFailure);
 
                 if (IsValidSolid(outsideClone))
                 {
@@ -817,7 +813,7 @@ namespace Civil3DCsharp
         }
 
         private static void SubtractCuttersFromSolid(
-            Solid3d targetSolid,
+            ref Solid3d targetSolid,
             List<CutterInfo> activeCutters,
             BlockTableRecord space,
             Transaction tr,
@@ -830,14 +826,10 @@ namespace Civil3DCsharp
 
                 try
                 {
-                    using (Solid3d cutterClone = (Solid3d)cutter.Solid.Clone())
+                    if (!ExecuteBooleanSafe(ref targetSolid, cutter.Solid, BooleanOperationType.BoolSubtract, space, tr, out string boolErr))
                     {
-                        cutterClone.RecordHistory = false;
-                        if (!ExecuteBooleanSafe(targetSolid, cutterClone, BooleanOperationType.BoolSubtract, space, tr, out string boolErr))
-                        {
-                            hadFailure = true;
-                            ed.WriteMessage($"\n[Cảnh báo Subtract Solid]: {boolErr}");
-                        }
+                        hadFailure = true;
+                        ed.WriteMessage($"\n[Cảnh báo Subtract Solid]: {boolErr}");
                     }
                 }
                 catch (Exception ex)
@@ -849,60 +841,115 @@ namespace Civil3DCsharp
         }
 
         private static bool ExecuteBooleanSafe(
-            Solid3d target,
-            Solid3d tool,
+            ref Solid3d target,
+            Solid3d baseTool,
             BooleanOperationType op,
             BlockTableRecord space,
             Transaction tr,
             out string errorMsg)
         {
             errorMsg = string.Empty;
-            Vector3d shiftToOrigin = GetOriginShift3d(target, tool);
+            Vector3d shiftToOrigin = GetOriginShift3d(target, baseTool);
+            Matrix3d dispToOrigin = Matrix3d.Displacement(shiftToOrigin);
+            Matrix3d dispToWorld = Matrix3d.Displacement(-shiftToOrigin);
 
-            if (shiftToOrigin.Length > 1e-6)
-            {
-                target.TransformBy(Matrix3d.Displacement(shiftToOrigin));
-                tool.TransformBy(Matrix3d.Displacement(shiftToOrigin));
-            }
+            Solid3d backup = (Solid3d)target.Clone();
+            backup.RecordHistory = false;
 
             try
             {
+                // Tầng 1: In-memory tại gốc tọa độ (0, 0, 0)
+                Solid3d toolInMem = (Solid3d)baseTool.Clone();
+                toolInMem.RecordHistory = false;
                 try
                 {
-                    target.BooleanOperation(op, tool);
+                    if (shiftToOrigin.Length > 1e-6)
+                    {
+                        target.TransformBy(dispToOrigin);
+                        toolInMem.TransformBy(dispToOrigin);
+                    }
+
+                    target.BooleanOperation(op, toolInMem);
+
+                    if (!target.IsDisposed && !target.IsNull && shiftToOrigin.Length > 1e-6)
+                        target.TransformBy(dispToWorld);
+
                     return true;
                 }
-                catch (Autodesk.AutoCAD.Runtime.Exception acEx) when (acEx.ErrorStatus == ErrorStatus.NotInDatabase)
+                catch (Autodesk.AutoCAD.Runtime.Exception acEx)
                 {
-                    // Fallback nếu phiên bản ACIS yêu cầu đối tượng nằm trong Database mới thực hiện BooleanOperation
-                    if (target.ObjectId.IsNull)
+                    errorMsg = acEx.Message;
+                }
+                catch (Exception ex)
+                {
+                    errorMsg = ex.Message;
+                }
+                finally
+                {
+                    if (!toolInMem.IsDisposed) toolInMem.Dispose();
+                }
+
+                // Tầng 2 (DB-resident tại gốc) & Tầng 3 (dịch 0.1mm phá mặt đồng phẳng nếu gặp GeneralModelingFailure)
+                for (int attempt = 0; attempt < 2; attempt++)
+                {
+                    DisposeOrEraseSolid(target);
+                    target = (Solid3d)backup.Clone();
+                    target.RecordHistory = false;
+
+                    Solid3d toolDb = (Solid3d)baseTool.Clone();
+                    toolDb.RecordHistory = false;
+
+                    try
                     {
                         space.AppendEntity(target);
                         tr.AddNewlyCreatedDBObject(target, true);
-                    }
-                    if (tool.ObjectId.IsNull)
-                    {
-                        space.AppendEntity(tool);
-                        tr.AddNewlyCreatedDBObject(tool, true);
-                    }
+                        space.AppendEntity(toolDb);
+                        tr.AddNewlyCreatedDBObject(toolDb, true);
 
-                    target.BooleanOperation(op, tool);
-                    return true;
+                        Vector3d toolShift = attempt == 1
+                            ? shiftToOrigin + new Vector3d(1e-4, 1e-4, 0.0)
+                            : shiftToOrigin;
+
+                        if (shiftToOrigin.Length > 1e-6)
+                            target.TransformBy(dispToOrigin);
+                        if (toolShift.Length > 1e-9)
+                            toolDb.TransformBy(Matrix3d.Displacement(toolShift));
+
+                        target.BooleanOperation(op, toolDb);
+
+                        if (!target.IsDisposed && !target.IsErased && !target.IsNull && shiftToOrigin.Length > 1e-6)
+                            target.TransformBy(dispToWorld);
+
+                        errorMsg = string.Empty;
+                        return true;
+                    }
+                    catch (Autodesk.AutoCAD.Runtime.Exception acEx)
+                    {
+                        errorMsg = acEx.Message;
+                        if (attempt == 0 && acEx.ErrorStatus == ErrorStatus.GeneralModelingFailure)
+                            continue;
+                        break;
+                    }
+                    catch (Exception ex)
+                    {
+                        errorMsg = ex.Message;
+                        break;
+                    }
+                    finally
+                    {
+                        DisposeOrEraseSolid(toolDb);
+                    }
                 }
-            }
-            catch (Exception ex)
-            {
-                errorMsg = ex.Message;
+
+                // Khôi phục nguyên trạng target nếu mọi tầng đều thất bại
+                DisposeOrEraseSolid(target);
+                target = (Solid3d)backup.Clone();
+                target.RecordHistory = false;
                 return false;
             }
             finally
             {
-                DisposeOrEraseSolid(tool);
-                if (!target.IsDisposed && !target.IsErased && !target.IsNull && shiftToOrigin.Length > 1e-6)
-                {
-                    try { target.TransformBy(Matrix3d.Displacement(-shiftToOrigin)); }
-                    catch { }
-                }
+                if (!backup.IsDisposed) backup.Dispose();
             }
         }
 
@@ -968,12 +1015,22 @@ namespace Civil3DCsharp
             {
                 try
                 {
+                    Vector3d shiftToOrigin = GetOriginShift3d(surfToClip, cutter.Solid);
+                    using (AcDbSurface workSurf = (AcDbSurface)surfToClip.Clone())
                     using (Solid3d cutterClone = (Solid3d)cutter.Solid.Clone())
                     {
                         cutterClone.RecordHistory = false;
-                        Entity[] insideEntities = surfToClip.BooleanIntersect(cutterClone);
+                        if (shiftToOrigin.Length > 1e-6)
+                        {
+                            Matrix3d toOrigin = Matrix3d.Displacement(shiftToOrigin);
+                            workSurf.TransformBy(toOrigin);
+                            cutterClone.TransformBy(toOrigin);
+                        }
+
+                        Entity[] insideEntities = workSurf.BooleanIntersect(cutterClone);
                         if (insideEntities == null) continue;
 
+                        Matrix3d toWorld = Matrix3d.Displacement(-shiftToOrigin);
                         foreach (Entity ent in insideEntities)
                         {
                             if (ent == null || ent.IsDisposed) continue;
@@ -982,6 +1039,9 @@ namespace Civil3DCsharp
                                 sf.Dispose();
                                 continue;
                             }
+
+                            if (shiftToOrigin.Length > 1e-6)
+                                ent.TransformBy(toWorld);
 
                             AppendResultEntity(ent, propertySource, form.AssignLayer, form.LayerInside, space, tr);
                             created++;
@@ -1100,11 +1160,21 @@ namespace Civil3DCsharp
             {
                 if (targetSurf == null || targetSurf.IsDisposed) break;
 
+                Vector3d shiftToOrigin = GetOriginShift3d(targetSurf, cutter.Solid);
+                bool shifted = false;
                 try
                 {
                     using (Solid3d cutterClone = (Solid3d)cutter.Solid.Clone())
                     {
                         cutterClone.RecordHistory = false;
+                        if (shiftToOrigin.Length > 1e-6)
+                        {
+                            Matrix3d toOrigin = Matrix3d.Displacement(shiftToOrigin);
+                            targetSurf.TransformBy(toOrigin);
+                            cutterClone.TransformBy(toOrigin);
+                            shifted = true;
+                        }
+
                         AcDbSurface res = targetSurf.BooleanSubtract(cutterClone);
                         if (res != null && res != targetSurf)
                         {
@@ -1117,6 +1187,14 @@ namespace Civil3DCsharp
                 {
                     hadFailure = true;
                     ed.WriteMessage($"\n[Cảnh báo Subtract Surface]: {ex.Message}");
+                }
+                finally
+                {
+                    if (shifted && targetSurf != null && !targetSurf.IsDisposed && shiftToOrigin.Length > 1e-6)
+                    {
+                        try { targetSurf.TransformBy(Matrix3d.Displacement(-shiftToOrigin)); }
+                        catch { }
+                    }
                 }
             }
             return targetSurf;
@@ -1333,12 +1411,145 @@ namespace Civil3DCsharp
                 if (!removedInPass) break;
             }
 
-            if (removedDuplicates > 0 || removedSpikes > 0 || cleanedMicroBulges > 0)
+            // 4. Rút gọn đỉnh thẳng hàng / thừa (dung sai 1 mm) giữ nguyên mọi cung tròn để tránh dao cắt quá nhiều mặt mảnh
+            verts = SimplifyStraightRuns(verts, 0.001, out int removedCollinear);
+
+            if (removedDuplicates > 0 || removedSpikes > 0 || cleanedMicroBulges > 0 || removedCollinear > 0)
             {
-                ed.WriteMessage($"\n  • [Làm sạch ranh giới H={handleText}]: Loại bỏ {removedDuplicates} đỉnh trùng, {removedSpikes} đỉnh gập ngược, {cleanedMicroBulges} cung vi mô.");
+                ed.WriteMessage($"\n  • [Làm sạch ranh giới H={handleText}]: Loại bỏ {removedDuplicates} đỉnh trùng, {removedSpikes} đỉnh gập ngược, {cleanedMicroBulges} cung vi mô, {removedCollinear} đỉnh thẳng hàng/thừa (còn {verts.Count} đỉnh).");
             }
 
             return verts;
+        }
+
+        private static List<PolyVertex2d> SimplifyStraightRuns(
+            List<PolyVertex2d> verts,
+            double tolerance,
+            out int removedCount)
+        {
+            removedCount = 0;
+            if (verts == null || verts.Count < 4) return verts;
+
+            int n = verts.Count;
+            var isAnchor = new bool[n];
+            int anchorCount = 0;
+
+            for (int i = 0; i < n; i++)
+            {
+                if (Math.Abs(verts[i].Bulge) >= 1e-4)
+                {
+                    int next = (i + 1) % n;
+                    if (!isAnchor[i]) { isAnchor[i] = true; anchorCount++; }
+                    if (!isAnchor[next]) { isAnchor[next] = true; anchorCount++; }
+                }
+            }
+
+            if (anchorCount == 0)
+            {
+                int farthestIdx = 0;
+                double maxDist = -1.0;
+                for (int i = 1; i < n; i++)
+                {
+                    double d = verts[0].Point.GetDistanceTo(verts[i].Point);
+                    if (d > maxDist)
+                    {
+                        maxDist = d;
+                        farthestIdx = i;
+                    }
+                }
+                if (farthestIdx <= 0) return verts;
+                isAnchor[0] = true;
+                isAnchor[farthestIdx] = true;
+            }
+
+            var anchors = new List<int>();
+            for (int i = 0; i < n; i++)
+            {
+                if (isAnchor[i]) anchors.Add(i);
+            }
+
+            var result = new List<PolyVertex2d>();
+            for (int k = 0; k < anchors.Count; k++)
+            {
+                int start = anchors[k];
+                int end = anchors[(k + 1) % anchors.Count];
+
+                if (Math.Abs(verts[start].Bulge) >= 1e-4 && (start + 1) % n == end)
+                {
+                    result.Add(verts[start]);
+                    continue;
+                }
+
+                var run = new List<PolyVertex2d>();
+                int cur = start;
+                while (true)
+                {
+                    run.Add(new PolyVertex2d { Point = verts[cur].Point, Bulge = 0.0 });
+                    if (cur == end) break;
+                    cur = (cur + 1) % n;
+                }
+
+                if (run.Count <= 2)
+                {
+                    result.Add(run[0]);
+                }
+                else
+                {
+                    var keep = new bool[run.Count];
+                    keep[0] = true;
+                    keep[run.Count - 1] = true;
+                    DouglasPeucker2d(run, 0, run.Count - 1, tolerance, keep);
+
+                    for (int r = 0; r < run.Count - 1; r++)
+                    {
+                        if (keep[r]) result.Add(run[r]);
+                    }
+                }
+            }
+
+            if (result.Count < 3) return verts;
+            removedCount = n - result.Count;
+            return result;
+        }
+
+        private static void DouglasPeucker2d(
+            List<PolyVertex2d> pts,
+            int firstIdx,
+            int lastIdx,
+            double tolerance,
+            bool[] keep)
+        {
+            if (lastIdx <= firstIdx + 1) return;
+
+            Point2d a = pts[firstIdx].Point;
+            Point2d b = pts[lastIdx].Point;
+            double dx = b.X - a.X;
+            double dy = b.Y - a.Y;
+            double len = Math.Sqrt(dx * dx + dy * dy);
+
+            double maxDist = -1.0;
+            int maxIdx = -1;
+
+            for (int i = firstIdx + 1; i < lastIdx; i++)
+            {
+                Point2d p = pts[i].Point;
+                double dist = len > 1e-12
+                    ? Math.Abs(dx * (a.Y - p.Y) - dy * (a.X - p.X)) / len
+                    : a.GetDistanceTo(p);
+
+                if (dist > maxDist)
+                {
+                    maxDist = dist;
+                    maxIdx = i;
+                }
+            }
+
+            if (maxDist > tolerance && maxIdx > firstIdx && maxIdx < lastIdx)
+            {
+                keep[maxIdx] = true;
+                DouglasPeucker2d(pts, firstIdx, maxIdx, tolerance, keep);
+                DouglasPeucker2d(pts, maxIdx, lastIdx, tolerance, keep);
+            }
         }
 
         private static Region TryCreateRegionFromCurveExplode(Curve curve, Editor ed)
@@ -1754,14 +1965,11 @@ namespace Civil3DCsharp
             foreach (CutterInfo cutter in cutters)
             {
                 Solid3d testInside = null;
-                Solid3d testCutter = null;
                 try
                 {
                     testInside = (Solid3d)solid.Clone();
-                    testCutter = (Solid3d)cutter.Solid.Clone();
                     testInside.RecordHistory = false;
-                    testCutter.RecordHistory = false;
-                    if (ExecuteBooleanSafe(testInside, testCutter, BooleanOperationType.BoolIntersect, space, tr, out _))
+                    if (ExecuteBooleanSafe(ref testInside, cutter.Solid, BooleanOperationType.BoolIntersect, space, tr, out _))
                     {
                         if (IsValidSolid(testInside) && GetSolidVolume(testInside) > 1e-6)
                             return true;
@@ -1771,7 +1979,6 @@ namespace Civil3DCsharp
                 finally
                 {
                     DisposeOrEraseSolid(testInside);
-                    DisposeOrEraseSolid(testCutter);
                 }
             }
             return false;
@@ -1783,10 +1990,19 @@ namespace Civil3DCsharp
             {
                 try
                 {
+                    Vector3d shiftToOrigin = GetOriginShift3d(surf, cutter.Solid);
+                    using (AcDbSurface workSurf = (AcDbSurface)surf.Clone())
                     using (Solid3d testCutter = (Solid3d)cutter.Solid.Clone())
                     {
                         testCutter.RecordHistory = false;
-                        Entity[] hits = surf.BooleanIntersect(testCutter);
+                        if (shiftToOrigin.Length > 1e-6)
+                        {
+                            Matrix3d toOrigin = Matrix3d.Displacement(shiftToOrigin);
+                            workSurf.TransformBy(toOrigin);
+                            testCutter.TransformBy(toOrigin);
+                        }
+
+                        Entity[] hits = workSurf.BooleanIntersect(testCutter);
                         if (hits == null) continue;
 
                         bool hasHit = false;
