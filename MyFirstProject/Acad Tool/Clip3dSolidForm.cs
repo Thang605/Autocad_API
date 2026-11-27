@@ -39,7 +39,7 @@ namespace MyFirstProject.Acad_Tool
         private static string _lastLayerInside = "SOLID_INSIDE";
         private static string _lastLayerOutside = "SOLID_OUTSIDE";
         private static decimal _lastBuffer = 1.0m;
-        private static Size _lastFormSize = new Size(620, 620);
+        private static Size _lastFormSize = Size.Empty;
         #endregion
 
         #region Public Properties
@@ -90,16 +90,18 @@ namespace MyFirstProject.Acad_Tool
             FormBuilder.ApplyStandardStyle(
                 this,
                 "Cắt / Clip 3D Solid & Body Theo Polyline Mặt Bằng",
-                new Size(600, 600));
+                new Size(640, 650));
 
             _toolTip = FormBuilder.CreateToolTip(this);
 
             // 1. Nhóm đối tượng 3D Solid / Body / Surface
             btnPickSolids = FormBuilder.ActionButton("Chọn 3D Solid / Body trên CAD", ButtonKind.Normal, 220);
+            btnPickSolids.Margin = new Padding(0, 4, 8, 4);
             btnPickSolids.Click += BtnPickSolids_Click;
             _toolTip.SetToolTip(btnPickSolids, "Quét chọn trực tiếp các đối tượng 3D Solid, Body hoặc Surface trên bản vẽ");
 
             btnSelectAllSolids = FormBuilder.ActionButton("Chọn tất cả 3D Solid & Body", ButtonKind.Normal, 210);
+            btnSelectAllSolids.Margin = new Padding(0, 4, 0, 4);
             btnSelectAllSolids.Click += BtnSelectAllSolids_Click;
             _toolTip.SetToolTip(btnSelectAllSolids, "Tự động chọn toàn bộ 3D Solid, Body, Surface trên các Layer đang bật và mở khóa");
 
@@ -107,7 +109,7 @@ namespace MyFirstProject.Acad_Tool
             {
                 AutoSize = true,
                 AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                WrapContents = true,
+                WrapContents = false,
                 Margin = new Padding(0)
             };
             solidBtnPanel.Controls.Add(btnPickSolids);
@@ -123,6 +125,7 @@ namespace MyFirstProject.Acad_Tool
 
             // 2. Nhóm ranh giới cắt
             btnPickBoundary = FormBuilder.ActionButton("Chọn các Polyline khép kín trên CAD", ButtonKind.Normal, 260);
+            btnPickBoundary.Margin = new Padding(0, 4, 0, 4);
             btnPickBoundary.Click += BtnPickBoundary_Click;
             _toolTip.SetToolTip(btnPickBoundary, "Chọn một hoặc nhiều Polyline, Circle, Ellipse hoặc Region khép kín làm ranh giới cắt theo mặt bằng");
 
@@ -159,7 +162,7 @@ namespace MyFirstProject.Acad_Tool
             cboLayerInside = CreateEditableLayerComboBox();
             cboLayerOutside = CreateEditableLayerComboBox();
 
-            var grpOptions = new FieldGroup(" 4. Tùy chọn nâng cao & Layer ", _toolTip)
+            var grpOptions = new FieldGroup(" 4. Tùy chọn nâng cao && Layer ", _toolTip)
                 .AddFullRow(chkDeleteOriginal, "Xóa đối tượng gốc nếu đối tượng thực sự bị cắt hoặc nằm trọn trong vùng xóa")
                 .AddRow("Độ đệm chiều cao Z (m):", nudBuffer, tooltip: "Khoảng mở rộng thêm theo phương Z trên/dưới khối dao cắt")
                 .AddFullRow(chkAssignLayer, "Gán đối tượng kết quả vào Layer chỉ định (tự tạo Layer nếu chưa có)")
@@ -176,12 +179,53 @@ namespace MyFirstProject.Acad_Tool
 
             var buttonBar = FormBuilder.ButtonBar(btnExecute, btnCancel);
             FormBuilder.BuildBody(this, buttonBar, grpSolids.Box, grpBoundary.Box, grpMode.Box, grpOptions.Box);
+            FitHeightToContent();
 
             this.CancelButton = btnCancel;
             this.AcceptButton = btnExecute;
             this.FormClosing += Clip3dSolidForm_FormClosing;
 
             UpdateLayerUiState();
+        }
+
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            FitHeightToContent();
+        }
+
+        private void FitHeightToContent()
+        {
+            Panel body = null;
+            foreach (Control c in this.Controls)
+            {
+                if (c is Panel p && p.AutoScroll)
+                {
+                    body = p;
+                    break;
+                }
+            }
+            if (body == null) return;
+
+            int contentHeight = body.Padding.Vertical;
+            foreach (Control c in body.Controls)
+            {
+                contentHeight += c.Height + c.Margin.Vertical;
+            }
+
+            int diff = contentHeight - body.ClientSize.Height;
+            if (diff > 0)
+            {
+                int maxAllowedHeight = Screen.FromControl(this).WorkingArea.Height - 40;
+                int targetHeight = Math.Min(this.Height + diff + 12, maxAllowedHeight);
+                if (targetHeight > this.Height)
+                {
+                    this.Height = targetHeight;
+                    this.MinimumSize = new Size(
+                        this.MinimumSize.Width,
+                        Math.Min(targetHeight, maxAllowedHeight));
+                }
+            }
         }
 
         private static WinFormsComboBox CreateEditableLayerComboBox()

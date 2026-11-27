@@ -393,15 +393,17 @@ namespace Civil3DCsharp
                     try
                     {
                         convertedSolid.CreateFrom(origBody);
-                        convertedSolid.SetPropertiesFrom(origBody);
                         converted = true;
-                        stats.BodyConvertedCount++;
+                    }
+                    catch { }
 
+                    if (converted)
+                    {
+                        stats.BodyConvertedCount++;
                         ClipSolidEntity(
                             convertedSolid, origBody, activeCutters, form, space, tr, ed, stats,
                             out shouldErase, out isCompletelyInside, out hadFailure);
                     }
-                    catch { }
                 }
 
                 if (!converted)
@@ -409,19 +411,21 @@ namespace Civil3DCsharp
                     AcDbSurface convertedSurf = null;
                     try
                     {
-                        convertedSurf = AcDbSurface.CreateFrom(origBody);
-                        if (convertedSurf != null)
+                        try
                         {
-                            convertedSurf.SetPropertiesFrom(origBody);
-                            converted = true;
-                            stats.BodyConvertedCount++;
+                            convertedSurf = AcDbSurface.CreateFrom(origBody);
+                            converted = convertedSurf != null;
+                        }
+                        catch { }
 
+                        if (converted)
+                        {
+                            stats.BodyConvertedCount++;
                             ClipSurfaceEntity(
                                 convertedSurf, origBody, activeCutters, form, space, tr, ed, stats,
                                 out shouldErase, out isCompletelyInside, out hadFailure);
                         }
                     }
-                    catch { }
                     finally
                     {
                         if (convertedSurf != null && !convertedSurf.IsDisposed)
@@ -676,11 +680,8 @@ namespace Civil3DCsharp
 
                     if (IsValidSolid(insideClone))
                     {
-                        insideClone.SetPropertiesFrom(propertySource);
-                        if (form.AssignLayer) insideClone.Layer = form.LayerInside;
-                        space.AppendEntity(insideClone);
-                        tr.AddNewlyCreatedDBObject(insideClone, true);
                         appended = true;
+                        AppendResultEntity(insideClone, propertySource, form.AssignLayer, form.LayerInside, space, tr);
                         created++;
                     }
                 }
@@ -739,11 +740,8 @@ namespace Civil3DCsharp
                     }
                     else
                     {
-                        outsideClone.SetPropertiesFrom(propertySource);
-                        if (form.AssignLayer) outsideClone.Layer = form.LayerOutside;
-                        space.AppendEntity(outsideClone);
-                        tr.AddNewlyCreatedDBObject(outsideClone, true);
                         appended = true;
+                        AppendResultEntity(outsideClone, propertySource, form.AssignLayer, form.LayerOutside, space, tr);
                         stats.CreatedSolidOutside++;
                         shouldEraseOriginal = true;
                     }
@@ -782,11 +780,8 @@ namespace Civil3DCsharp
 
                 if (IsValidSolid(outsideClone))
                 {
-                    outsideClone.SetPropertiesFrom(propertySource);
-                    if (form.AssignLayer) outsideClone.Layer = form.LayerOutside;
-                    space.AppendEntity(outsideClone);
-                    tr.AddNewlyCreatedDBObject(outsideClone, true);
                     appended = true;
+                    AppendResultEntity(outsideClone, propertySource, form.AssignLayer, form.LayerOutside, space, tr);
                     stats.CreatedSolidOutside++;
                 }
             }
@@ -899,10 +894,7 @@ namespace Civil3DCsharp
                                 continue;
                             }
 
-                            ent.SetPropertiesFrom(propertySource);
-                            if (form.AssignLayer) ent.Layer = form.LayerInside;
-                            space.AppendEntity(ent);
-                            tr.AddNewlyCreatedDBObject(ent, true);
+                            AppendResultEntity(ent, propertySource, form.AssignLayer, form.LayerInside, space, tr);
                             created++;
                         }
                     }
@@ -957,11 +949,8 @@ namespace Civil3DCsharp
                     }
                     else
                     {
-                        outsideClone.SetPropertiesFrom(propertySource);
-                        if (form.AssignLayer) outsideClone.Layer = form.LayerOutside;
-                        space.AppendEntity(outsideClone);
-                        tr.AddNewlyCreatedDBObject(outsideClone, true);
                         appended = true;
+                        AppendResultEntity(outsideClone, propertySource, form.AssignLayer, form.LayerOutside, space, tr);
                         stats.CreatedSurfaceOutside++;
                         shouldEraseOriginal = true;
                     }
@@ -1000,11 +989,8 @@ namespace Civil3DCsharp
 
                 if (outsideClone != null && !outsideClone.IsDisposed && IsValidSurface(outsideClone))
                 {
-                    outsideClone.SetPropertiesFrom(propertySource);
-                    if (form.AssignLayer) outsideClone.Layer = form.LayerOutside;
-                    space.AppendEntity(outsideClone);
-                    tr.AddNewlyCreatedDBObject(outsideClone, true);
                     appended = true;
+                    AppendResultEntity(outsideClone, propertySource, form.AssignLayer, form.LayerOutside, space, tr);
                     stats.CreatedSurfaceOutside++;
                 }
             }
@@ -1515,6 +1501,21 @@ namespace Civil3DCsharp
                 catch { }
             }
             return false;
+        }
+
+        private static void AppendResultEntity(
+            Entity result,
+            Entity propertySource,
+            bool assignLayer,
+            string targetLayer,
+            BlockTableRecord space,
+            Transaction tr)
+        {
+            space.AppendEntity(result);
+            tr.AddNewlyCreatedDBObject(result, true);
+            result.SetPropertiesFrom(propertySource);
+            if (assignLayer && !string.IsNullOrWhiteSpace(targetLayer))
+                result.Layer = targetLayer;
         }
 
         private static BlockTableRecord GetSpace(
