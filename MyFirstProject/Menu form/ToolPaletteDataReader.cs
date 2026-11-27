@@ -479,6 +479,7 @@ namespace MyFirstProject
             Add(A8, "Xuất đối tượng sang Google Earth (KML/KMZ)", "AT_Export_Kml_Custom", "Xuất bình đồ tuyến và đối tượng CAD sang file KML/KMZ");
             Add(A8, "In hàng loạt bản vẽ từ Model", "AT_In_Model_Hang_Loat", "Tự động nhận diện khung in bên Model, sắp xếp thứ tự và xuất PDF hàng loạt");
             Add(A8, "In hàng loạt bản vẽ theo Block khung tên", "AT_In_Ban_Ve_Theo_Block", "Quét các Block khung tên, đọc thuộc tính số hiệu bản vẽ và in PDF hàng loạt");
+            Add(A8, "Xuất 3D Solid / Body ra file IFC", "AT_Xuat_Solid_Body_Ra_Ifc", "Xuất đối tượng 3D Solid, Body (kèm màu sắc & Property Sets) từ bản vẽ CAD sang định dạng BIM IFC4 / IFC2x3");
 
             const string A9 = "AutoCAD — 9. Hệ thống, Palette & Nạp lại Code";
             Add(A9, "Mở bảng lệnh Tool Palette", "AT_Show_Palette", "Mở hoặc hiển thị lại bảng lệnh Tool Palette (SHOW_PALETTE)");
