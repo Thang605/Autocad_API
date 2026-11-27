@@ -75,6 +75,7 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
 
         public bool IncludeSolid3d { get; set; } = true;
         public bool IncludeBody { get; set; } = true;
+        public bool IncludeSurface { get; set; } = true;
         public bool IncludeOtherMeshes { get; set; } = false;
         public bool IncludeBlockReferences { get; set; } = true;
         public bool SkipHiddenLayers { get; set; } = true;

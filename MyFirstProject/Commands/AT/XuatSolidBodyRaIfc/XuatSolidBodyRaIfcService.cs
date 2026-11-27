@@ -31,29 +31,45 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
 
             using (Transaction tr = db.TransactionManager.StartTransaction())
             {
+                var extraTrs = new Dictionary<Database, Transaction>();
                 var layerCache = new Dictionary<ObjectId, LayerVisualInfo>();
                 var defCache = new Dictionary<ObjectId, PropertySetDefinition?>();
                 var visitedBlocks = new HashSet<ObjectId>();
+                var parentBlockRefs = new List<BlockReference>();
 
-                List<ObjectId> targetIds = CollectTargetIds(tr, db, options);
-                foreach (ObjectId id in targetIds)
+                try
                 {
-                    if (!id.IsValid || id.IsErased) continue;
-                    if (tr.GetObject(id, OpenMode.ForRead) is not Entity ent) continue;
+                    List<ObjectId> targetIds = CollectTargetIds(tr, db, options);
+                    foreach (ObjectId id in targetIds)
+                    {
+                        if (!id.IsValid || id.IsErased) continue;
+                        if (tr.GetObject(id, OpenMode.ForRead) is not Entity ent) continue;
 
-                    ExtractFromEntity(
-                        tr,
-                        ent,
-                        Matrix3d.Identity,
-                        parentBlockColor: null,
-                        parentBlockTransparency: 0.0,
-                        layerCache,
-                        defCache,
-                        visitedBlocks,
-                        unitScale,
-                        options,
-                        items,
-                        result);
+                        ExtractFromEntity(
+                            tr,
+                            db,
+                            extraTrs,
+                            ent,
+                            Matrix3d.Identity,
+                            parentBlockColor: null,
+                            parentBlockTransparency: 0.0,
+                            parentBlockRefs,
+                            layerCache,
+                            defCache,
+                            visitedBlocks,
+                            unitScale,
+                            options,
+                            items,
+                            result);
+                    }
+                }
+                finally
+                {
+                    foreach (Transaction extraTr in extraTrs.Values)
+                    {
+                        try { extraTr.Commit(); } catch { }
+                        try { extraTr.Dispose(); } catch { }
+                    }
                 }
 
                 tr.Commit();
@@ -219,12 +235,17 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
             ed.WriteMessage("\n=======================================================");
             ed.WriteMessage($"\n[AT_Xuat_Solid_Body_Ra_Ifc] Đã xuất thành công: {result.OutputPath}");
             ed.WriteMessage($"\n  • Schema / Đơn vị: {IfcStepFormatter.GetSchemaHeaderName(options.SchemaVersion)} | {unitText} (INSUNITS={result.DrawingInsunits}, Scale={result.UnitScale:G6})");
-            ed.WriteMessage($"\n  • Đối tượng xuất:  {result.ExportedCount} (Solid3d: {result.SolidCount}, Body: {result.BodyCount}, Khác: {result.OtherCount})");
+            ed.WriteMessage($"\n  • Đối tượng xuất:  {result.ExportedCount} (Solid3d: {result.SolidCount}, Body: {result.BodyCount}, Surface: {result.SurfaceCount}, Khác: {result.OtherCount})");
+            ed.WriteMessage($"\n  • Property Sets:   {result.ItemsWithAecPsets}/{result.ExportedCount} đối tượng có AEC Property Sets ({result.TotalAecPsets} bộ thuộc tính)");
             ed.WriteMessage($"\n  • Tổng tam giác:   {result.TotalTriangles:N0} | Dung lượng: {sizeText}");
             ed.WriteMessage($"\n  • Phạm vi tọa độ:  Min({result.WorldMin.X:F3}, {result.WorldMin.Y:F3}, {result.WorldMin.Z:F3}) -> Max({result.WorldMax.X:F3}, {result.WorldMax.Y:F3}, {result.WorldMax.Z:F3})");
             if (Math.Abs(result.AppliedOffset.X) > 1e-6 || Math.Abs(result.AppliedOffset.Y) > 1e-6)
             {
                 ed.WriteMessage($"\n  • Chế độ tọa độ:   {options.CoordinateMode} | dX={result.AppliedOffset.X:F3}, dY={result.AppliedOffset.Y:F3}");
+            }
+            if (result.ItemsWithoutAecPsets > 0)
+            {
+                ed.WriteMessage($"\n  • Lưu ý PSet:      {result.ItemsWithoutAecPsets} đối tượng không có AEC Property Sets trên bản vẽ gốc.");
             }
             if (result.SkippedCount > 0)
             {

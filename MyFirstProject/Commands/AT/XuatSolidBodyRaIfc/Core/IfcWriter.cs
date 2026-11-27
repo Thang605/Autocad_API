@@ -126,8 +126,13 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc.Core
                 : WriteEntity("IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.)");
             int areaUnitId = WriteEntity("IFCSIUNIT(*,.AREAUNIT.,$,.SQUARE_METRE.)");
             int volUnitId = WriteEntity("IFCSIUNIT(*,.VOLUMEUNIT.,$,.CUBIC_METRE.)");
-            int angleUnitId = WriteEntity("IFCSIUNIT(*,.PLANEANGLEUNIT.,$,.RADIAN.)");
-            int unitAssignId = WriteEntity($"IFCUNITASSIGNMENT((#{lengthUnitId},#{areaUnitId},#{volUnitId},#{angleUnitId}))");
+            int radianUnitId = WriteEntity("IFCSIUNIT(*,.PLANEANGLEUNIT.,$,.RADIAN.)");
+            int dimExpId = WriteEntity("IFCDIMENSIONALEXPONENTS(0,0,0,0,0,0,0)");
+            int degMeasureId = WriteEntity($"IFCMEASUREWITHUNIT(IFCREAL(0.0174532925199433),#{radianUnitId})");
+            int angleUnitId = WriteEntity($"IFCCONVERSIONBASEDUNIT(#{dimExpId},.PLANEANGLEUNIT.,'degree',#{degMeasureId})");
+            int timeUnitId = WriteEntity("IFCSIUNIT(*,.TIMEUNIT.,$,.SECOND.)");
+            int massUnitId = WriteEntity("IFCSIUNIT(*,.MASSUNIT.,$,.GRAM.)");
+            int unitAssignId = WriteEntity($"IFCUNITASSIGNMENT((#{lengthUnitId},#{areaUnitId},#{volUnitId},#{angleUnitId},#{timeUnitId},#{massUnitId}))");
 
             int originPtId = WriteEntity("IFCCARTESIANPOINT((0.,0.,0.))");
             int dirZId = WriteEntity("IFCDIRECTION((0.,0.,1.))");

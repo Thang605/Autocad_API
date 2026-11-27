@@ -19,6 +19,7 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
         private WinFormsButton btnPickSource = null!;
         private CheckBox chkSolid3d = null!;
         private CheckBox chkBody = null!;
+        private CheckBox chkSurface = null!;
         private CheckBox chkOtherMeshes = null!;
         private CheckBox chkBlocks = null!;
         private CheckBox chkSkipHiddenLayers = null!;
@@ -82,12 +83,13 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
 
             chkSolid3d = CompactCheckBox("3D Solid", true);
             chkBody = CompactCheckBox("Body (AcDbBody)", true);
-            chkOtherMeshes = CompactCheckBox("Surface / Mesh / 3DFace", false);
+            chkSurface = CompactCheckBox("Surface (AcDbSurface)", true);
+            chkOtherMeshes = CompactCheckBox("Mesh / 3DFace", false);
             chkBlocks = CompactCheckBox("Quét trong Block", true);
             chkSkipHiddenLayers = CompactCheckBox("Bỏ qua Layer ẩn / đóng băng", true);
 
             var filterFlow = CreateHorizontalFlow(
-                chkSolid3d, chkBody, chkOtherMeshes, chkBlocks, chkSkipHiddenLayers);
+                chkSolid3d, chkBody, chkSurface, chkOtherMeshes, chkBlocks, chkSkipHiddenLayers);
 
             return new FieldGroup("1. Đối tượng nguồn", toolTip)
                 .AddRow("Phạm vi xuất:", cboScope, btnPickSource, "Chọn xuất toàn bộ ModelSpace hoặc chỉ các đối tượng pick từ bản vẽ")

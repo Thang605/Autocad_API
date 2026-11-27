@@ -23,6 +23,7 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
                 SourceIds = new List<ObjectId>(_sourceIds),
                 IncludeSolid3d = chkSolid3d.Checked,
                 IncludeBody = chkBody.Checked,
+                IncludeSurface = chkSurface.Checked,
                 IncludeOtherMeshes = chkOtherMeshes.Checked,
                 IncludeBlockReferences = chkBlocks.Checked,
                 SkipHiddenLayers = chkSkipHiddenLayers.Checked,
@@ -57,6 +58,7 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
 
             chkSolid3d.Checked = _last.IncludeSolid3d;
             chkBody.Checked = _last.IncludeBody;
+            chkSurface.Checked = _last.IncludeSurface;
             chkOtherMeshes.Checked = _last.IncludeOtherMeshes;
             chkBlocks.Checked = _last.IncludeBlockReferences;
             chkSkipHiddenLayers.Checked = _last.SkipHiddenLayers;

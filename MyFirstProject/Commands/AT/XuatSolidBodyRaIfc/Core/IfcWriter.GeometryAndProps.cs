@@ -201,7 +201,7 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc.Core
                     IfcPropertyKind.Real => "IFCREAL(0.)",
                     IfcPropertyKind.Integer => "IFCINTEGER(0)",
                     IfcPropertyKind.Boolean => "IFCBOOLEAN(.F.)",
-                    _ => "IFCTEXT('')"
+                    _ => "$"
                 };
             }
 
@@ -217,7 +217,11 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc.Core
                     bool b = Convert.ToBoolean(entry.Value, CultureInfo.InvariantCulture);
                     return $"IFCBOOLEAN({IfcStepFormatter.Bool(b)})";
                 default:
-                    return $"IFCTEXT({Q(entry.Value.ToString())})";
+                    string textVal = entry.Value.ToString() ?? "";
+                    if (textVal.Length == 0) return "$";
+                    return textVal.Length <= 255
+                        ? $"IFCLABEL({Q(textVal)})"
+                        : $"IFCTEXT({Q(textVal)})";
             }
         }
     }

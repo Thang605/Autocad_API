@@ -22,6 +22,7 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
 
         private int _modelSolidCount;
         private int _modelBodyCount;
+        private int _modelSurfaceCount;
         private int _modelOtherCount;
 
         public XuatSolidBodyRaIfcOptions Options { get; private set; } = new XuatSolidBodyRaIfcOptions();
@@ -44,6 +45,7 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
         {
             _modelSolidCount = 0;
             _modelBodyCount = 0;
+            _modelSurfaceCount = 0;
             _modelOtherCount = 0;
 
             try
@@ -64,8 +66,8 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
                     RXClass cls = id.ObjectClass;
                     if (cls.IsDerivedFrom(solidRx)) _modelSolidCount++;
                     else if (cls.IsDerivedFrom(bodyRx)) _modelBodyCount++;
-                    else if (cls.IsDerivedFrom(surfRx) || cls.IsDerivedFrom(subdRx)
-                          || cls.IsDerivedFrom(pfmRx) || cls.IsDerivedFrom(faceRx))
+                    else if (cls.IsDerivedFrom(surfRx)) _modelSurfaceCount++;
+                    else if (cls.IsDerivedFrom(subdRx) || cls.IsDerivedFrom(pfmRx) || cls.IsDerivedFrom(faceRx))
                         _modelOtherCount++;
                 }
                 tr.Commit();
@@ -168,9 +170,9 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
 
         private bool ValidateInput()
         {
-            if (!chkSolid3d.Checked && !chkBody.Checked && !chkOtherMeshes.Checked)
+            if (!chkSolid3d.Checked && !chkBody.Checked && !chkSurface.Checked && !chkOtherMeshes.Checked)
             {
-                MessageBox.Show(this, "Vui lòng chọn ít nhất một loại đối tượng hình học (3D Solid, Body hoặc Surface/Mesh).", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, "Vui lòng chọn ít nhất một loại đối tượng hình học (3D Solid, Body, Surface hoặc Mesh).", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 chkSolid3d.Focus();
                 return false;
             }
@@ -209,7 +211,7 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
             else
             {
                 lblSourceSummary.Text =
-                    $"ModelSpace: {_modelSolidCount} Solid3d, {_modelBodyCount} Body, {_modelOtherCount} Surface/Mesh (+ Block) | INSUNITS: {insunitsText}";
+                    $"ModelSpace: {_modelSolidCount} Solid3d, {_modelBodyCount} Body, {_modelSurfaceCount} Surface | INSUNITS: {insunitsText}";
             }
         }
     }

@@ -164,8 +164,12 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc.Core
         public int ExportedCount { get; set; }
         public int SolidCount { get; set; }
         public int BodyCount { get; set; }
+        public int SurfaceCount { get; set; }
         public int OtherCount { get; set; }
         public int SkippedCount { get; set; }
+        public int ItemsWithAecPsets { get; set; }
+        public int TotalAecPsets { get; set; }
+        public int ItemsWithoutAecPsets { get; set; }
         public long TotalTriangles { get; set; }
         public long FileSizeBytes { get; set; }
         public Vec3 AppliedOffset { get; set; }

@@ -25,10 +25,13 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
 
         private static void ExtractFromEntity(
             Transaction tr,
+            Database hostDb,
+            Dictionary<Database, Transaction> extraTrs,
             Entity ent,
             Matrix3d transform,
             CadColor? parentBlockColor,
             double parentBlockTransparency,
+            List<BlockReference> parentBlockRefs,
             Dictionary<ObjectId, LayerVisualInfo> layerCache,
             Dictionary<ObjectId, PropertySetDefinition?> defCache,
             HashSet<ObjectId> visitedBlocks,
@@ -50,8 +53,8 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
             {
                 if (!options.IncludeBlockReferences) return;
                 ExtractBlockReference(
-                    tr, br, transform, parentBlockColor, parentBlockTransparency,
-                    layerInfo, layerCache, defCache, visitedBlocks, unitScale, options, items, result);
+                    tr, hostDb, extraTrs, br, transform, parentBlockColor, parentBlockTransparency,
+                    parentBlockRefs, layerInfo, layerCache, defCache, visitedBlocks, unitScale, options, items, result);
                 return;
             }
 
@@ -81,7 +84,9 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
                 Color = color
             };
 
-            PopulatePropertySets(tr, ent, entityType, layerInfo.Name, mesh, unitScale, options, defCache, item, out string? preferredName);
+            PopulatePropertySets(
+                tr, hostDb, extraTrs, ent, parentBlockRefs, entityType, layerInfo.Name,
+                mesh, unitScale, options, defCache, item, result.Warnings, out string? preferredName, out int aecPsetCount);
             item.Name = !string.IsNullOrWhiteSpace(preferredName)
                 ? preferredName!
                 : $"{layerInfo.Name}_{ent.Handle}";
@@ -91,15 +96,29 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
             result.TotalTriangles += mesh.Triangles.Count;
             if (entityType == "Solid3d") result.SolidCount++;
             else if (entityType == "Body") result.BodyCount++;
+            else if (entityType == "Surface") result.SurfaceCount++;
             else result.OtherCount++;
+
+            if (aecPsetCount > 0)
+            {
+                result.ItemsWithAecPsets++;
+                result.TotalAecPsets += aecPsetCount;
+            }
+            else
+            {
+                result.ItemsWithoutAecPsets++;
+            }
         }
 
         private static void ExtractBlockReference(
             Transaction tr,
+            Database hostDb,
+            Dictionary<Database, Transaction> extraTrs,
             BlockReference br,
             Matrix3d parentTransform,
             CadColor? parentBlockColor,
             double parentBlockTransparency,
+            List<BlockReference> parentBlockRefs,
             LayerVisualInfo brLayerInfo,
             Dictionary<ObjectId, LayerVisualInfo> layerCache,
             Dictionary<ObjectId, PropertySetDefinition?> defCache,
@@ -112,9 +131,11 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
             ObjectId btrId = br.BlockTableRecord;
             if (!btrId.IsValid || btrId.IsErased || !visitedBlocks.Add(btrId)) return;
 
+            parentBlockRefs.Add(br);
             try
             {
-                if (tr.GetObject(btrId, OpenMode.ForRead) is not BlockTableRecord btr) return;
+                Transaction btrTr = GetTransactionForId(btrId, tr, hostDb, extraTrs);
+                if (btrTr.GetObject(btrId, OpenMode.ForRead) is not BlockTableRecord btr) return;
 
                 CadColor? blockColor = ResolveBlockEntityColor(br, brLayerInfo, parentBlockColor);
                 double blockTransp = ResolveEntityTransparency(br, brLayerInfo, parentBlockTransparency);
@@ -123,15 +144,17 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
                 foreach (ObjectId childId in btr)
                 {
                     if (!childId.IsValid || childId.IsErased) continue;
-                    if (tr.GetObject(childId, OpenMode.ForRead) is not Entity childEnt) continue;
+                    Transaction childTr = GetTransactionForId(childId, tr, hostDb, extraTrs);
+                    if (childTr.GetObject(childId, OpenMode.ForRead) is not Entity childEnt) continue;
 
                     ExtractFromEntity(
-                        tr, childEnt, nextTransform, blockColor, blockTransp,
-                        layerCache, defCache, visitedBlocks, unitScale, options, items, result);
+                        tr, hostDb, extraTrs, childEnt, nextTransform, blockColor, blockTransp,
+                        parentBlockRefs, layerCache, defCache, visitedBlocks, unitScale, options, items, result);
                 }
             }
             finally
             {
+                parentBlockRefs.RemoveAt(parentBlockRefs.Count - 1);
                 visitedBlocks.Remove(btrId);
             }
         }
@@ -151,7 +174,7 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
             if (ent is AcadSurface)
             {
                 entityType = "Surface";
-                return options.IncludeOtherMeshes;
+                return options.IncludeSurface;
             }
             if (ent is SubDMesh)
             {
