@@ -116,7 +116,7 @@ namespace Civil3DCsharp
             const string defaultGroup = "ĐƯỜNG GIAO THÔNG";
             return new List<BimStandardPreset>
             {
-                new BimStandardPreset { Code = "1.1", GroupName = defaultGroup, MaterialName = "Bê tông nhựa chặt 12.5", R = 80, G = 80, B = 80, Keywords = new[] { "Bê tông nhựa chặt 12.5" } },
+                new BimStandardPreset { Code = "1.1", GroupName = defaultGroup, MaterialName = "Bê tông nhựa chặt 12.5", R = 102, G = 102, B = 102, Keywords = new[] { "Bê tông nhựa chặt 12.5" } },
                 new BimStandardPreset { Code = "1.2", GroupName = defaultGroup, MaterialName = "Bê tông nhựa chặt 16", R = 80, G = 80, B = 80, Keywords = new[] { "Bê tông nhựa chặt 16" } },
                 new BimStandardPreset { Code = "1.3", GroupName = defaultGroup, MaterialName = "Bê tông nhựa chặt 19", R = 80, G = 80, B = 80, Keywords = new[] { "Bê tông nhựa chặt 19" } },
                 new BimStandardPreset { Code = "1.4", GroupName = defaultGroup, MaterialName = "CPĐD loại 1 Dmax 25", R = 55, G = 108, B = 189, Keywords = new[] { "CPĐD loại 1 Dmax 25" } },
@@ -133,7 +133,10 @@ namespace Civil3DCsharp
                 new BimStandardPreset { Code = "1.15", GroupName = defaultGroup, MaterialName = "Bó lề", R = 192, G = 192, B = 192, Keywords = new[] { "Bó lề" } },
                 new BimStandardPreset { Code = "1.16", GroupName = defaultGroup, MaterialName = "Gờ phân cách", R = 192, G = 192, B = 192, Keywords = new[] { "Gờ phân cách" } },
                 new BimStandardPreset { Code = "1.17", GroupName = defaultGroup, MaterialName = "Các cấu kiện BTXM", R = 192, G = 192, B = 192, Keywords = new[] { "Các cấu kiện BTXM" } },
-                new BimStandardPreset { Code = "1.18", GroupName = defaultGroup, MaterialName = "Các loại cấu kiện khác", R = 128, G = 128, B = 128, Keywords = new[] { "Các loại cấu kiện khác" } }
+                new BimStandardPreset { Code = "1.18", GroupName = defaultGroup, MaterialName = "Các loại cấu kiện khác", R = 128, G = 128, B = 128, Keywords = new[] { "Các loại cấu kiện khác" } },
+                new BimStandardPreset { Code = "1.19", GroupName = defaultGroup, MaterialName = "Lề đất", R = 80, G = 80, B = 50, Keywords = new[] { "Lề đất", "Ledat" } },
+                new BimStandardPreset { Code = "1.20", GroupName = defaultGroup, MaterialName = "Rãnh đất", R = 80, G = 80, B = 50, Keywords = new[] { "Rãnh đất", "RanhDat" } },
+                new BimStandardPreset { Code = "1.21", GroupName = defaultGroup, MaterialName = "Đất nền", R = 80, G = 80, B = 50, Keywords = new[] { "Đất nền", "Taluy", "Ta luy" } }
             };
         }
         #endregion

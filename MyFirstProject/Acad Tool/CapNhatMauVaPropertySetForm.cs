@@ -19,7 +19,7 @@ namespace Civil3DCsharp
 {
     /// <summary>
     /// Form giao diện Cập Nhật Màu Layer & Property Set cho 3D Solid / Surface (Chuẩn BIM / EIR).
-    /// Hỗ trợ nhận diện màu theo Tên vật liệu, Pick CAD, Xuất/Nhập Excel và ghi nhớ thông số.
+    /// Hỗ trợ nhận diện màu theo Tên cấu kiện hoặc Loại vật liệu, Pick CAD, Xuất/Nhập Excel và ghi nhớ thông số.
     /// </summary>
     public partial class CapNhatMauVaPropertySetForm : Form
     {
@@ -111,11 +111,11 @@ namespace Civil3DCsharp
             }
             else if (colName == "colCauKien")
             {
-                model.CauKien = row.Cells["colCauKien"].Value?.ToString()?.Trim() ?? "";
+                OnCauKienOrVatLieuCellChanged(row, model, editedCauKien: true);
             }
             else if (colName == "colVatLieu")
             {
-                OnVatLieuCellChanged(row, model);
+                OnCauKienOrVatLieuCellChanged(row, model, editedCauKien: false);
             }
             else if (colName == "colDoChat")
             {
@@ -134,26 +134,54 @@ namespace Civil3DCsharp
             }
         }
 
-        private void OnVatLieuCellChanged(DataGridViewRow row, LayerBimRowModel model)
+        private void OnCauKienOrVatLieuCellChanged(DataGridViewRow row, LayerBimRowModel model, bool editedCauKien)
         {
-            model.VatLieu = row.Cells["colVatLieu"].Value?.ToString()?.Trim() ?? "";
-            if (ApplyMaterialColor(model))
+            bool autoAssignedEarthMaterial = false;
+            if (editedCauKien)
             {
-                model.IsSelected = true;
+                model.CauKien = row.Cells["colCauKien"].Value?.ToString()?.Trim() ?? "";
+                if (IsEarthShoulderOrSlopeComponent(model.CauKien))
+                {
+                    model.VatLieu = "Đất nền";
+                    autoAssignedEarthMaterial = true;
+                }
             }
-            else if (model.SelectedPresetCode != "CUSTOM")
+            else
             {
-                model.SelectedPresetCode = "";
-                model.NewR = null;
-                model.NewG = null;
-                model.NewB = null;
+                model.VatLieu = row.Cells["colVatLieu"].Value?.ToString()?.Trim() ?? "";
+            }
+
+            bool keepCustom = model.SelectedPresetCode == "CUSTOM";
+            if (keepCustom)
+            {
+                string editedText = editedCauKien ? model.CauKien : model.VatLieu;
+                if (BimPresetManager.FindPresetByMaterial(editedText, _presets) != null)
+                {
+                    keepCustom = false;
+                }
+            }
+
+            if (!keepCustom)
+            {
+                if (ApplyComponentOrMaterialColor(model))
+                {
+                    model.IsSelected = true;
+                }
+                else
+                {
+                    model.SelectedPresetCode = "";
+                    model.NewR = null;
+                    model.NewG = null;
+                    model.NewB = null;
+                }
             }
 
             _isUpdatingGrid = true;
             try
             {
                 row.Cells["colCheck"].Value = model.IsSelected;
-                if (!string.Equals(row.Cells["colVatLieu"].Value?.ToString(), model.VatLieu, StringComparison.Ordinal))
+                if ((!editedCauKien || autoAssignedEarthMaterial) &&
+                    !string.Equals(row.Cells["colVatLieu"].Value?.ToString(), model.VatLieu, StringComparison.Ordinal))
                 {
                     EnsureVatLieuComboItem(model.VatLieu);
                     row.Cells["colVatLieu"].Value = model.VatLieu;
@@ -212,7 +240,7 @@ namespace Civil3DCsharp
 
             foreach (var model in _allLayerRows)
             {
-                if (ApplyMaterialColor(model))
+                if (ApplyComponentOrMaterialColor(model))
                 {
                     model.IsSelected = true;
                     matchedCount++;
@@ -221,7 +249,7 @@ namespace Civil3DCsharp
 
             FilterLayersGrid();
             MessageBox.Show(
-                $"Đã nhận diện màu theo Tên vật liệu cho {matchedCount}/{_allLayerRows.Count} Layer!",
+                $"Đã nhận diện màu theo Tên cấu kiện / Loại vật liệu cho {matchedCount}/{_allLayerRows.Count} Layer!",
                 "Nhận diện màu",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
@@ -60,18 +61,29 @@ namespace MyFirstProject.Civil_Tool_2
         public override string ToString() => DisplayText;
     }
 
-    public class TrichXuatSolidKetCauAoDuongForm : Form
+    public class ComponentPresetDefinition
+    {
+        public string Key { get; set; } = string.Empty;
+        public string DisplayText { get; set; } = string.Empty;
+        public string StructureName { get; set; } = string.Empty;
+        public Func<List<PavementLayerItem>> CreateLayers { get; set; } = () => new List<PavementLayerItem>();
+        public override string ToString() => DisplayText;
+    }
+
+    public partial class TrichXuatSolidKetCauAoDuongForm : Form
     {
         // ═══════════════════════════════════════════════════════════════
         //  PERSISTENT STATE (BẮT BUỘC THEO QUY TẮC RULE 2)
         // ═══════════════════════════════════════════════════════════════
-        private static Size _lastFormSize = new Size(1040, 740);
+        private static Size _lastFormSize = new Size(1060, 800);
         private static List<ObjectId> _lastSelectedSurfaceIds = new List<ObjectId>();
+        private static string _lastPresetKey = "DUONG_BTN";
         private static string _lastStructureName = "ĐƯỜNG BTN";
         private static List<PavementLayerItem> _lastLayers = new List<PavementLayerItem>();
         private static PavementSolidStackMode _lastStackMode = PavementSolidStackMode.StackDownFromTopSurface;
         private static bool _lastKeepTrailingZero = false;
         private static bool _lastUpdateExistingLayerColor = true;
+        private static bool _lastUseFastChunkedSolid = true;
         private static string _lastExcelPath = string.Empty;
 
         // ═══════════════════════════════════════════════════════════════
@@ -81,11 +93,14 @@ namespace MyFirstProject.Civil_Tool_2
         private readonly Editor _ed;
         private List<ObjectId> _selectedSurfaceIds = new List<ObjectId>();
         private bool _isUpdatingGrid = false;
+        private bool _isUpdatingPreset = false;
 
         // UI Controls
         private ComboBox cboSurfaces = null!;
         private Button btnPickSurface = null!;
         private WinFormsLabel lblSurfaceInfo = null!;
+        private ComboBox cboComponentPreset = null!;
+        private Button btnReloadPreset = null!;
         private TextBox txtStructureName = null!;
         private Button btnApplyStructureAll = null!;
 
@@ -94,7 +109,6 @@ namespace MyFirstProject.Civil_Tool_2
         private Button btnRemoveRow = null!;
         private Button btnMoveUp = null!;
         private Button btnMoveDown = null!;
-        private Button btnDefault5Layers = null!;
         private Button btnImportExcel = null!;
         private Button btnExportExcel = null!;
         private WinFormsLabel lblLayerSummary = null!;
@@ -104,6 +118,7 @@ namespace MyFirstProject.Civil_Tool_2
         private RadioButton radStackUp = null!;
         private CheckBox chkKeepTrailingZero = null!;
         private CheckBox chkUpdateExistingLayerColor = null!;
+        private CheckBox chkUseFastChunkedSolid = null!;
 
         private ProgressBar progressBar = null!;
         private WinFormsLabel lblStatus = null!;
@@ -116,6 +131,7 @@ namespace MyFirstProject.Civil_Tool_2
             _ed = ed;
 
             InitializeCustomUI();
+            InitializeComponentPresets();
             RestoreLastSettings();
             LoadSurfacesList();
             RefreshGridCalculatedColumns();
@@ -123,9 +139,9 @@ namespace MyFirstProject.Civil_Tool_2
 
         private void InitializeCustomUI()
         {
-            this.Text = "Trích Xuất 3D Solid Kết Cấu Áo Đường Từ Mặt Phẳng (AT_Xuat_Solid_KCAD_Tu_MatPhang)";
+            this.Text = "Trích Xuất 3D Solid / Surface Cấu Kiện Từ Mặt Phẳng (CTT_Xuat_Solid_KCAD_Tu_Mat_Phang)";
             this.Size = _lastFormSize;
-            this.MinimumSize = new Size(960, 670);
+            this.MinimumSize = new Size(960, 720);
             this.StartPosition = FormStartPosition.CenterScreen;
             this.Font = new WinFormsFont("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point);
             this.BackColor = WinFormsColor.FromArgb(245, 247, 250);
@@ -134,26 +150,28 @@ namespace MyFirstProject.Civil_Tool_2
             Panel pnlHeader = new Panel
             {
                 Dock = DockStyle.Top,
-                Height = 66,
+                Height = 60,
                 BackColor = WinFormsColor.FromArgb(24, 76, 120),
-                Padding = new Padding(16, 10, 16, 10)
+                Padding = new Padding(16, 8, 16, 8)
             };
 
             WinFormsLabel lblHeaderTitle = new WinFormsLabel
             {
-                Text = "TRÍCH XUẤT 3D SOLID KẾT CẤU ÁO ĐƯỜNG (AT_XUAT_SOLID_KCAD_TU_MATPHANG)",
+                Text = "TRÍCH XUẤT 3D SOLID / SURFACE CẤU KIỆN (CTT_XUAT_SOLID_KCAD_TU_MAT_PHANG)",
                 Font = new WinFormsFont("Segoe UI", 11.5F, FontStyle.Bold, GraphicsUnit.Point),
                 ForeColor = WinFormsColor.White,
                 Dock = DockStyle.Top,
-                Height = 25
+                Height = 25,
+                UseMnemonic = false
             };
 
             WinFormsLabel lblHeaderSub = new WinFormsLabel
             {
-                Text = "Tự động chiết xuất các lớp 3D Solid và gắn vào Layer IN HOA theo cú pháp: TÊN CẤU KIỆN_TÊN VẬT LIỆU_ĐỘ DÀY (VD: ĐƯỜNG BTN_BTN C16_0.06)",
+                Text = "Tự động chiết xuất các lớp 3D Solid (hoặc Surface khi không có độ dày) vào Layer IN HOA: TÊN CẤU KIỆN_TÊN VẬT LIỆU[_ĐỘ DÀY]",
                 Font = new WinFormsFont("Segoe UI", 8.5F, FontStyle.Regular, GraphicsUnit.Point),
                 ForeColor = WinFormsColor.FromArgb(215, 232, 250),
-                Dock = DockStyle.Fill
+                Dock = DockStyle.Fill,
+                UseMnemonic = false
             };
 
             pnlHeader.Controls.Add(lblHeaderSub);
@@ -178,11 +196,12 @@ namespace MyFirstProject.Civil_Tool_2
 
             lblStatus = new WinFormsLabel
             {
-                Text = "Sẵn sàng. Hãy chọn mặt phẳng trên cùng của mặt đường, nhập tên cấu kiện và kiểm tra danh sách lớp kết cấu áo đường.",
+                Text = "Sẵn sàng. Hãy chọn mặt phẳng nguồn, chọn mẫu cấu kiện và kiểm tra danh sách lớp cần xuất.",
                 Font = new WinFormsFont("Segoe UI", 8.5F, FontStyle.Italic),
                 ForeColor = WinFormsColor.FromArgb(90, 100, 115),
                 Dock = DockStyle.Top,
-                Height = 22
+                Height = 22,
+                UseMnemonic = false
             };
 
             Panel pnlButtons = new Panel
@@ -243,14 +262,14 @@ namespace MyFirstProject.Civil_Tool_2
             pnlMain.BringToFront();
 
             // ═══════════════════════════════════════════════════════════════
-            //  GROUP 1: MẶT PHẲNG NGUỒN (TIN SURFACE) & TÊN CẤU KIỆN
+            //  GROUP 1: MẶT PHẲNG NGUỒN (TIN SURFACE), MẪU CẤU KIỆN & TÊN CẤU KIỆN
             // ═══════════════════════════════════════════════════════════════
             GroupBox grpSurface = new GroupBox
             {
-                Text = "1. Mặt phẳng nguồn (TIN Surface) & Tên cấu kiện",
+                Text = "1. Mặt phẳng nguồn (TIN Surface), Mẫu cấu kiện & Tên cấu kiện",
                 Font = new WinFormsFont("Segoe UI", 9.5F, FontStyle.Bold),
                 Dock = DockStyle.Top,
-                Height = 118,
+                Height = 148,
                 Padding = new Padding(12, 8, 12, 8)
             };
 
@@ -286,7 +305,8 @@ namespace MyFirstProject.Civil_Tool_2
                 ForeColor = WinFormsColor.White,
                 FlatStyle = FlatStyle.Flat,
                 Font = new WinFormsFont("Segoe UI", 9F, FontStyle.Bold),
-                Cursor = Cursors.Hand
+                Cursor = Cursors.Hand,
+                UseMnemonic = false
             };
             btnPickSurface.FlatAppearance.BorderSize = 0;
             btnPickSurface.Click += BtnPickSurface_Click;
@@ -300,8 +320,49 @@ namespace MyFirstProject.Civil_Tool_2
                 Top = 54,
                 Width = 770,
                 Height = 20,
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
+                UseMnemonic = false
+            };
+
+            WinFormsLabel lblPreset = new WinFormsLabel
+            {
+                Text = "Mẫu cấu kiện:",
+                Font = new WinFormsFont("Segoe UI", 9F, FontStyle.Bold),
+                ForeColor = WinFormsColor.FromArgb(24, 76, 120),
+                Left = 14,
+                Top = 83,
+                Width = 145,
+                UseMnemonic = false
+            };
+
+            cboComponentPreset = new ComboBox
+            {
+                Left = 162,
+                Top = 80,
+                Width = 580,
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Font = new WinFormsFont("Segoe UI", 9F, FontStyle.Bold),
                 Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
             };
+            cboComponentPreset.SelectedIndexChanged += CboComponentPreset_SelectedIndexChanged;
+
+            btnReloadPreset = new Button
+            {
+                Text = "🔄 Nạp mẫu cấu kiện",
+                Left = 752,
+                Top = 78,
+                Width = 180,
+                Height = 29,
+                Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                BackColor = WinFormsColor.FromArgb(230, 238, 248),
+                ForeColor = WinFormsColor.FromArgb(24, 76, 120),
+                FlatStyle = FlatStyle.Flat,
+                Font = new WinFormsFont("Segoe UI", 8.5F, FontStyle.Bold),
+                Cursor = Cursors.Hand,
+                UseMnemonic = false
+            };
+            btnReloadPreset.FlatAppearance.BorderSize = 0;
+            btnReloadPreset.Click += (s, e) => ApplySelectedPreset();
 
             WinFormsLabel lblStructure = new WinFormsLabel
             {
@@ -309,14 +370,15 @@ namespace MyFirstProject.Civil_Tool_2
                 Font = new WinFormsFont("Segoe UI", 9F, FontStyle.Bold),
                 ForeColor = WinFormsColor.FromArgb(24, 76, 120),
                 Left = 14,
-                Top = 83,
-                Width = 145
+                Top = 118,
+                Width = 145,
+                UseMnemonic = false
             };
 
             txtStructureName = new TextBox
             {
                 Left = 162,
-                Top = 80,
+                Top = 115,
                 Width = 320,
                 CharacterCasing = CharacterCasing.Upper,
                 Font = new WinFormsFont("Segoe UI", 9.5F, FontStyle.Bold),
@@ -329,14 +391,15 @@ namespace MyFirstProject.Civil_Tool_2
             {
                 Text = "⬇️ Áp dụng tên cấu kiện cho tất cả lớp",
                 Left = 492,
-                Top = 79,
+                Top = 114,
                 Width = 250,
-                Height = 27,
+                Height = 29,
                 BackColor = WinFormsColor.FromArgb(230, 238, 248),
                 ForeColor = WinFormsColor.FromArgb(24, 76, 120),
                 FlatStyle = FlatStyle.Flat,
                 Font = new WinFormsFont("Segoe UI", 8.5F, FontStyle.Bold),
-                Cursor = Cursors.Hand
+                Cursor = Cursors.Hand,
+                UseMnemonic = false
             };
             btnApplyStructureAll.FlatAppearance.BorderSize = 0;
             btnApplyStructureAll.Click += (s, e) => ApplyStructureNameToAllRows();
@@ -345,6 +408,9 @@ namespace MyFirstProject.Civil_Tool_2
             grpSurface.Controls.Add(cboSurfaces);
             grpSurface.Controls.Add(btnPickSurface);
             grpSurface.Controls.Add(lblSurfaceInfo);
+            grpSurface.Controls.Add(lblPreset);
+            grpSurface.Controls.Add(cboComponentPreset);
+            grpSurface.Controls.Add(btnReloadPreset);
             grpSurface.Controls.Add(lblStructure);
             grpSurface.Controls.Add(txtStructureName);
             grpSurface.Controls.Add(btnApplyStructureAll);
@@ -357,8 +423,8 @@ namespace MyFirstProject.Civil_Tool_2
                 Text = "3. Phương thức xếp lớp 3D Solid & Quy tắc đặt tên Layer",
                 Font = new WinFormsFont("Segoe UI", 9.5F, FontStyle.Bold),
                 Dock = DockStyle.Bottom,
-                Height = 132,
-                Padding = new Padding(12, 8, 12, 8)
+                Height = 140,
+                Padding = new Padding(12, 6, 12, 6)
             };
 
             radStackDown = new RadioButton
@@ -367,7 +433,7 @@ namespace MyFirstProject.Civil_Tool_2
                 Font = new WinFormsFont("Segoe UI", 9F, FontStyle.Bold),
                 ForeColor = WinFormsColor.FromArgb(20, 65, 110),
                 Left = 16,
-                Top = 24,
+                Top = 21,
                 Width = 900,
                 Checked = true,
                 Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
@@ -379,7 +445,7 @@ namespace MyFirstProject.Civil_Tool_2
                 Text = "Đùn trực tiếp từ mặt phẳng gốc (Tất cả các lớp đều lấy mặt đỉnh tại Surface gốc, không dịch chồng lớp)",
                 Font = new WinFormsFont("Segoe UI", 8.5F, FontStyle.Regular),
                 Left = 16,
-                Top = 49,
+                Top = 44,
                 Width = 900,
                 Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
             };
@@ -390,7 +456,7 @@ namespace MyFirstProject.Civil_Tool_2
                 Text = "Xếp chồng liên tiếp từ dưới lên trên (Khi mặt phẳng chọn là mặt đáy lớp dưới cùng)",
                 Font = new WinFormsFont("Segoe UI", 8.5F, FontStyle.Regular),
                 Left = 16,
-                Top = 73,
+                Top = 67,
                 Width = 900,
                 Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
             };
@@ -401,7 +467,7 @@ namespace MyFirstProject.Civil_Tool_2
                 Text = "Luôn giữ tối thiểu 2 chữ số thập phân ở độ dày trong tên Layer (VD: 0.30 thay vì 0.3)",
                 Font = new WinFormsFont("Segoe UI", 8.5F, FontStyle.Regular),
                 Left = 16,
-                Top = 100,
+                Top = 91,
                 Width = 510
             };
             chkKeepTrailingZero.CheckedChanged += (s, e) => RefreshGridCalculatedColumns();
@@ -411,9 +477,22 @@ namespace MyFirstProject.Civil_Tool_2
                 Text = "Cập nhật màu Layer theo bảng nếu Layer đã tồn tại",
                 Font = new WinFormsFont("Segoe UI", 8.5F, FontStyle.Regular),
                 Left = 540,
-                Top = 100,
+                Top = 91,
                 Width = 380,
                 Checked = true
+            };
+
+            chkUseFastChunkedSolid = new CheckBox
+            {
+                Text = "⚡ Tăng tốc cho bề mặt lớn (dựng trực tiếp từ lưới TIN & tự động chia mảnh ≤ 800 tam giác — nhanh gấp 10–30×)",
+                Font = new WinFormsFont("Segoe UI", 8.5F, FontStyle.Bold),
+                ForeColor = WinFormsColor.FromArgb(20, 90, 50),
+                Left = 16,
+                Top = 114,
+                Width = 900,
+                Checked = true,
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
+                UseMnemonic = false
             };
 
             grpOptions.Controls.Add(radStackDown);
@@ -421,13 +500,14 @@ namespace MyFirstProject.Civil_Tool_2
             grpOptions.Controls.Add(radStackUp);
             grpOptions.Controls.Add(chkKeepTrailingZero);
             grpOptions.Controls.Add(chkUpdateExistingLayerColor);
+            grpOptions.Controls.Add(chkUseFastChunkedSolid);
 
             // ═══════════════════════════════════════════════════════════════
             //  GROUP 2: BẢNG CÁC LỚP KẾT CẤU ÁO ĐƯỜNG (GIỮA - FILL)
             // ═══════════════════════════════════════════════════════════════
             GroupBox grpLayers = new GroupBox
             {
-                Text = "2. Thông số các lớp kết cấu áo đường (Khai báo từ lớp trên cùng xuống lớp dưới cùng)",
+                Text = "2. Thông số các lớp cấu kiện (Khai báo từ trên xuống dưới; để trống hoặc 0 ở Độ dày để xuất bề mặt không độ dày)",
                 Font = new WinFormsFont("Segoe UI", 9.5F, FontStyle.Bold),
                 Dock = DockStyle.Fill,
                 Padding = new Padding(12, 8, 12, 8)
@@ -450,14 +530,6 @@ namespace MyFirstProject.Civil_Tool_2
 
             btnMoveDown = CreateToolbarButton("⬇️ Xuống", 293, 85, WinFormsColor.FromArgb(230, 234, 240), WinFormsColor.FromArgb(40, 50, 65));
             btnMoveDown.Click += (s, e) => MoveSelectedRow(1);
-
-            btnDefault5Layers = CreateToolbarButton("🔄 Mẫu 5 lớp KCAĐ", 384, 145, WinFormsColor.FromArgb(230, 234, 240), WinFormsColor.FromArgb(24, 76, 120));
-            btnDefault5Layers.Click += (s, e) =>
-            {
-                string currentStruct = GetCurrentDefaultStructureName();
-                PopulateGridFromList(GetDefaultFiveLayers(currentStruct));
-                lblStatus.Text = "Đã nạp mẫu 5 lớp kết cấu áo đường tiêu chuẩn.";
-            };
 
             btnExportExcel = new Button
             {
@@ -497,7 +569,6 @@ namespace MyFirstProject.Civil_Tool_2
             pnlToolbar.Controls.Add(btnRemoveRow);
             pnlToolbar.Controls.Add(btnMoveUp);
             pnlToolbar.Controls.Add(btnMoveDown);
-            pnlToolbar.Controls.Add(btnDefault5Layers);
             pnlToolbar.Controls.Add(btnImportExcel);
             pnlToolbar.Controls.Add(btnExportExcel);
 
@@ -565,7 +636,7 @@ namespace MyFirstProject.Civil_Tool_2
             var colMaterial = new DataGridViewTextBoxColumn
             {
                 Name = "colMaterial",
-                HeaderText = "Tên vật liệu / Lớp KCAĐ",
+                HeaderText = "Tên vật liệu / Lớp cấu kiện",
                 AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
                 MinimumWidth = 160,
                 SortMode = DataGridViewColumnSortMode.NotSortable
@@ -601,7 +672,7 @@ namespace MyFirstProject.Civil_Tool_2
             var colLayerName = new DataGridViewTextBoxColumn
             {
                 Name = "colLayerName",
-                HeaderText = "Tên Layer (TÊN CẤU KIỆN_TÊN VẬT LIỆU_ĐỘ DÀY)",
+                HeaderText = "Tên Layer (CẤU KIỆN_VẬT LIỆU[_ĐỘ DÀY])",
                 Width = 285,
                 ReadOnly = true,
                 SortMode = DataGridViewColumnSortMode.NotSortable,
@@ -672,9 +743,11 @@ namespace MyFirstProject.Civil_Tool_2
             grpLayers.Controls.Add(lblLayerSummary);
             grpLayers.Controls.Add(pnlToolbar);
 
-            // Add groups to pnlMain in correct dock order
+            // Build Group 4 (Output destination .dwg) & add groups to pnlMain in correct dock order
+            BuildOutputGroup();
             pnlMain.Controls.Add(grpLayers);
             pnlMain.Controls.Add(grpOptions);
+            pnlMain.Controls.Add(grpOutput);
             pnlMain.Controls.Add(grpSurface);
 
             // Form Closing & Resize Events (RULE 2)
@@ -711,6 +784,7 @@ namespace MyFirstProject.Civil_Tool_2
         {
             if (_isUpdatingGrid || dgvLayers == null) return;
             ApplyStructureNameToAllRows();
+            RefreshDefaultOutputFilePathIfAuto();
         }
 
         private void ApplyStructureNameToAllRows()
@@ -749,8 +823,138 @@ namespace MyFirstProject.Civil_Tool_2
             };
         }
 
+        public static List<PavementLayerItem> GetViaHePresetLayers()
+        {
+            return new List<PavementLayerItem>
+            {
+                new PavementLayerItem { IsSelected = true, StructureName = "VỈA HÈ", MaterialName = "GẠCH TERRAZZO 40X40", Thickness = 0.03, AciColor = 30 },
+                new PavementLayerItem { IsSelected = true, StructureName = "VỈA HÈ", MaterialName = "ĐỆM ĐÁ 4X6 VXM", Thickness = 0.1, AciColor = 14 }
+            };
+        }
+
+        public static List<PavementLayerItem> GetTaluyPresetLayers()
+        {
+            return new List<PavementLayerItem>
+            {
+                new PavementLayerItem { IsSelected = true, StructureName = "TALUY", MaterialName = "ĐẤT NỀN", Thickness = 0.0, AciColor = 56 }
+            };
+        }
+
+        public static List<PavementLayerItem> GetDaiPhanCachPresetLayers()
+        {
+            return new List<PavementLayerItem>
+            {
+                new PavementLayerItem { IsSelected = true, StructureName = "DẢI PHÂN CÁCH", MaterialName = "TRỒNG CỎ", Thickness = 0.25, AciColor = 82 }
+            };
+        }
+
+        public static List<ComponentPresetDefinition> GetComponentPresets()
+        {
+            return new List<ComponentPresetDefinition>
+            {
+                new ComponentPresetDefinition
+                {
+                    Key = "DUONG_BTN",
+                    DisplayText = "ĐƯỜNG BTN — 5 lớp KCAĐ tiêu chuẩn",
+                    StructureName = "ĐƯỜNG BTN",
+                    CreateLayers = () => GetDefaultFiveLayers("ĐƯỜNG BTN")
+                },
+                new ComponentPresetDefinition
+                {
+                    Key = "VIA_HE",
+                    DisplayText = "VỈA HÈ — Gạch Terrazzo 40x40 (0.03) + Đệm đá 4x6 VXM (0.1)",
+                    StructureName = "VỈA HÈ",
+                    CreateLayers = GetViaHePresetLayers
+                },
+                new ComponentPresetDefinition
+                {
+                    Key = "TALUY",
+                    DisplayText = "TALUY — Đất nền (Không có độ dày)",
+                    StructureName = "TALUY",
+                    CreateLayers = GetTaluyPresetLayers
+                },
+                new ComponentPresetDefinition
+                {
+                    Key = "DAI_PHAN_CACH",
+                    DisplayText = "DẢI PHÂN CÁCH — Trồng cỏ (0.25)",
+                    StructureName = "DẢI PHÂN CÁCH",
+                    CreateLayers = GetDaiPhanCachPresetLayers
+                }
+            };
+        }
+
+        private void InitializeComponentPresets()
+        {
+            _isUpdatingPreset = true;
+            try
+            {
+                cboComponentPreset.Items.Clear();
+                foreach (var preset in GetComponentPresets())
+                {
+                    cboComponentPreset.Items.Add(preset);
+                }
+                if (cboComponentPreset.Items.Count > 0)
+                {
+                    cboComponentPreset.SelectedIndex = 0;
+                }
+            }
+            finally
+            {
+                _isUpdatingPreset = false;
+            }
+        }
+
+        private void CboComponentPreset_SelectedIndexChanged(object? sender, EventArgs e)
+        {
+            if (_isUpdatingPreset) return;
+            ApplySelectedPreset();
+        }
+
+        private void ApplySelectedPreset()
+        {
+            if (cboComponentPreset.SelectedItem is not ComponentPresetDefinition preset) return;
+
+            _isUpdatingGrid = true;
+            try
+            {
+                txtStructureName.Text = preset.StructureName;
+            }
+            finally
+            {
+                _isUpdatingGrid = false;
+            }
+
+            PopulateGridFromList(preset.CreateLayers());
+            _lastPresetKey = preset.Key;
+            RefreshDefaultOutputFilePathIfAuto();
+            lblStatus.Text = $"Đã nạp mẫu cấu kiện: {preset.DisplayText}.";
+        }
+
         private void RestoreLastSettings()
         {
+            _isUpdatingPreset = true;
+            try
+            {
+                int selectedPresetIdx = 0;
+                for (int i = 0; i < cboComponentPreset.Items.Count; i++)
+                {
+                    if (cboComponentPreset.Items[i] is ComponentPresetDefinition preset &&
+                        string.Equals(preset.Key, _lastPresetKey, StringComparison.OrdinalIgnoreCase))
+                    {
+                        selectedPresetIdx = i;
+                        break;
+                    }
+                }
+                if (cboComponentPreset.Items.Count > 0)
+                {
+                    cboComponentPreset.SelectedIndex = selectedPresetIdx;
+                }
+            }
+            finally
+            {
+                _isUpdatingPreset = false;
+            }
+
             _isUpdatingGrid = true;
             try
             {
@@ -765,6 +969,7 @@ namespace MyFirstProject.Civil_Tool_2
 
             chkKeepTrailingZero.Checked = _lastKeepTrailingZero;
             chkUpdateExistingLayerColor.Checked = _lastUpdateExistingLayerColor;
+            chkUseFastChunkedSolid.Checked = _lastUseFastChunkedSolid;
 
             switch (_lastStackMode)
             {
@@ -796,16 +1001,23 @@ namespace MyFirstProject.Civil_Tool_2
             }
 
             PopulateGridFromList(_lastLayers);
+            RestoreOutputSettings();
         }
 
         private void SaveCurrentSettings()
         {
             _lastFormSize = this.Size;
+            if (cboComponentPreset?.SelectedItem is ComponentPresetDefinition preset)
+            {
+                _lastPresetKey = preset.Key;
+            }
             _lastStructureName = (txtStructureName?.Text ?? "ĐƯỜNG BTN").Trim().ToUpperInvariant();
             _lastKeepTrailingZero = chkKeepTrailingZero.Checked;
             _lastUpdateExistingLayerColor = chkUpdateExistingLayerColor.Checked;
+            _lastUseFastChunkedSolid = chkUseFastChunkedSolid.Checked;
             _lastStackMode = GetSelectedStackMode();
             _lastLayers = ReadLayersFromGrid();
+            SaveOutputSettings();
 
             if (_selectedSurfaceIds != null && _selectedSurfaceIds.Count > 0)
             {
@@ -843,7 +1055,7 @@ namespace MyFirstProject.Civil_Tool_2
                         {
                             foreach (ObjectId id in _lastSelectedSurfaceIds)
                             {
-                                if (!id.IsNull && id.IsValid && !id.IsErased && tr.GetObject(id, OpenMode.ForWrite) is CivSurface)
+                                if (!id.IsNull && id.IsValid && !id.IsErased && tr.GetObject(id, OpenMode.ForRead) is CivSurface)
                                 {
                                     validSavedIds.Add(id);
                                 }
@@ -863,7 +1075,7 @@ namespace MyFirstProject.Civil_Tool_2
                         ObjectIdCollection surfIds = civDoc.GetSurfaceIds();
                         foreach (ObjectId sId in surfIds)
                         {
-                            if (tr.GetObject(sId, OpenMode.ForWrite) is CivSurface tinSurf)
+                            if (tr.GetObject(sId, OpenMode.ForRead) is CivSurface tinSurf)
                             {
                                 cboSurfaces.Items.Add(new SurfaceDropdownItem
                                 {
@@ -910,6 +1122,7 @@ namespace MyFirstProject.Civil_Tool_2
             {
                 _selectedSurfaceIds = new List<ObjectId>(item.SurfaceIds);
                 UpdateSurfaceInfoLabel();
+                RefreshDefaultOutputFilePathIfAuto();
             }
         }
 
@@ -984,7 +1197,7 @@ namespace MyFirstProject.Civil_Tool_2
                 {
                     if (_selectedSurfaceIds.Count == 1)
                     {
-                        if (tr.GetObject(_selectedSurfaceIds[0], OpenMode.ForWrite) is CivSurface surf)
+                        if (tr.GetObject(_selectedSurfaceIds[0], OpenMode.ForRead) is CivSurface surf)
                         {
                             var genProps = surf.GetGeneralProperties();
                             var tinProps = surf.GetTinProperties();
@@ -998,7 +1211,7 @@ namespace MyFirstProject.Civil_Tool_2
                         double totalArea2D = 0;
                         foreach (ObjectId id in _selectedSurfaceIds)
                         {
-                            if (tr.GetObject(id, OpenMode.ForWrite) is CivSurface surf)
+                            if (tr.GetObject(id, OpenMode.ForRead) is CivSurface surf)
                             {
                                 names.Add(surf.Name);
                                 try { totalArea2D += surf.GetTerrainProperties().SurfaceArea2D; } catch { }
@@ -1051,8 +1264,10 @@ namespace MyFirstProject.Civil_Tool_2
 
         public static string FormatThicknessValue(double thickness, bool keepTwoDecimals)
         {
+            double abs = Math.Abs(thickness);
+            if (abs <= 1e-5) return string.Empty;
             string format = keepTwoDecimals ? "0.00#" : "0.###";
-            return Math.Abs(thickness).ToString(format, CultureInfo.InvariantCulture);
+            return abs.ToString(format, CultureInfo.InvariantCulture);
         }
 
         public static string BuildLayerName(string structureName, string materialName, double thickness, bool keepTwoDecimals)
@@ -1063,13 +1278,18 @@ namespace MyFirstProject.Civil_Tool_2
             {
                 cleanMat = "LOP KET CAU";
             }
-            string thkStr = FormatThicknessValue(thickness, keepTwoDecimals);
 
-            if (!string.IsNullOrWhiteSpace(cleanStruct))
+            string baseName = !string.IsNullOrWhiteSpace(cleanStruct)
+                ? $"{cleanStruct}_{cleanMat}"
+                : cleanMat;
+
+            if (Math.Abs(thickness) <= 1e-5)
             {
-                return $"{cleanStruct}_{cleanMat}_{thkStr}";
+                return baseName;
             }
-            return $"{cleanMat}_{thkStr}";
+
+            string thkStr = FormatThicknessValue(thickness, keepTwoDecimals);
+            return $"{baseName}_{thkStr}";
         }
 
         /// <summary>
@@ -1145,6 +1365,8 @@ namespace MyFirstProject.Civil_Tool_2
 
                 double cumulativeOffset = 0.0;
                 int activeCount = 0;
+                int solidLayerCount = 0;
+                int surfaceLayerCount = 0;
 
                 for (int i = 0; i < dgvLayers.Rows.Count; i++)
                 {
@@ -1161,7 +1383,7 @@ namespace MyFirstProject.Civil_Tool_2
 
                     string matName = (Convert.ToString(row.Cells["colMaterial"].Value)?.Trim() ?? "").ToUpperInvariant();
                     row.Cells["colMaterial"].Value = matName;
-                    string thkRaw = Convert.ToString(row.Cells["colThickness"].Value)?.Trim() ?? "0";
+                    string thkRaw = Convert.ToString(row.Cells["colThickness"].Value)?.Trim() ?? string.Empty;
 
                     if (!TryParsePositiveThickness(thkRaw, out double thk))
                     {
@@ -1171,27 +1393,51 @@ namespace MyFirstProject.Civil_Tool_2
                     string layerName = BuildLayerName(structName, matName, thk, keepTwoDecimals);
                     row.Cells["colLayerName"].Value = layerName;
 
-                    if (isSelected && thk > 1e-5)
+                    if (isSelected && !string.IsNullOrWhiteSpace(matName))
                     {
                         activeCount++;
-                        if (stackMode == PavementSolidStackMode.StackDownFromTopSurface)
+                        if (thk > 1e-5)
                         {
-                            double topZ = -cumulativeOffset;
-                            double botZ = -(cumulativeOffset + thk);
-                            row.Cells["colElevRange"].Value = $"{topZ:F3} → {botZ:F3}";
-                        }
-                        else if (stackMode == PavementSolidStackMode.StackUpFromBottomSurface)
-                        {
-                            double botZ = cumulativeOffset;
-                            double topZ = cumulativeOffset + thk;
-                            row.Cells["colElevRange"].Value = $"+{botZ:F3} → +{topZ:F3}";
+                            solidLayerCount++;
+                            if (stackMode == PavementSolidStackMode.StackDownFromTopSurface)
+                            {
+                                double topZ = -cumulativeOffset;
+                                double botZ = -(cumulativeOffset + thk);
+                                row.Cells["colElevRange"].Value = $"{topZ:F3} → {botZ:F3}";
+                            }
+                            else if (stackMode == PavementSolidStackMode.StackUpFromBottomSurface)
+                            {
+                                double botZ = cumulativeOffset;
+                                double topZ = cumulativeOffset + thk;
+                                row.Cells["colElevRange"].Value = $"+{botZ:F3} → +{topZ:F3}";
+                            }
+                            else
+                            {
+                                row.Cells["colElevRange"].Value = $"0.000 → -{thk:F3}";
+                            }
+
+                            cumulativeOffset += thk;
                         }
                         else
                         {
-                            row.Cells["colElevRange"].Value = $"0.000 → -{thk:F3}";
+                            surfaceLayerCount++;
+                            if (stackMode == PavementSolidStackMode.StackDownFromTopSurface)
+                            {
+                                row.Cells["colElevRange"].Value = cumulativeOffset > 1e-5
+                                    ? $"Bề mặt ({-cumulativeOffset:F3})"
+                                    : "Bề mặt (0.000)";
+                            }
+                            else if (stackMode == PavementSolidStackMode.StackUpFromBottomSurface)
+                            {
+                                row.Cells["colElevRange"].Value = cumulativeOffset > 1e-5
+                                    ? $"Bề mặt (+{cumulativeOffset:F3})"
+                                    : "Bề mặt (0.000)";
+                            }
+                            else
+                            {
+                                row.Cells["colElevRange"].Value = "Bề mặt (0.000)";
+                            }
                         }
-
-                        cumulativeOffset += thk;
                     }
                     else
                     {
@@ -1199,7 +1445,9 @@ namespace MyFirstProject.Civil_Tool_2
                     }
                 }
 
-                lblLayerSummary.Text = $"Tổng số lớp xuất: {activeCount} lớp | Tổng chiều dày kết cấu áo đường: {cumulativeOffset:F3} m ({cumulativeOffset * 100.0:F1} cm)";
+                lblLayerSummary.Text = surfaceLayerCount > 0
+                    ? $"Tổng số lớp xuất: {activeCount} lớp ({solidLayerCount} Solid, {surfaceLayerCount} Surface không độ dày) | Tổng chiều dày: {cumulativeOffset:F3} m ({cumulativeOffset * 100.0:F1} cm)"
+                    : $"Tổng số lớp xuất: {activeCount} lớp | Tổng chiều dày kết cấu áo đường: {cumulativeOffset:F3} m ({cumulativeOffset * 100.0:F1} cm)";
             }
             finally
             {
@@ -1498,15 +1746,29 @@ namespace MyFirstProject.Civil_Tool_2
                             if (string.IsNullOrWhiteSpace(matName) && string.IsNullOrWhiteSpace(thkStr))
                                 continue;
 
-                            if (!TryParsePositiveThickness(thkStr, out double thk))
+                            double thk = 0.0;
+                            bool isExplicitZeroOrBlank =
+                                string.IsNullOrWhiteSpace(thkStr) ||
+                                thkStr == "0" ||
+                                thkStr == "0.0" ||
+                                thkStr == "0,0" ||
+                                thkStr == "-" ||
+                                string.Equals(thkStr, "không", StringComparison.OrdinalIgnoreCase) ||
+                                string.Equals(thkStr, "khong", StringComparison.OrdinalIgnoreCase);
+
+                            if (!isExplicitZeroOrBlank && !TryParsePositiveThickness(thkStr, out thk))
                             {
-                                if (ws.Cell(r, colThk).TryGetValue<double>(out double dblVal) && dblVal > 0)
+                                if (ws.Cell(r, colThk).TryGetValue<double>(out double dblVal) && dblVal >= 0)
                                 {
                                     thk = Math.Round(dblVal, 4);
                                 }
+                                else
+                                {
+                                    continue;
+                                }
                             }
 
-                            if (string.IsNullOrWhiteSpace(matName) || thk <= 0)
+                            if (string.IsNullOrWhiteSpace(matName))
                                 continue;
 
                             ushort aci = defaultColors[imported.Count % defaultColors.Length];
@@ -1604,7 +1866,7 @@ namespace MyFirstProject.Civil_Tool_2
                         ws.Cell(1, 3).Value = "Tên vật liệu";
                         ws.Cell(1, 4).Value = "Độ dày (m)";
                         ws.Cell(1, 5).Value = "Màu ACI";
-                        ws.Cell(1, 6).Value = "Tên Layer (TÊN CẤU KIỆN_TÊN VẬT LIỆU_ĐỘ DÀY)";
+                        ws.Cell(1, 6).Value = "Tên Layer (TÊN CẤU KIỆN_TÊN VẬT LIỆU[_ĐỘ DÀY])";
 
                         var headerRange = ws.Range(1, 1, 1, 6);
                         headerRange.Style.Font.Bold = true;
@@ -1622,8 +1884,15 @@ namespace MyFirstProject.Civil_Tool_2
                             ws.Cell(r, 2).Value = item.StructureName;
                             ws.Cell(r, 3).Value = item.MaterialName;
 
-                            ws.Cell(r, 4).Value = item.Thickness;
-                            ws.Cell(r, 4).Style.NumberFormat.Format = keepTwoDecimals ? "0.00#" : "0.###";
+                            if (item.Thickness > 1e-5)
+                            {
+                                ws.Cell(r, 4).Value = item.Thickness;
+                                ws.Cell(r, 4).Style.NumberFormat.Format = keepTwoDecimals ? "0.00#" : "0.###";
+                            }
+                            else
+                            {
+                                ws.Cell(r, 4).Value = string.Empty;
+                            }
 
                             ws.Cell(r, 5).Value = item.AciColor;
                             ws.Cell(r, 5).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
@@ -1676,11 +1945,16 @@ namespace MyFirstProject.Civil_Tool_2
             }
 
             var allLayers = ReadLayersFromGrid();
-            var activeLayers = allLayers.Where(x => x.IsSelected && !string.IsNullOrWhiteSpace(x.MaterialName) && x.Thickness > 1e-5).ToList();
+            var activeLayers = allLayers.Where(x => x.IsSelected && !string.IsNullOrWhiteSpace(x.MaterialName)).ToList();
 
             if (activeLayers.Count == 0)
             {
-                MessageBox.Show(this, "Vui lòng tích chọn ít nhất 1 lớp kết cấu áo đường có tên vật liệu và độ dày > 0!", "Thiếu Thông Số Lớp", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, "Vui lòng tích chọn ít nhất 1 lớp cấu kiện có tên vật liệu!", "Thiếu Thông Số Lớp", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (!ValidateOutputOptions(out PavementSolidOutputOptions outputOptions))
+            {
                 return;
             }
 
@@ -1696,6 +1970,9 @@ namespace MyFirstProject.Civil_Tool_2
 
             try
             {
+                Stopwatch uiThrottleSw = Stopwatch.StartNew();
+                int lastUiStep = -1;
+
                 var result = CTT_Trich_Xuat_Solid_Ket_Cau_Ao_Duong_Command.ThucHienTrichXuatSolid(
                     _db,
                     _ed,
@@ -1704,22 +1981,50 @@ namespace MyFirstProject.Civil_Tool_2
                     GetSelectedStackMode(),
                     chkKeepTrailingZero.Checked,
                     chkUpdateExistingLayerColor.Checked,
+                    outputOptions,
                     (step, statusText) =>
                     {
                         if (step <= progressBar.Maximum) progressBar.Value = step;
                         lblStatus.Text = statusText;
-                        System.Windows.Forms.Application.DoEvents();
+                        if (step != lastUiStep || uiThrottleSw.ElapsedMilliseconds >= 120)
+                        {
+                            lastUiStep = step;
+                            uiThrottleSw.Restart();
+                            System.Windows.Forms.Application.DoEvents();
+                        }
                     });
 
                 if (result.Success)
                 {
-                    lblStatus.Text = $"🎉 Hoàn tất! Đã tạo {result.TotalSolidsCreated} đối tượng 3D Solid cho {activeLayers.Count} lớp kết cấu áo đường.";
+                    lblStatus.Text = result.TotalSurfacesCreated > 0 && result.TotalSolidsCreated > 0
+                        ? $"🎉 Hoàn tất! Đã tạo {result.TotalSolidsCreated} 3D Solid và {result.TotalSurfacesCreated} Surface cho {activeLayers.Count} lớp."
+                        : (result.TotalSurfacesCreated > 0
+                            ? $"🎉 Hoàn tất! Đã tạo {result.TotalSurfacesCreated} đối tượng Surface cho {activeLayers.Count} lớp."
+                            : $"🎉 Hoàn tất! Đã tạo {result.TotalSolidsCreated} đối tượng 3D Solid cho {activeLayers.Count} lớp.");
                     MessageBox.Show(
                         this,
                         result.Message,
-                        "Trích Xuất 3D Solid Thành Công",
+                        "Trích Xuất Cấu Kiện Thành Công",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Information);
+
+                    if (outputOptions.Destination != PavementSolidOutputDestination.CurrentDrawing &&
+                        !string.IsNullOrWhiteSpace(result.OutputFilePath))
+                    {
+                        if (outputOptions.OpenAfterExport)
+                        {
+                            PendingExportedFilePath = result.OutputFilePath;
+                            PendingOpenAfterExport = true;
+                            PendingOpenFolderAfterExport = outputOptions.OpenFolderAfterExport;
+                            this.Close();
+                            return;
+                        }
+
+                        if (outputOptions.OpenFolderAfterExport)
+                        {
+                            OpenFolderSelectingFile(result.OutputFilePath);
+                        }
+                    }
                 }
                 else
                 {

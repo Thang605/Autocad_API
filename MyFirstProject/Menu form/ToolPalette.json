@@ -42,6 +42,11 @@
                                                 "label":  "Bảng thống kê các tuyến đường",
                                                 "command":  "CTA_Bang_Thong_Ke_Cac_Tuyen_Duong",
                                                 "description":  "Tạo bảng tổng hợp thông số kỹ thuật các tuyến đường"
+                                            },
+                                            {
+                                                "label":  "Zoom tới ProfileView của Alignment",
+                                                "command":  "CTA_Zoom_Ve_ProfileView",
+                                                "description":  "Hỗ trợ Flymenu chuột phải khi chọn Alignment để zoom nhanh từng ProfileView hoặc mở Form chi tiết"
                                             }
                                         ]
                        },
@@ -117,6 +122,11 @@
                                                 "label":  "Dịch chuyển nhãn chẵn trong Band",
                                                 "command":  "CTP_Dich_Chuyen_Label_Chan",
                                                 "description":  "Dịch chuyển vị trí nhãn tại các lý trình chẵn trong Band trắc dọc"
+                                            },
+                                            {
+                                                "label":  "Zoom về Alignment từ ProfileView",
+                                                "command":  "CTP_Zoom_Ve_Alignment",
+                                                "description":  "Hỗ trợ Flymenu chuột phải khi chọn ProfileView/Profile để zoom nhanh và đánh dấu tuyến Alignment tương ứng"
                                             }
                                         ]
                        },
@@ -179,9 +189,9 @@
                                                 "description":  "Sao chép cấu trúc Baseline và Region sang một Corridor mới"
                                             },
                                             {
-                                                "label":  "Bật/Tắt \u0026 chia nhỏ Region theo Polyline",
+                                                "label":  "Bật Region Corridor trong Polyline",
                                                 "command":  "CTC_Bat_Tat_Corridor_Region_Polyline",
-                                                "description":  "Tự động bật hoặc tắt các Region nằm trong vùng Polyline kín"
+                                                "description":  "Chỉ bật các Region nằm bên trong hoặc bị Polyline cắt qua, tắt các Region bên ngoài"
                                             },
                                             {
                                                 "label":  "Xóa các Region đang bị tắt",

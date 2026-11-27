@@ -31,10 +31,12 @@ namespace Civil3DCsharp
             AT_McpBridgeServer.EnsureStarted();
             MyFirstProject.Civil_Tool_2.FeatureLineDynamicSyncManager.EnsureStarted();
             MyFirstProject.ToolPaletteLoader.EnsurePaletteLoaded();
+            MyFirstProject.Shared.Civil.ZoomContextMenuManager.EnsureRegistered();
         }
 
         public void Terminate()
         {
+            MyFirstProject.Shared.Civil.ZoomContextMenuManager.Unregister();
             MyFirstProject.Civil_Tool_2.FeatureLineDynamicSyncManager.Stop();
             AT_McpBridgeServer.StopBridge();
             if (!_attachedByThisAssembly) return;

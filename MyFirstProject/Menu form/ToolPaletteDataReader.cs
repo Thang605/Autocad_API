@@ -246,6 +246,7 @@ namespace MyFirstProject
             Add(C1, "Kiểm tra tầm nhìn (Sight Distance)", "CTA_Kiem_Tra_Tam_Nhin", "Phân tích và kiểm tra tầm nhìn dừng xe / vượt xe trên tuyến");
             Add(C1, "Gán nhãn đầu tuyến & cuối tuyến", "CTA_Gan_Nhan_Dau_Cuoi_Tuyen", "Tự động gắn nhãn lý trình điểm đầu và điểm cuối tuyến");
             Add(C1, "Bảng thống kê các tuyến đường", "CTA_Bang_Thong_Ke_Cac_Tuyen_Duong", "Tạo bảng tổng hợp thông số kỹ thuật các tuyến đường");
+            Add(C1, "Zoom tới ProfileView của Alignment", "CTA_Zoom_Ve_ProfileView", "Hỗ trợ Flymenu chuột phải khi chọn Alignment để zoom nhanh từng ProfileView hoặc mở Form chi tiết");
 
             const string C2 = "Civil — 2. Trắc dọc (Profile)";
             Add(C2, "Vẽ trắc dọc tự nhiên (1 tuyến)", "CTP_Ve_Trac_Doc_Tu_Nhien", "Tạo đường trắc dọc tự nhiên và khung ProfileView cho 1 tuyến");
@@ -262,6 +263,7 @@ namespace MyFirstProject
             Add(C2, "Điều chỉnh Profile theo Polyline", "CTP_Adjust_Profile_By_Polyline", "Cập nhật cao độ đỉnh PVI của Profile bám theo đường Polyline");
             Add(C2, "Thay đổi dữ liệu Profile trong Band", "CTP_Thay_Doi_Profile_Band", "Gán đồng loạt Profile tự nhiên và thiết kế vào các dòng Band trắc dọc");
             Add(C2, "Dịch chuyển nhãn chẵn trong Band", "CTP_Dich_Chuyen_Label_Chan", "Dịch chuyển vị trí nhãn tại các lý trình chẵn trong Band trắc dọc");
+            Add(C2, "Zoom về Alignment từ ProfileView", "CTP_Zoom_Ve_Alignment", "Hỗ trợ Flymenu chuột phải khi chọn ProfileView/Profile để zoom nhanh và đánh dấu tuyến Alignment tương ứng");
 
             const string C3 = "Civil — 3. Hành lang (Corridor)";
             Add(C3, "Tạo Corridor cho tuyến đường", "CTC_Tao_Corridor_Cho_Tuyen_Duong", "Tự động xây dựng Corridor, Region và gán Target cho tuyến đường");
@@ -275,9 +277,10 @@ namespace MyFirstProject
             Add(C3, "Chọn phân đoạn Region trên Corridor", "CTC_Chon_Doan_Corridor", "Chọn và quản lý các phân đoạn Region trên bình đồ");
             Add(C3, "Phân chia Corridor theo Profile", "CTC_Phan_Chia_Corridor_Theo_Profile", "Tự động cắt chia Region của Corridor theo các đoạn của trắc dọc");
             Add(C3, "Nhân bản Corridor (Copy)", "CTC_Nhan_Ban_Corridor", "Sao chép cấu trúc Baseline và Region sang một Corridor mới");
-            Add(C3, "Bật/Tắt & chia nhỏ Region theo Polyline", "CTC_Bat_Tat_Corridor_Region_Polyline", "Tự động bật hoặc tắt các Region nằm trong vùng Polyline kín");
+            Add(C3, "Bật Region Corridor trong Polyline", "CTC_Bat_Tat_Corridor_Region_Polyline", "Chỉ bật các Region nằm bên trong hoặc bị Polyline cắt qua, tắt các Region bên ngoài");
             Add(C3, "Xóa các Region đang bị tắt", "CTC_Xoa_Region_Bi_Tat", "Dọn dẹp và xóa vĩnh viễn các Region đã tắt trong Corridor");
-            Add(C3, "Tạo Corridor Surface (một/nhiều Corridor)", "CTC_Tao_Corridor_Surface", "Tạo Top/Datum theo cấu hình một/nhiều Corridor hoặc chế độ nhanh với thiết lập cũ");
+            Add(C3, "Tạo Corridor Surface (Hàng loạt / Form)", "CTC_Tao_Corridor_Surface", "Tự động tạo bề mặt Top/Datum cho nhiều Corridor cùng lúc");
+            Add(C3, "Tạo Corridor Surface (Chọn đơn)", "CTC_Tao_Corridor_Surface_Don", "Tạo nhanh bề mặt thiết kế cho 1 Corridor được chọn");
             Add(C3, "Xuất 3D Solid từ Corridor", "CTC_Xuat_Solid_Tu_Corridor", "Trích xuất hàng loạt khối 3D Solid kết cấu từ Corridor");
             Add(C3, "Ngắt liên kết & xóa Solid/Body Corridor", "CTC_Ngat_Lien_Ket_Solid_Corridor", "Ngắt liên kết động của 3D Solid với Corridor và dọn dẹp Body");
             Add(C3, "Trích xuất ranh giới Corridor", "CTC_Trich_Xuat_Ranh_Gioi_Corridor", "Xuất đường bao ranh giới chân taluy / phạm vi chiếm dụng của Corridor");
@@ -408,16 +411,25 @@ namespace MyFirstProject
             Add(A1, "Cập nhật màu Layer theo chuẩn BIM EIR", "AT_Cap_Nhat_Mau_Layer", "Đồng bộ bảng màu Layer theo quy chuẩn BIM EIR");
 
             const string A2 = "AutoCAD — 2. Đo Độ dài, Diện tích & Độ dốc";
+            Add(A2, "Tính tổng độ dài (Tạo Text mới)", "AT_Tong_Do_Dai_Full", "Cộng tổng chiều dài các đường Line/Polyline/Arc/Spline và đặt Text kết quả mới");
+            Add(A2, "Tính tổng độ dài (Ghi đè Text)", "AT_Tong_Do_Dai_Replace", "Cộng tổng chiều dài các đường được chọn và thay số vào Text có sẵn");
+            Add(A2, "Tính tổng độ dài (Ghi đè nhiều lần)", "AT_Tong_Do_Dai_Replace_2", "Lặp lại thao tác cộng tổng chiều dài và cập nhật vào từng Text liên tiếp");
+            Add(A2, "Tính tổng độ dài (Cộng thêm vào Text)", "AT_Tong_Do_Dai_Replace_Cong_Them", "Cộng tổng chiều dài nhân hệ số hoặc cộng thêm giá trị bù rồi ghi vào Text");
+            Add(A2, "Tính tổng diện tích (Tạo Text mới)", "AT_Tong_Dien_Tich_Full", "Cộng tổng diện tích các vùng kín Polyline/Hatch/Region và đặt Text kết quả mới");
+            Add(A2, "Tính tổng diện tích (Ghi đè Text)", "AT_Tong_Dien_Tich_Replace", "Cộng tổng diện tích các hình được chọn và thay số vào Text có sẵn");
+            Add(A2, "Tính tổng diện tích (Ghi đè nhiều lần)", "AT_Tong_Dien_Tich_Replace_2", "Lặp lại thao tác cộng tổng diện tích và cập nhật vào từng Text liên tiếp");
+            Add(A2, "Tính tổng diện tích (Cộng thêm vào Text)", "AT_Tong_Dien_Tich_Replace_Cong_Them", "Cộng tổng diện tích nhân hệ số quy đổi rồi ghi vào Text");
             Add(A2, "Đo độ dốc giữa 2 điểm", "AT_Do_Doc", "Tính và ghi nhãn độ dốc (%) hoặc hệ số mái dốc (1:m) giữa 2 điểm có cao độ");
             Add(A2, "Đo độ dốc đơn giản", "AT_Do_Doc_Simple", "Tính nhanh độ dốc phần trăm giữa 2 điểm chọn trên bản vẽ");
             Add(A2, "Đo độ dốc theo đối tượng", "AT_Do_Doc_Object", "Đo và ghi nhãn độ dốc trực tiếp trên đoạn thẳng hoặc Polyline");
-            Add(A2, "Tổng đại lượng", "AT_Tong_Dai_Luong", "Tổng giá trị Dimension, độ dài hoặc diện tích theo chế độ");
 
             const string A3 = "AutoCAD — 3. Biên tập Text & Đánh số";
             Add(A3, "Căn lề cho các đối tượng Text", "AT_Can_Le_Cho_Text", "Sắp xếp và căn lề Trái / Giữa / Phải thẳng hàng cho nhóm Text/MText");
-            Add(A3, "Copy / liên kết nội dung Text", "AT_Copy_Noi_Dung_Text", "Copy nội dung tĩnh hoặc liên kết Field giữa Text/MText");
+            Add(A3, "Copy nhanh nội dung Text", "AT_Copy_Noi_Dung_Text", "Sao chép nội dung giữa các Text/Attribute kèm tính toán cộng trừ nhân chia");
             Add(A3, "Copy & dịch Text sang Tiếng Anh", "AT_Copy_Va_Dich_Tieng_Anh", "Sao chép văn bản thuyết minh trên bản vẽ và dịch tự động sang Tiếng Anh");
-            Add(A3, "Đánh số Text/MText", "AT_Danh_So_Thu_Tu_Text", "Đánh số tăng dần theo thứ tự chọn Text/MText, có tiền tố và hậu tố");
+            Add(A3, "Liên kết nội dung giữa các Text", "AT_Text_Link", "Gán nội dung từ Text nguồn sang các Text đích được chọn");
+            Add(A3, "Đánh số thứ tự cho Text (Form)", "AT_Danh_So_Thu_Tu_Text", "Đánh số thứ tự tăng dần cho các đối tượng Text/MText với tiền tố và hậu tố");
+            Add(A3, "Đánh số thứ tự cho Text (Chọn từng Text)", "AT_Danh_So_Thu_Tu_Legacy", "Đánh số thứ tự nhanh cho từng Text được chọn");
             Add(A3, "Đồng bộ Text giữa Model & Layout", "AT_Text_Layout", "Xoay các Text/MText có sẵn nằm ngang chuẩn theo góc khung nhìn Layout");
             Add(A3, "Tạo mới Text Layout", "AT_Tao_Moi_Text_Layout", "Tạo chữ mới tự động xoay góc và căn chỉnh theo khung nhìn Layout");
             Add(A3, "Tạo nhãn cao độ từ Text", "AT_Label_From_Text", "Chuyển đổi đối tượng Text thường thành nhãn Label có liên kết");
@@ -467,6 +479,7 @@ namespace MyFirstProject
             Add(A8, "Xuất đối tượng sang Google Earth (KML/KMZ)", "AT_Export_Kml_Custom", "Xuất bình đồ tuyến và đối tượng CAD sang file KML/KMZ");
             Add(A8, "In hàng loạt bản vẽ từ Model", "AT_In_Model_Hang_Loat", "Tự động nhận diện khung in bên Model, sắp xếp thứ tự và xuất PDF hàng loạt");
             Add(A8, "In hàng loạt bản vẽ theo Block khung tên", "AT_In_Ban_Ve_Theo_Block", "Quét các Block khung tên, đọc thuộc tính số hiệu bản vẽ và in PDF hàng loạt");
+            Add(A8, "Xuất 3D Solid / Body ra file IFC", "AT_Xuat_Solid_Body_Ra_Ifc", "Xuất đối tượng 3D Solid, Body (kèm màu sắc & Property Sets) từ bản vẽ CAD sang định dạng BIM IFC4 / IFC2x3");
 
             const string A9 = "AutoCAD — 9. Hệ thống, Palette & Nạp lại Code";
             Add(A9, "Mở bảng lệnh Tool Palette", "AT_Show_Palette", "Mở hoặc hiển thị lại bảng lệnh Tool Palette (SHOW_PALETTE)");

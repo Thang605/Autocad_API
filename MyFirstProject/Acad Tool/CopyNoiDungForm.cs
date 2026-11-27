@@ -1,7 +1,7 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
-using MyFirstProject.Shared.UI;
+using WinFormsLabel = System.Windows.Forms.Label;
 
 namespace MyFirstProject.Acad_Tool
 {
@@ -13,79 +13,154 @@ namespace MyFirstProject.Acad_Tool
     public class CopyNoiDungForm : Form
     {
         // Static fields nhớ giá trị lần trước
-        private static bool _lastIsLinked;
-        private static Size _lastFormSize;
+        private static bool _lastIsLinked = false;
 
         // Properties trả về
-        public bool IsLinked { get; private set; }
-        public bool FormAccepted { get; private set; }
+        public bool IsLinked { get; private set; } = false;
+        public bool FormAccepted { get; private set; } = false;
 
         // Controls
-        private readonly RadioButton rdoNoLink = FormBuilder.Radio("Copy nội dung tĩnh (không liên kết)");
-        private readonly RadioButton rdoLink = FormBuilder.Radio("Liên kết nội dung bằng Field");
-        private readonly Label _description = FormBuilder.Label("");
+        private RadioButton rdoNoLink = null!;
+        private RadioButton rdoLink = null!;
 
-        /// <summary>Builds one mode dialog while retaining the existing subsequent canvas workflow.</summary>
         public CopyNoiDungForm()
         {
             InitializeComponent();
             RestoreLastSettings();
-            FormClosing += (_, _) => SaveCurrentSettings();
         }
 
-        /// <summary>Uses shared responsive controls without allocating private fonts.</summary>
         private void InitializeComponent()
         {
-            FormBuilder.ApplyStandardStyle(this, "Copy / liên kết nội dung Text", new Size(500, 320));
-            var ok = FormBuilder.ActionButton("Tiếp tục", ButtonKind.Primary);
-            var cancel = FormBuilder.ActionButton("Hủy");
-            ok.Click += BtnOK_Click;
-            cancel.Click += BtnCancel_Click;
-            AcceptButton = ok;
-            CancelButton = cancel;
-            _description.MaximumSize = new Size(440, 0);
-            rdoLink.CheckedChanged += (_, _) => UpdateDescription();
-            var mode = new FieldGroup("Chế độ truyền nội dung")
-                .AddFullRow(rdoNoLink).AddFullRow(rdoLink).AddFullRow(_description);
-            FormBuilder.BuildBody(this, FormBuilder.ButtonBar(ok, cancel), mode.Box);
+            this.SuspendLayout();
+
+            // Form settings
+            this.Text = "Copy Nội Dung Text (CN)";
+            this.ClientSize = new Size(360, 220);
+            this.StartPosition = FormStartPosition.CenterScreen;
+            this.FormBorderStyle = FormBorderStyle.FixedDialog;
+            this.MaximizeBox = false;
+            this.MinimizeBox = false;
+
+            // Title
+            var lblTitle = new WinFormsLabel
+            {
+                Text = "COPY NỘI DUNG TEXT",
+                Font = new Font("Microsoft Sans Serif", 12F, FontStyle.Bold),
+                Location = new Point(20, 12),
+                Size = new Size(320, 28),
+                TextAlign = ContentAlignment.MiddleCenter,
+                ForeColor = Color.DarkBlue
+            };
+
+            // ========== Group Tuỳ chọn ==========
+            var grpOptions = new GroupBox
+            {
+                Text = "Chế độ copy",
+                Location = new Point(12, 50),
+                Size = new Size(330, 100)
+            };
+
+            rdoNoLink = new RadioButton
+            {
+                Text = "Copy nội dung (không link)",
+                Location = new Point(20, 28),
+                Size = new Size(290, 25),
+                Checked = true,
+                Font = new Font("Microsoft Sans Serif", 9.5F)
+            };
+
+            var lblNoLinkDesc = new WinFormsLabel
+            {
+                Text = "Chỉ copy nội dung text một lần, không liên kết.",
+                Location = new Point(38, 50),
+                Size = new Size(280, 18),
+                ForeColor = Color.Gray,
+                Font = new Font("Microsoft Sans Serif", 8F, FontStyle.Italic)
+            };
+
+            rdoLink = new RadioButton
+            {
+                Text = "Link nội dung (Field liên kết)",
+                Location = new Point(20, 68),
+                Size = new Size(290, 25),
+                Checked = false,
+                Font = new Font("Microsoft Sans Serif", 9.5F)
+            };
+
+            grpOptions.Controls.AddRange(new Control[] { rdoNoLink, lblNoLinkDesc, rdoLink });
+
+            // Link description (bên ngoài group, hiển thị khi chọn Link)
+            var lblLinkDesc = new WinFormsLabel
+            {
+                Text = "⚡ Link: Text đích sẽ liên kết với text nguồn bằng Field.\n     Khi text nguồn thay đổi → text đích tự cập nhật (REGEN).",
+                Location = new Point(20, 155),
+                Size = new Size(320, 32),
+                ForeColor = Color.FromArgb(0, 120, 60),
+                Font = new Font("Microsoft Sans Serif", 7.8F)
+            };
+
+            // ========== Buttons ==========
+            var btnOK = new Button
+            {
+                Text = "OK",
+                Location = new Point(155, 188),
+                Size = new Size(90, 28),
+                Font = new Font("Microsoft Sans Serif", 9F, FontStyle.Bold)
+            };
+            btnOK.Click += BtnOK_Click;
+
+            var btnCancel = new Button
+            {
+                Text = "Hủy",
+                Location = new Point(252, 188),
+                Size = new Size(90, 28)
+            };
+            btnCancel.Click += BtnCancel_Click;
+
+            this.AcceptButton = btnOK;
+            this.CancelButton = btnCancel;
+
+            // Add to form
+            this.Controls.AddRange(new Control[]
+            {
+                lblTitle,
+                grpOptions,
+                lblLinkDesc,
+                btnOK,
+                btnCancel
+            });
+
+            // Form events
+            this.FormClosing += (s, e) => SaveCurrentSettings();
+
+            this.ResumeLayout(false);
         }
 
-        /// <summary>Explains static plain text versus a live source field.</summary>
-        private void UpdateDescription() => _description.Text = rdoLink.Checked
-            ? "Text đích liên kết với nguồn bằng Field. Khi nguồn đổi, dùng REGEN để cập nhật. MText nguồn dùng thuộc tính Contents."
-            : "Sao chép nội dung một lần. MText được đọc dưới dạng văn bản thuần; thay đổi nguồn sau đó không cập nhật đích.";
-
-        /// <summary>Restores the last mode and normal window size.</summary>
         private void RestoreLastSettings()
         {
             rdoLink.Checked = _lastIsLinked;
             rdoNoLink.Checked = !_lastIsLinked;
-            PersistentState.RestoreFormSize(this, _lastFormSize);
-            UpdateDescription();
         }
 
-        /// <summary>Remembers preferences even when cancellation prevents execution.</summary>
         private void SaveCurrentSettings()
         {
             _lastIsLinked = rdoLink.Checked;
-            _lastFormSize = PersistentState.CaptureFormSize(this, _lastFormSize);
         }
 
-        /// <summary>Accepts only an explicit confirmation.</summary>
         private void BtnOK_Click(object? sender, EventArgs e)
         {
             IsLinked = rdoLink.Checked;
+
             FormAccepted = true;
-            DialogResult = DialogResult.OK;
-            Close();
+            this.DialogResult = DialogResult.OK;
+            this.Close();
         }
 
-        /// <summary>Cancels without accepting any drawing operation.</summary>
         private void BtnCancel_Click(object? sender, EventArgs e)
         {
             FormAccepted = false;
-            DialogResult = DialogResult.Cancel;
-            Close();
+            this.DialogResult = DialogResult.Cancel;
+            this.Close();
         }
     }
 }

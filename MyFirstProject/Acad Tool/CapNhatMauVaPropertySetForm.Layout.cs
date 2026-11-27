@@ -73,7 +73,7 @@ namespace Civil3DCsharp
             };
 
             tabMainCoordination = new TabPage { Text = "1. Cập nhật Layer & Property Set", BackColor = DrawingColor.White };
-            tabPresetReference = new TabPage { Text = "2. Bảng mẫu màu vật liệu", BackColor = DrawingColor.White };
+            tabPresetReference = new TabPage { Text = "2. Bảng mẫu màu (Cấu kiện / Vật liệu)", BackColor = DrawingColor.White };
             tabControlMain.TabPages.Add(tabMainCoordination);
             tabControlMain.TabPages.Add(tabPresetReference);
             tabControlMain.SelectedIndexChanged += (s, e) =>
@@ -192,7 +192,7 @@ namespace Civil3DCsharp
         {
             var grp = new GroupBox
             {
-                Text = "2. Danh sách Layer & Vật liệu",
+                Text = "2. Danh sách Layer, Cấu kiện & Vật liệu",
                 Dock = DockStyle.Fill,
                 Font = StandardFonts.Bold,
                 Padding = new Padding(8, 4, 8, 6),
@@ -232,7 +232,7 @@ namespace Civil3DCsharp
 
             btnAutoMatchAll = CreateToolbarButton("Nhận diện màu", DrawingColor.FromArgb(25, 135, 84));
             btnAutoMatchAll.Click += BtnAutoMatchAll_Click;
-            _toolTip.SetToolTip(btnAutoMatchAll, "Tự động tra màu chuẩn dựa trên cột Loại vật liệu.");
+            _toolTip.SetToolTip(btnAutoMatchAll, "Tự động tra màu chuẩn dựa trên cột Tên cấu kiện hoặc Loại vật liệu.");
 
             btnSelectAll = CreateToolbarButton("Chọn hết", DrawingColor.FromArgb(70, 80, 95));
             btnSelectAll.Click += (s, e) => SetVisibleLayersChecked(true);
@@ -479,7 +479,7 @@ namespace Civil3DCsharp
 
             dgvPresets.Columns.Add(new DataGridViewTextBoxColumn { Name = "colPCode", HeaderText = "Mã Mẫu", AutoSizeMode = DataGridViewAutoSizeColumnMode.None, Width = 70 });
             dgvPresets.Columns.Add(new DataGridViewTextBoxColumn { Name = "colPGroup", HeaderText = "Hạng Mục", FillWeight = 22 });
-            dgvPresets.Columns.Add(new DataGridViewTextBoxColumn { Name = "colPMaterial", HeaderText = "Vật Liệu", FillWeight = 28 });
+            dgvPresets.Columns.Add(new DataGridViewTextBoxColumn { Name = "colPMaterial", HeaderText = "Cấu Kiện / Vật Liệu", FillWeight = 28 });
             dgvPresets.Columns.Add(new DataGridViewTextBoxColumn { Name = "colPColor", HeaderText = "Màu", ReadOnly = true, AutoSizeMode = DataGridViewAutoSizeColumnMode.None, Width = 70 });
             dgvPresets.Columns.Add(new DataGridViewTextBoxColumn { Name = "colPRgb", HeaderText = "RGB", ReadOnly = true, AutoSizeMode = DataGridViewAutoSizeColumnMode.None, Width = 105 });
             dgvPresets.Columns.Add(new DataGridViewTextBoxColumn { Name = "colPHex", HeaderText = "Mã HEX", AutoSizeMode = DataGridViewAutoSizeColumnMode.None, Width = 95 });

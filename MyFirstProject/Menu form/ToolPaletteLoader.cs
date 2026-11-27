@@ -485,7 +485,7 @@ namespace MyFirstProject
 
         private static ElementHost CreatePaletteSet()
         {
-            _paletteSet = new PaletteSet("Civil 3D & AutoCAD Tool Palette", PaletteGuid)
+            _paletteSet = new PaletteSet("Civil 3D & AutoCAD Tool Palette", "AT_Show_Palette", PaletteGuid)
             {
                 Style =
                     PaletteSetStyles.ShowAutoHideButton |

@@ -32,7 +32,7 @@ namespace MyFirstProject.Civil_Tool_2
         private static bool _lastUserEditedPath;
         private static string _lastExportFolder = string.Empty;
         private static bool _lastOverwrite = true;
-        private static bool _lastOpenAfterExport;
+        private static bool _lastOpenAfterExport = true;
         private static bool _lastOpenFolderAfterExport;
         private static Size _lastFormSize = Size.Empty;
 
@@ -222,7 +222,7 @@ namespace MyFirstProject.Civil_Tool_2
             _lastObjectType = OutputObjectType.SolidsBasedOnCorridorSampling;
             _lastDestination = OutputDestination.AddToNewDrawing;
             _lastOverwrite = true;
-            _lastOpenAfterExport = false;
+            _lastOpenAfterExport = true;
             _lastOpenFolderAfterExport = false;
             _lastUserEditedPath = false;
             _lastExportFolder = string.Empty;
@@ -247,7 +247,7 @@ namespace MyFirstProject.Civil_Tool_2
                 radAddExisting.Checked = false;
 
                 chkOverwrite.Checked = true;
-                chkOpenAfterExport.Checked = false;
+                chkOpenAfterExport.Checked = true;
                 chkOpenFolderAfterExport.Checked = false;
 
                 UpdateDestinationState();

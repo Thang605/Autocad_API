@@ -3,8 +3,6 @@
 // Bổ sung Form với tính năng: Tiền tố, Số bắt đầu, Hậu tố
 
 using System;
-using MyFirstProject.Shared.Cad;
-using MyFirstProject.Shared.UI;
 using System.Drawing;
 using System.Windows.Forms;
 using Autodesk.AutoCAD.Runtime;
@@ -19,9 +17,11 @@ namespace Civil3DCsharp
 {
     public class DanhSoTextForm : Form
     {
-        private readonly NumericUpDown numStart = new() { Minimum = int.MinValue, Maximum = int.MaxValue };
-        private readonly TextBox txtPrefix = new();
-        private readonly TextBox txtSuffix = new();
+        private Label lblStartNum, lblPrefix, lblSuffix;
+        private NumericUpDown numStart;
+        private TextBox txtPrefix, txtSuffix;
+        private Button btnOK, btnCancel;
+
         public int StartNumber { get; set; } = 1;
         public string Prefix { get; set; } = "";
         public string Suffix { get; set; } = "";
@@ -30,50 +30,58 @@ namespace Civil3DCsharp
         public static int LastStartNumber = 1;
         public static string LastPrefix = "";
         public static string LastSuffix = "";
-        private static Size _lastFormSize;
 
-        /// <summary>Builds a resizable numbering dialog with remembered input values.</summary>
         public DanhSoTextForm()
         {
-            FormBuilder.ApplyStandardStyle(this, "Đánh số Text/MText", new Size(440, 280));
-            var ok = FormBuilder.ActionButton("Bắt đầu", ButtonKind.Primary);
-            var cancel = FormBuilder.ActionButton("Hủy");
-            cancel.DialogResult = DialogResult.Cancel;
-            ok.Click += (_, _) => { SaveCurrentSettings(); DialogResult = DialogResult.OK; Close(); };
-            AcceptButton = ok;
-            CancelButton = cancel;
-            var fields = new FieldGroup("Nội dung đánh số")
-                .AddRow("Số bắt đầu:", numStart).AddRow("Tiền tố:", txtPrefix).AddRow("Hậu tố:", txtSuffix);
-            FormBuilder.BuildBody(this, FormBuilder.ButtonBar(ok, cancel), fields.Box);
-            RestoreLastSettings();
-            FormClosing += (_, _) => SaveCurrentSettings();
-        }
+            this.Text = "🔢 Đánh số thứ tự TEXT";
+            this.Size = new Size(320, 250);
+            this.StartPosition = FormStartPosition.CenterScreen;
+            this.FormBorderStyle = FormBorderStyle.FixedDialog;
+            this.MaximizeBox = false;
+            this.MinimizeBox = false;
 
-        /// <summary>Restores even a next number outside the previous narrow UI range.</summary>
-        private void RestoreLastSettings()
-        {
-            PersistentState.SetValueSafe(numStart, LastStartNumber);
-            txtPrefix.Text = LastPrefix;
-            txtSuffix.Text = LastSuffix;
-            PersistentState.RestoreFormSize(this, _lastFormSize);
-        }
+            int y = 20;
 
-        /// <summary>Captures all options on confirmation or cancellation without executing CAD changes.</summary>
-        private void SaveCurrentSettings()
-        {
-            LastStartNumber = StartNumber = (int)numStart.Value;
-            LastPrefix = Prefix = txtPrefix.Text;
-            LastSuffix = Suffix = txtSuffix.Text;
-            _lastFormSize = PersistentState.CaptureFormSize(this, _lastFormSize);
+            lblStartNum = new Label { Text = "Số bắt đầu:", Location = new Point(20, y + 3), Size = new Size(80, 20) };
+            numStart = new NumericUpDown { Location = new Point(110, y), Size = new Size(160, 23), Minimum = -9999, Maximum = 99999, Value = LastStartNumber };
+            this.Controls.Add(lblStartNum); this.Controls.Add(numStart);
+
+            y += 40;
+            lblPrefix = new Label { Text = "Tiền tố:", Location = new Point(20, y + 3), Size = new Size(80, 20) };
+            txtPrefix = new TextBox { Location = new Point(110, y), Size = new Size(160, 23), Text = LastPrefix };
+            this.Controls.Add(lblPrefix); this.Controls.Add(txtPrefix);
+
+            y += 40;
+            lblSuffix = new Label { Text = "Hậu tố:", Location = new Point(20, y + 3), Size = new Size(80, 20) };
+            txtSuffix = new TextBox { Location = new Point(110, y), Size = new Size(160, 23), Text = LastSuffix };
+            this.Controls.Add(lblSuffix); this.Controls.Add(txtSuffix);
+
+            y += 50;
+            btnOK = new Button { Text = "✅ Bắt đầu", Location = new Point(50, y), Size = new Size(90, 30), DialogResult = DialogResult.OK };
+            btnOK.Click += (s, e) => {
+                StartNumber = (int)numStart.Value;
+                Prefix = txtPrefix.Text;
+                Suffix = txtSuffix.Text;
+
+                LastStartNumber = StartNumber;
+                LastPrefix = Prefix;
+                LastSuffix = Suffix;
+                
+                this.Close();
+            };
+
+            btnCancel = new Button { Text = "❌ Hủy", Location = new Point(160, y), Size = new Size(90, 30), DialogResult = DialogResult.Cancel };
+
+            this.Controls.Add(btnOK); this.Controls.Add(btnCancel);
+            this.AcceptButton = btnOK;
+            this.CancelButton = btnCancel;
         }
     }
+
     public class AT_DanhSoThuTu_Text_Class
     {
         [CommandMethod("AT_Danh_So_Thu_Tu_Text")]
-        public static void ET_DanhSoThuTu() => CommandGuard.Run("AT_Danh_So_Thu_Tu_Text", (_, _, _) => ExecuteNumbering());
-
-        /// <summary>Preserves sequential canvas picks and one transaction per successful assignment.</summary>
-        private static void ExecuteNumbering()
+        public static void ET_DanhSoThuTu()
         {
             Document doc = Application.DocumentManager.MdiActiveDocument;
             Editor ed = doc.Editor;
@@ -113,20 +121,20 @@ namespace Civil3DCsharp
                         try
                         {
                             var ent = tr.GetObject(per.ObjectId, OpenMode.ForWrite);
-                            string newValue = TextNumberingCore.Format(soThuTu, prefix, suffix);
-                            if (!TextNumbering.TryAssign(ent, soThuTu, prefix, suffix)) continue;
+                            string newValue = $"{prefix}{soThuTu}{suffix}";
 
-                            bool hasNext = TextNumberingCore.TryGetNext(soThuTu, out int next);
-                            tr.Commit();
-                            soThuTu = next;
+                            if (ent is DBText dbText)
+                                dbText.TextString = newValue;
+                            else if (ent is MText mText)
+                                mText.Contents = newValue;
+
+                            ed.WriteMessage($"\n   ✅ Đã cập nhật thành: {newValue}");
+                            soThuTu++;
+                            
                             // Tự động lưu lại số bắt đầu cho lần click kế tiếp nếu tắt lệnh và gọi lại
                             DanhSoTextForm.LastStartNumber = soThuTu;
-                            ed.WriteMessage($"\n   ✅ Đã cập nhật thành: {newValue}");
-                            if (!hasNext)
-                            {
-                                ed.WriteMessage("\nĐã đạt giới hạn số nguyên; kết thúc đánh số.");
-                                break;
-                            }
+
+                            tr.Commit();
                         }
                         catch (System.Exception ex)
                         {

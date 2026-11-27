@@ -18,6 +18,17 @@ namespace Civil3DCsharp
 {
     public partial class CapNhatMauVaPropertySetForm
     {
+        private sealed class LayerEntityPropertyHints
+        {
+            public string SubassemblyName { get; set; } = "";
+            public string ShapeCode { get; set; } = "";
+            public string LinkCode { get; set; } = "";
+            public string BimCauKien { get; set; } = "";
+            public string BimVatLieu { get; set; } = "";
+            public bool ScannedSolid { get; set; }
+            public bool ScannedNonSolid { get; set; }
+        }
+
         private void LoadDataFromDrawing()
         {
             _allLayerRows.Clear();
@@ -28,13 +39,19 @@ namespace Civil3DCsharp
 
             string foundProjectTitle = "";
             string foundLocation = "";
-            var psetMaterialByLayer = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var hintsByLayer = new Dictionary<string, LayerEntityPropertyHints>(StringComparer.OrdinalIgnoreCase);
 
             using (var tr = db.TransactionManager.StartTransaction())
             {
                 var solidCountByLayer = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
                 var surfaceCountByLayer = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-                var pdefCache = new Dictionary<ObjectId, List<(string normName, string rawName)>>();
+                var pdefCache = new Dictionary<ObjectId, (string DefName, List<(string normName, string rawName)> Props)>();
+                bool hasAnyPropSetDefs = false;
+                try
+                {
+                    hasAnyPropSetDefs = new DictionaryPropertySetDefinitions(db).Records.Count > 0;
+                }
+                catch { }
 
                 var solidRx = RXClass.GetClass(typeof(Solid3d));
                 var bodyRx = RXClass.GetClass(typeof(Body));
@@ -61,20 +78,38 @@ namespace Civil3DCsharp
                         else
                             surfaceCountByLayer[lay] = surfaceCountByLayer.TryGetValue(lay, out int sfc) ? sfc + 1 : 1;
 
-                        bool needLayerMat = !lay.Contains('_') && !psetMaterialByLayer.ContainsKey(lay);
-                        bool needProject = string.IsNullOrEmpty(foundProjectTitle) || string.IsNullOrEmpty(foundLocation);
-                        if (needLayerMat || needProject)
+                        if (!hasAnyPropSetDefs) continue;
+
+                        if (!hintsByLayer.TryGetValue(lay, out var hint))
                         {
-                            ReadEntityPropertyHints(tr, ent, pdefCache, lay, psetMaterialByLayer, ref foundProjectTitle, ref foundLocation);
+                            hint = new LayerEntityPropertyHints();
+                            hintsByLayer[lay] = hint;
+                        }
+
+                        bool needProject = string.IsNullOrEmpty(foundProjectTitle) || string.IsNullOrEmpty(foundLocation);
+                        bool needScanLayer = isSolid ? !hint.ScannedSolid : !hint.ScannedNonSolid;
+                        if (needScanLayer || needProject)
+                        {
+                            ReadEntityPropertyHints(tr, ent, isSolid, pdefCache, hint, ref foundProjectTitle, ref foundLocation);
+                            if (isSolid) hint.ScannedSolid = true;
+                            else hint.ScannedNonSolid = true;
                         }
                     }
                 }
                 catch { }
 
                 var layTable = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
+                var layerRecords = new List<LayerTableRecord>();
+                var allLayerNames = new List<string>();
                 foreach (ObjectId layId in layTable)
                 {
                     var ltr = (LayerTableRecord)tr.GetObject(layId, OpenMode.ForRead);
+                    layerRecords.Add(ltr);
+                    allLayerNames.Add(ltr.Name);
+                }
+
+                foreach (var ltr in layerRecords)
+                {
                     string name = ltr.Name;
 
                     var acadColor = ltr.Color;
@@ -91,13 +126,47 @@ namespace Civil3DCsharp
 
                     int solidCount = solidCountByLayer.TryGetValue(name, out int sCnt) ? sCnt : 0;
                     int surfaceCount = surfaceCountByLayer.TryGetValue(name, out int sfCnt) ? sfCnt : 0;
-                    var parsedInfo = ParseLayerName(name);
+                    var parsedInfo = ParseLayerName(name, allLayerNames);
+                    hintsByLayer.TryGetValue(name, out var hint);
 
-                    string vatLieu = parsedInfo.VatLieu;
-                    if (!name.Contains('_') && psetMaterialByLayer.TryGetValue(name, out string psetMat) && !string.IsNullOrWhiteSpace(psetMat))
+                    bool isPlainLayerName = !name.Contains('_') && !name.Contains('-');
+
+                    string cauKien = !string.IsNullOrWhiteSpace(hint?.SubassemblyName)
+                        ? hint!.SubassemblyName
+                        : (isPlainLayerName && !string.IsNullOrWhiteSpace(hint?.BimCauKien)
+                            ? hint!.BimCauKien
+                            : parsedInfo.CauKien);
+
+                    string vatLieu;
+                    double beDay = parsedInfo.HasThicknessDeclared ? parsedInfo.BeDay : 0.0;
+
+                    string corridorCode = !string.IsNullOrWhiteSpace(hint?.ShapeCode)
+                        ? hint!.ShapeCode
+                        : (hint?.LinkCode ?? "");
+
+                    if (!string.IsNullOrWhiteSpace(corridorCode))
                     {
-                        vatLieu = psetMat;
+                        SplitCodeAndThickness(corridorCode, out string cleanCode, out double codeThk, out bool hasCodeThk);
+                        vatLieu = cleanCode;
+                        if (hasCodeThk) beDay = codeThk;
                     }
+                    else if (isPlainLayerName && !string.IsNullOrWhiteSpace(hint?.BimVatLieu))
+                    {
+                        vatLieu = hint!.BimVatLieu;
+                    }
+                    else
+                    {
+                        vatLieu = parsedInfo.VatLieu;
+                    }
+
+                    if (IsEarthShoulderOrSlopeComponent(cauKien))
+                    {
+                        vatLieu = "Đất nền";
+                    }
+
+                    string doChat = ExtractDoChat(vatLieu);
+                    if (string.IsNullOrEmpty(doChat)) doChat = ExtractDoChat(name);
+                    if (string.IsNullOrEmpty(doChat)) doChat = ExtractDoChat(cauKien);
 
                     string defaultCategory = string.IsNullOrWhiteSpace(_lastHangMuc)
                         ? CapNhatMauVaPropertySetCmd.DefaultCategoryName
@@ -116,10 +185,10 @@ namespace Civil3DCsharp
                         IsFrozen = ltr.IsFrozen,
                         IsOff = ltr.IsOff,
                         IsSelected = (solidCount + surfaceCount) > 0,
-                        CauKien = parsedInfo.CauKien,
+                        CauKien = cauKien,
                         VatLieu = vatLieu,
-                        DoChat = ExtractDoChat(name),
-                        BeDay = parsedInfo.HasThicknessDeclared ? parsedInfo.BeDay : 0.0,
+                        DoChat = doChat,
+                        BeDay = beDay,
                         HangMuc = defaultCategory
                     };
 
@@ -138,12 +207,12 @@ namespace Civil3DCsharp
 
                         if (!rowModel.NewColor.HasValue && rowModel.SelectedPresetCode != "CUSTOM")
                         {
-                            ApplyMaterialColor(rowModel);
+                            ApplyComponentOrMaterialColor(rowModel);
                         }
                     }
                     else
                     {
-                        ApplyMaterialColor(rowModel);
+                        ApplyComponentOrMaterialColor(rowModel);
                     }
 
                     _allLayerRows.Add(rowModel);
@@ -163,38 +232,57 @@ namespace Civil3DCsharp
         private static void ReadEntityPropertyHints(
             Transaction tr,
             Entity ent,
-            Dictionary<ObjectId, List<(string normName, string rawName)>> pdefCache,
-            string layerName,
-            Dictionary<string, string> psetMaterialByLayer,
+            bool isSolid,
+            Dictionary<ObjectId, (string DefName, List<(string normName, string rawName)> Props)> pdefCache,
+            LayerEntityPropertyHints hint,
             ref string projectTitle,
             ref string location)
         {
             try
             {
                 var propSetIds = PropertyDataServices.GetPropertySets(ent);
-                if (propSetIds == null) return;
+                if (propSetIds == null || propSetIds.Count == 0) return;
+
+                string entSubassembly = "";
+                string entShapeCode = "";
+                string entLinkCode = "";
+                string entCorridorCode = "";
+                bool entHasShapeIndex = false;
+                string entBimCauKien = "";
+                string entBimVatLieu = "";
 
                 foreach (ObjectId psId in propSetIds)
                 {
                     if (tr.GetObject(psId, OpenMode.ForRead) is not PropertySet ps) continue;
                     ObjectId defId = ps.PropertySetDefinition;
 
-                    if (!pdefCache.TryGetValue(defId, out var props))
+                    if (!pdefCache.TryGetValue(defId, out var cachedDef))
                     {
-                        props = new List<(string, string)>();
+                        string dName = "";
+                        var props = new List<(string, string)>();
                         if (tr.GetObject(defId, OpenMode.ForRead) is PropertySetDefinition def)
                         {
+                            dName = def.Name ?? "";
                             foreach (PropertyDefinition pd in def.Definitions)
                             {
                                 props.Add((CapNhatMauVaPropertySetCmd.NormalizePropertyName(pd.Name), pd.Name));
                             }
                         }
-                        pdefCache[defId] = props;
+                        cachedDef = (dName, props);
+                        pdefCache[defId] = cachedDef;
                     }
 
-                    foreach (var (norm, rawName) in props)
+                    bool isLinkSet = cachedDef.DefName.IndexOf("link", StringComparison.OrdinalIgnoreCase) >= 0;
+
+                    foreach (var (norm, rawName) in cachedDef.Props)
                     {
-                        if (norm != "loaivatlieu" && norm != "vatlieu" &&
+                        if (norm != "subassemblyname" && norm != "subassembly" && norm != "componentname" &&
+                            norm != "shapeindex" &&
+                            norm != "shapecode" && norm != "codeshape" &&
+                            norm != "linkcode" && norm != "codelink" &&
+                            norm != "codename" && norm != "code" &&
+                            norm != "tencaukien" && norm != "caukien" &&
+                            norm != "loaivatlieu" && norm != "vatlieu" &&
                             norm != "tencongtrinh" && norm != "tenduan" && norm != "congtrinh" &&
                             norm != "vitri" && norm != "diadiem")
                         {
@@ -206,26 +294,86 @@ namespace Civil3DCsharp
                         string strVal = ps.GetAt(pId)?.ToString()?.Trim() ?? "";
                         if (string.IsNullOrEmpty(strVal)) continue;
 
-                        if ((norm == "loaivatlieu" || norm == "vatlieu") && !psetMaterialByLayer.ContainsKey(layerName))
-                            psetMaterialByLayer[layerName] = strVal;
+                        if (norm == "subassemblyname" || norm == "subassembly" || norm == "componentname")
+                        {
+                            if (string.IsNullOrEmpty(entSubassembly)) entSubassembly = strVal;
+                        }
+                        else if (norm == "shapeindex")
+                        {
+                            entHasShapeIndex = true;
+                        }
+                        else if (norm == "shapecode" || norm == "codeshape")
+                        {
+                            if (string.IsNullOrEmpty(entShapeCode)) entShapeCode = strVal;
+                        }
+                        else if (norm == "linkcode" || norm == "codelink")
+                        {
+                            if (string.IsNullOrEmpty(entLinkCode)) entLinkCode = strVal;
+                        }
+                        else if (norm == "codename" || norm == "code")
+                        {
+                            if (isLinkSet)
+                            {
+                                if (string.IsNullOrEmpty(entLinkCode)) entLinkCode = strVal;
+                            }
+                            else if (string.IsNullOrEmpty(entCorridorCode))
+                            {
+                                entCorridorCode = strVal;
+                            }
+                        }
+                        else if (norm == "tencaukien" || norm == "caukien")
+                        {
+                            if (string.IsNullOrEmpty(entBimCauKien)) entBimCauKien = strVal;
+                        }
+                        else if (norm == "loaivatlieu" || norm == "vatlieu")
+                        {
+                            if (string.IsNullOrEmpty(entBimVatLieu)) entBimVatLieu = strVal;
+                        }
                         else if ((norm == "tencongtrinh" || norm == "tenduan" || norm == "congtrinh") && string.IsNullOrEmpty(projectTitle))
+                        {
                             projectTitle = strVal;
+                        }
                         else if ((norm == "vitri" || norm == "diadiem") && string.IsNullOrEmpty(location))
+                        {
                             location = strVal;
+                        }
                     }
                 }
+
+                if (!string.IsNullOrEmpty(entCorridorCode))
+                {
+                    if (isSolid || entHasShapeIndex)
+                    {
+                        if (string.IsNullOrEmpty(entShapeCode)) entShapeCode = entCorridorCode;
+                    }
+                    else
+                    {
+                        if (string.IsNullOrEmpty(entLinkCode)) entLinkCode = entCorridorCode;
+                    }
+                }
+
+                if (string.IsNullOrEmpty(hint.SubassemblyName) && !string.IsNullOrEmpty(entSubassembly))
+                    hint.SubassemblyName = entSubassembly;
+                if (string.IsNullOrEmpty(hint.ShapeCode) && !string.IsNullOrEmpty(entShapeCode))
+                    hint.ShapeCode = entShapeCode;
+                if (string.IsNullOrEmpty(hint.LinkCode) && !string.IsNullOrEmpty(entLinkCode))
+                    hint.LinkCode = entLinkCode;
+                if (string.IsNullOrEmpty(hint.BimCauKien) && !string.IsNullOrEmpty(entBimCauKien))
+                    hint.BimCauKien = entBimCauKien;
+                if (string.IsNullOrEmpty(hint.BimVatLieu) && !string.IsNullOrEmpty(entBimVatLieu))
+                    hint.BimVatLieu = entBimVatLieu;
             }
             catch { }
         }
 
         /// <summary>
-        /// Chỉ nhận diện màu sắc từ Tên vật liệu (VatLieu) qua BimPresetManager.FindPresetByMaterial.
+        /// Nhận diện màu sắc theo Tên cấu kiện (CauKien) hoặc Loại vật liệu (VatLieu) qua BimPresetManager.FindPresetByComponentOrMaterial.
         /// </summary>
-        private bool ApplyMaterialColor(LayerBimRowModel model)
+        private bool ApplyComponentOrMaterialColor(LayerBimRowModel model)
         {
-            if (string.IsNullOrWhiteSpace(model.VatLieu)) return false;
+            if (string.IsNullOrWhiteSpace(model.CauKien) && string.IsNullOrWhiteSpace(model.VatLieu)) return false;
 
-            var matched = BimPresetManager.FindPresetByMaterial(model.VatLieu, _presets);
+            var matched = BimPresetManager.FindPresetByComponentOrMaterial(model.CauKien, model.VatLieu, _presets);
             if (matched == null) return false;
 
             model.SelectedPresetCode = matched.Code;
@@ -233,8 +381,9 @@ namespace Civil3DCsharp
             model.NewG = matched.G;
             model.NewB = matched.B;
 
-            if (string.Equals(model.VatLieu.Trim(), matched.MaterialName, StringComparison.OrdinalIgnoreCase) ||
-                BimPresetManager.NormalizeCompact(model.VatLieu) == BimPresetManager.NormalizeCompact(matched.MaterialName))
+            if (!string.IsNullOrWhiteSpace(model.VatLieu) &&
+                (string.Equals(model.VatLieu.Trim(), matched.MaterialName, StringComparison.OrdinalIgnoreCase) ||
+                 BimPresetManager.NormalizeCompact(model.VatLieu) == BimPresetManager.NormalizeCompact(matched.MaterialName)))
             {
                 model.VatLieu = matched.MaterialName;
             }
@@ -242,6 +391,7 @@ namespace Civil3DCsharp
             if (string.IsNullOrWhiteSpace(model.DoChat))
             {
                 string doChat = ExtractDoChat(model.VatLieu);
+                if (string.IsNullOrEmpty(doChat)) doChat = ExtractDoChat(model.CauKien);
                 if (!string.IsNullOrEmpty(doChat))
                     model.DoChat = doChat;
             }

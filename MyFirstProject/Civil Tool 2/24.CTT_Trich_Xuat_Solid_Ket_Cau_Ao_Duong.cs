@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Text;
 
@@ -12,6 +13,7 @@ using Autodesk.AutoCAD.Runtime;
 using Autodesk.Civil.DatabaseServices;
 
 using Application = Autodesk.AutoCAD.ApplicationServices.Application;
+using AcadSurface = Autodesk.AutoCAD.DatabaseServices.Surface;
 using CadColor = Autodesk.AutoCAD.Colors.Color;
 using CadEntity = Autodesk.AutoCAD.DatabaseServices.Entity;
 using CivSurface = Autodesk.Civil.DatabaseServices.TinSurface;
@@ -20,15 +22,37 @@ using CivSurface = Autodesk.Civil.DatabaseServices.TinSurface;
 
 namespace MyFirstProject.Civil_Tool_2
 {
+    public enum PavementSolidOutputDestination
+    {
+        NewDrawing = 0,
+        ExistingDrawing = 1,
+        CurrentDrawing = 2
+    }
+
+    public class PavementSolidOutputOptions
+    {
+        public PavementSolidOutputDestination Destination { get; set; } = PavementSolidOutputDestination.NewDrawing;
+        public string OutputFilePath { get; set; } = string.Empty;
+        public bool OverwriteExisting { get; set; } = true;
+        public bool OpenAfterExport { get; set; } = true;
+        public bool OpenFolderAfterExport { get; set; } = false;
+        public bool UseFastChunkedEngine { get; set; } = true;
+    }
+
     public class PavementSolidExtractionResult
     {
         public bool Success { get; set; }
         public string Message { get; set; } = string.Empty;
         public int TotalSolidsCreated { get; set; }
         public List<ObjectId> CreatedSolidIds { get; set; } = new List<ObjectId>();
+        public int TotalSurfacesCreated { get; set; }
+        public List<ObjectId> CreatedSurfaceIds { get; set; } = new List<ObjectId>();
+        public int TotalEntitiesCreated => TotalSolidsCreated + TotalSurfacesCreated;
+        public PavementSolidOutputDestination Destination { get; set; } = PavementSolidOutputDestination.CurrentDrawing;
+        public string OutputFilePath { get; set; } = string.Empty;
     }
 
-    public class CTT_Trich_Xuat_Solid_Ket_Cau_Ao_Duong_Command
+    public partial class CTT_Trich_Xuat_Solid_Ket_Cau_Ao_Duong_Command
     {
         [CommandMethod("CTT_Xuat_Solid_KCAD_Tu_Mat_Phang")]
         public static void XuatSolidKcadTuMatPhang()
@@ -39,21 +63,34 @@ namespace MyFirstProject.Civil_Tool_2
             Editor ed = doc.Editor;
             Database db = doc.Database;
 
+            string pendingFilePath = string.Empty;
+            bool openFile = false;
+            bool openFolder = false;
+
             try
             {
                 using (var form = new TrichXuatSolidKetCauAoDuongForm(db, ed))
                 {
                     Application.ShowModalDialog(form);
+                    pendingFilePath = form.PendingExportedFilePath;
+                    openFile = form.PendingOpenAfterExport;
+                    openFolder = form.PendingOpenFolderAfterExport;
                 }
             }
             catch (System.Exception ex)
             {
                 ed.WriteMessage($"\n[LỖI] Không thể mở giao diện trích xuất 3D Solid kết cấu áo đường: {ex.Message}");
+                return;
+            }
+
+            if (!string.IsNullOrWhiteSpace(pendingFilePath))
+            {
+                OpenExportedOutputs(ed, pendingFilePath, openFile, openFolder);
             }
         }
 
         /// <summary>
-        /// Thực hiện trích xuất các lớp 3D Solid kết cấu áo đường từ danh sách TIN Surface
+        /// Thực hiện trích xuất các lớp 3D Solid / Surface cấu kiện vào bản vẽ hiện hành (tương thích ngược).
         /// </summary>
         public static PavementSolidExtractionResult ThucHienTrichXuatSolid(
             Database db,
@@ -63,6 +100,33 @@ namespace MyFirstProject.Civil_Tool_2
             PavementSolidStackMode stackMode,
             bool keepTwoDecimals,
             bool updateExistingLayerColor,
+            Action<int, string>? progressCallback = null)
+        {
+            return ThucHienTrichXuatSolid(
+                db,
+                ed,
+                surfaceIds,
+                activeLayers,
+                stackMode,
+                keepTwoDecimals,
+                updateExistingLayerColor,
+                null,
+                progressCallback);
+        }
+
+        /// <summary>
+        /// Thực hiện trích xuất các lớp 3D Solid / Surface cấu kiện từ danh sách TIN Surface
+        /// (vào bản vẽ hiện hành hoặc xuất ra file CAD DWG ngoài).
+        /// </summary>
+        public static PavementSolidExtractionResult ThucHienTrichXuatSolid(
+            Database db,
+            Editor ed,
+            List<ObjectId> surfaceIds,
+            List<PavementLayerItem> activeLayers,
+            PavementSolidStackMode stackMode,
+            bool keepTwoDecimals,
+            bool updateExistingLayerColor,
+            PavementSolidOutputOptions? outputOptions,
             Action<int, string>? progressCallback = null)
         {
             if (surfaceIds == null || surfaceIds.Count == 0)
@@ -83,12 +147,30 @@ namespace MyFirstProject.Civil_Tool_2
                 };
             }
 
+            if (outputOptions != null && outputOptions.Destination != PavementSolidOutputDestination.CurrentDrawing)
+            {
+                return ThucHienTrichXuatRaFileDwg(
+                    db,
+                    ed,
+                    surfaceIds,
+                    activeLayers,
+                    stackMode,
+                    keepTwoDecimals,
+                    updateExistingLayerColor,
+                    outputOptions,
+                    progressCallback);
+            }
+
             List<ObjectId> allCreatedSolids = new List<ObjectId>();
+            List<ObjectId> allCreatedSurfaces = new List<ObjectId>();
             StringBuilder summaryReport = new StringBuilder();
+            bool useFastEngine = outputOptions?.UseFastChunkedEngine ?? true;
+            Stopwatch totalSw = Stopwatch.StartNew();
 
             try
             {
                 Dictionary<int, string> resolvedLayerNames = new Dictionary<int, string>();
+                Dictionary<int, ObjectId> resolvedLayerIds = new Dictionary<int, ObjectId>();
 
                 // 1. Tạo mới hoặc đổi tên (sang IN HOA TOÀN BỘ) các Layer trong 1 Transaction riêng và Commit trước
                 //    để hàm native CreateSolidsAtDepth nhận diện đúng tên Layer IN HOA trong Database.
@@ -113,7 +195,7 @@ namespace MyFirstProject.Civil_Tool_2
                             layerItem.Thickness,
                             keepTwoDecimals).ToUpperInvariant();
 
-                        EnsureLayerExistsAndReady(
+                        ObjectId layerId = EnsureLayerExistsAndReady(
                             db,
                             trLayer,
                             layerTable,
@@ -122,20 +204,38 @@ namespace MyFirstProject.Civil_Tool_2
                             updateExistingLayerColor);
 
                         resolvedLayerNames[i] = layerName;
+                        resolvedLayerIds[i] = layerId;
                     }
 
                     trLayer.Commit();
                 }
 
+                bool hasAnySolidLayer = activeLayers.Any(x => Math.Abs(x.Thickness) > 1e-5);
+                bool hasAnySurfaceLayer = activeLayers.Any(x => Math.Abs(x.Thickness) <= 1e-5);
+
                 using (Transaction tr = db.TransactionManager.StartTransaction())
                 {
-                    LayerTable? layerTable = tr.GetObject(db.LayerTableId, OpenMode.ForWrite) as LayerTable;
+                    LayerTable? layerTable = useFastEngine
+                        ? null
+                        : tr.GetObject(db.LayerTableId, OpenMode.ForWrite) as LayerTable;
+                    BlockTable bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+                    BlockTableRecord? modelSpace = tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForWrite) as BlockTableRecord;
+
+                    if (modelSpace == null)
+                    {
+                        return new PavementSolidExtractionResult
+                        {
+                            Success = false,
+                            Message = "Không thể mở ModelSpace của bản vẽ hiện hành."
+                        };
+                    }
 
                     int currentStep = 0;
                     int validSurfaceCount = 0;
 
                     ed.WriteMessage("\n======================================================================");
-                    ed.WriteMessage("\n  TRÍCH XUẤT 3D SOLID KẾT CẤU ÁO ĐƯỜNG (AT_XUAT_SOLID_KCAD_TU_MATPHANG)");
+                    ed.WriteMessage("\n  TRÍCH XUẤT 3D SOLID / SURFACE CẤU KIỆN (CTT_XUAT_SOLID_KCAD_TU_MAT_PHANG)");
+                    ed.WriteMessage($"\n  Chế độ: {(useFastEngine ? "Fast Chunked Mesh Engine" : "Civil 3D CreateSolidsAtDepth")}");
                     ed.WriteMessage("\n======================================================================");
 
                     // 2. Duyệt qua từng mặt phẳng TIN Surface đã chọn
@@ -144,157 +244,297 @@ namespace MyFirstProject.Civil_Tool_2
                         if (surfId.IsNull || !surfId.IsValid || surfId.IsErased)
                             continue;
 
-                        CivSurface? tinSurf = tr.GetObject(surfId, OpenMode.ForWrite) as CivSurface;
+                        OpenMode surfOpenMode = useFastEngine ? OpenMode.ForRead : OpenMode.ForWrite;
+                        CivSurface? tinSurf = tr.GetObject(surfId, surfOpenMode) as CivSurface;
                         if (tinSurf == null)
                             continue;
 
                         validSurfaceCount++;
-                        double surfMaxZ = 0.0;
-                        bool hasSurfMaxZ = false;
-                        try
-                        {
-                            surfMaxZ = tinSurf.GetGeneralProperties().MaximumElevation;
-                            hasSurfMaxZ = true;
-                        }
-                        catch
-                        {
-                            try
-                            {
-                                surfMaxZ = tinSurf.GeometricExtents.MaxPoint.Z;
-                                hasSurfMaxZ = true;
-                            }
-                            catch { }
-                        }
-
                         ed.WriteMessage($"\n\n▶ Mặt phẳng nguồn: {tinSurf.Name}");
                         summaryReport.AppendLine($"▶ Mặt phẳng nguồn: {tinSurf.Name}");
 
                         double cumulativeDepth = 0.0;
 
-                        // 3. Chiết xuất từng lớp kết cấu áo đường
-                        for (int i = 0; i < activeLayers.Count; i++)
+                        if (useFastEngine)
                         {
-                            var layerItem = activeLayers[i];
-                            double thickness = Math.Abs(layerItem.Thickness);
-                            if (thickness <= 1e-5) continue;
+                            Stopwatch prepSw = Stopwatch.StartNew();
+                            TinMeshData meshData = ExtractTinSurfaceMeshData(tinSurf);
+                            List<CompiledChunkTemplate>? solidChunks = hasAnySolidLayer
+                                ? BuildCompiledChunks(meshData, MaxTrianglesPerSolidChunk, splitPinchVertices: true)
+                                : null;
+                            List<CompiledChunkTemplate>? surfaceChunks = hasAnySurfaceLayer
+                                ? BuildCompiledChunks(meshData, MaxTrianglesPerSurfaceChunk, splitPinchVertices: false)
+                                : null;
+                            prepSw.Stop();
 
-                            string targetLayerName = resolvedLayerNames[i].ToUpperInvariant();
-                            ushort aciColor = (layerItem.AciColor >= 1 && layerItem.AciColor <= 255)
-                                ? layerItem.AciColor
-                                : (ushort)1;
+                            ed.WriteMessage($"\n  • Lưới TIN: {meshData.Triangles.Count:N0} tam giác -> {(solidChunks?.Count ?? surfaceChunks?.Count ?? 0)} mảnh ({prepSw.Elapsed.TotalSeconds:F2}s)");
 
-                            currentStep++;
-                            progressCallback?.Invoke(
-                                currentStep,
-                                $"Đang trích xuất Lớp {i + 1}/{activeLayers.Count}: {targetLayerName} (dày {thickness:0.###}m)...");
+                            var sameThicknessCache = new Dictionary<long, (double BaseZTop, List<ObjectId> SolidIds)>();
 
-                            // Độ sâu truyền vào CreateSolidsAtDepth:
-                            // - Âm (-thickness): đùn từ mặt phẳng đi xuống dưới
-                            // - Dương (+thickness): đùn từ mặt phẳng đi lên trên
-                            double depthParam = (stackMode == PavementSolidStackMode.StackUpFromBottomSurface)
-                                ? thickness
-                                : -thickness;
-
-                            ObjectIdCollection? solidIds = null;
-                            try
+                            for (int i = 0; i < activeLayers.Count; i++)
                             {
-                                solidIds = tinSurf.CreateSolidsAtDepth(depthParam, targetLayerName, aciColor);
-                            }
-                            catch (System.Exception exCreate)
-                            {
-                                ed.WriteMessage($"\n  ⚠️ Lỗi khi gọi CreateSolidsAtDepth cho lớp '{targetLayerName}': {exCreate.Message}");
-                                continue;
-                            }
+                                var layerItem = activeLayers[i];
+                                double thickness = Math.Abs(layerItem.Thickness);
+                                string targetLayerName = resolvedLayerNames[i];
+                                ObjectId targetLayerId = resolvedLayerIds[i];
 
-                            // Đảm bảo Layer sau khi gọi hàm native vẫn giữ nguyên tên IN HOA
-                            if (layerTable != null)
-                            {
-                                EnsureLayerExistsAndReady(
-                                    db,
-                                    tr,
-                                    layerTable,
-                                    ref targetLayerName,
-                                    aciColor,
-                                    updateExistingLayerColor);
-                            }
+                                currentStep++;
+                                Stopwatch layerSw = Stopwatch.StartNew();
 
-                            int layerSolidCount = 0;
-                            if (solidIds != null && solidIds.Count > 0)
-                            {
-                                foreach (ObjectId sId in solidIds)
+                                if (thickness <= 1e-5)
                                 {
-                                    if (sId.IsNull || !sId.IsValid || sId.IsErased) continue;
+                                    progressCallback?.Invoke(
+                                        currentStep,
+                                        $"Đang trích xuất Lớp {i + 1}/{activeLayers.Count}: {targetLayerName} (bề mặt không độ dày)...");
 
-                                    if (tr.GetObject(sId, OpenMode.ForWrite) is CadEntity solidEnt)
+                                    double zOffset = stackMode switch
                                     {
-                                        // Đảm bảo gắn đúng Layer IN HOA và màu ByLayer
-                                        solidEnt.Layer = targetLayerName;
-                                        solidEnt.ColorIndex = 256; // ByLayer
+                                        PavementSolidStackMode.StackDownFromTopSurface => -cumulativeDepth,
+                                        PavementSolidStackMode.StackUpFromBottomSurface => cumulativeDepth,
+                                        _ => 0.0
+                                    };
 
-                                        // Tính độ dịch chuyển cao độ Z để xếp chồng các lớp kết cấu áo đường
-                                        double deltaZ = ComputeVerticalDisplacement(
-                                            solidEnt,
-                                            hasSurfMaxZ,
-                                            surfMaxZ,
-                                            thickness,
-                                            cumulativeDepth,
-                                            stackMode);
+                                    List<ObjectId> createdSurfaceIds = surfaceChunks != null
+                                        ? CreateSurfacesFromChunkTemplates(db, tr, modelSpace, surfaceChunks, targetLayerId, zOffset)
+                                        : new List<ObjectId>();
 
-                                        if (Math.Abs(deltaZ) > 1e-6)
-                                        {
-                                            solidEnt.TransformBy(Matrix3d.Displacement(new Vector3d(0, 0, deltaZ)));
-                                        }
+                                    allCreatedSurfaces.AddRange(createdSurfaceIds);
+                                    layerSw.Stop();
 
-                                        allCreatedSolids.Add(sId);
-                                        layerSolidCount++;
+                                    ed.WriteMessage($"\n  • Lớp {i + 1}: Layer [{targetLayerName}] | Không độ dày (Surface) | Z: {zOffset:+0.000;-0.000;0.000}m | Đã tạo: {createdSurfaceIds.Count} Surface ({layerSw.Elapsed.TotalSeconds:F2}s)");
+                                    summaryReport.AppendLine($"  • Lớp {i + 1}: {targetLayerName} (Không độ dày, Z: {zOffset:+0.000;-0.000;0.000}m) -> {createdSurfaceIds.Count} Surface");
+                                    continue;
+                                }
+
+                                progressCallback?.Invoke(
+                                    currentStep,
+                                    $"Đang trích xuất Lớp {i + 1}/{activeLayers.Count}: {targetLayerName} (dày {thickness:0.###}m)...");
+
+                                var (zTop, zBot) = ComputeLayerZBounds(stackMode, cumulativeDepth, thickness);
+                                long thkKey = (long)Math.Round(thickness * 100000.0);
+
+                                List<ObjectId> layerSolidIds;
+                                bool clonedFromCache = false;
+                                if (sameThicknessCache.TryGetValue(thkKey, out var cached) && cached.SolidIds.Count > 0)
+                                {
+                                    double deltaZ = zTop - cached.BaseZTop;
+                                    layerSolidIds = CloneSolidLayerWithZOffset(tr, modelSpace, cached.SolidIds, targetLayerId, deltaZ);
+                                    clonedFromCache = true;
+                                }
+                                else
+                                {
+                                    layerSolidIds = solidChunks != null
+                                        ? CreateSolidsFromChunkTemplates(db, tr, modelSpace, solidChunks, targetLayerId, zTop, zBot)
+                                        : new List<ObjectId>();
+
+                                    if (layerSolidIds.Count > 0)
+                                    {
+                                        sameThicknessCache[thkKey] = (zTop, layerSolidIds);
                                     }
                                 }
+
+                                allCreatedSolids.AddRange(layerSolidIds);
+                                layerSw.Stop();
+
+                                string zRangeText = FormatLayerZRangeText(stackMode, cumulativeDepth, thickness);
+                                string cloneNote = clonedFromCache ? " [Nhân bản nhanh]" : string.Empty;
+                                ed.WriteMessage($"\n  • Lớp {i + 1}: Layer [{targetLayerName}] | Dày: {thickness:0.###}m | Cao độ: {zRangeText} | Đã tạo: {layerSolidIds.Count} Solid{cloneNote} ({layerSw.Elapsed.TotalSeconds:F2}s)");
+                                summaryReport.AppendLine($"  • Lớp {i + 1}: {targetLayerName} (Dày {thickness:0.###}m, Z: {zRangeText}) -> {layerSolidIds.Count} Solid");
+
+                                cumulativeDepth += thickness;
+                            }
+                        }
+                        else
+                        {
+                            double surfMaxZ = 0.0;
+                            bool hasSurfMaxZ = false;
+                            try
+                            {
+                                surfMaxZ = tinSurf.GetGeneralProperties().MaximumElevation;
+                                hasSurfMaxZ = true;
+                            }
+                            catch
+                            {
+                                try
+                                {
+                                    surfMaxZ = tinSurf.GeometricExtents.MaxPoint.Z;
+                                    hasSurfMaxZ = true;
+                                }
+                                catch { }
                             }
 
-                            string zRangeText;
-                            if (stackMode == PavementSolidStackMode.StackDownFromTopSurface)
-                            {
-                                zRangeText = $"{-cumulativeDepth:F3}m → {-(cumulativeDepth + thickness):F3}m";
-                            }
-                            else if (stackMode == PavementSolidStackMode.StackUpFromBottomSurface)
-                            {
-                                zRangeText = $"+{cumulativeDepth:F3}m → +{cumulativeDepth + thickness:F3}m";
-                            }
-                            else
-                            {
-                                zRangeText = $"0.000m → -{thickness:F3}m";
-                            }
+                            TinMeshData? cachedMeshData = null;
+                            List<CompiledChunkTemplate>? surfaceChunks = null;
+                            var sameThicknessCache = new Dictionary<long, (double BaseZTop, List<ObjectId> SolidIds)>();
 
-                            ed.WriteMessage($"\n  • Lớp {i + 1}: Layer [{targetLayerName}] | Dày: {thickness:0.###}m | Cao độ: {zRangeText} | Đã tạo: {layerSolidCount} Solid");
-                            summaryReport.AppendLine($"  • Lớp {i + 1}: {targetLayerName} (Dày {thickness:0.###}m, Z: {zRangeText}) -> {layerSolidCount} Solid");
+                            for (int i = 0; i < activeLayers.Count; i++)
+                            {
+                                var layerItem = activeLayers[i];
+                                double thickness = Math.Abs(layerItem.Thickness);
+                                string targetLayerName = resolvedLayerNames[i];
+                                ObjectId targetLayerId = resolvedLayerIds[i];
+                                ushort aciColor = (layerItem.AciColor >= 1 && layerItem.AciColor <= 255)
+                                    ? layerItem.AciColor
+                                    : (ushort)1;
 
-                            cumulativeDepth += thickness;
+                                currentStep++;
+                                Stopwatch layerSw = Stopwatch.StartNew();
+
+                                if (thickness <= 1e-5)
+                                {
+                                    progressCallback?.Invoke(
+                                        currentStep,
+                                        $"Đang trích xuất Lớp {i + 1}/{activeLayers.Count}: {targetLayerName} (bề mặt không độ dày)...");
+
+                                    double zOffset = stackMode switch
+                                    {
+                                        PavementSolidStackMode.StackDownFromTopSurface => -cumulativeDepth,
+                                        PavementSolidStackMode.StackUpFromBottomSurface => cumulativeDepth,
+                                        _ => 0.0
+                                    };
+
+                                    cachedMeshData ??= ExtractTinSurfaceMeshData(tinSurf);
+                                    surfaceChunks ??= BuildCompiledChunks(cachedMeshData, MaxTrianglesPerSurfaceChunk, splitPinchVertices: false);
+                                    List<ObjectId> createdSurfaceIds = CreateSurfacesFromChunkTemplates(db, tr, modelSpace, surfaceChunks, targetLayerId, zOffset);
+
+                                    allCreatedSurfaces.AddRange(createdSurfaceIds);
+                                    layerSw.Stop();
+
+                                    ed.WriteMessage($"\n  • Lớp {i + 1}: Layer [{targetLayerName}] | Không độ dày (Surface) | Z: {zOffset:+0.000;-0.000;0.000}m | Đã tạo: {createdSurfaceIds.Count} Surface ({layerSw.Elapsed.TotalSeconds:F2}s)");
+                                    summaryReport.AppendLine($"  • Lớp {i + 1}: {targetLayerName} (Không độ dày, Z: {zOffset:+0.000;-0.000;0.000}m) -> {createdSurfaceIds.Count} Surface");
+                                    continue;
+                                }
+
+                                progressCallback?.Invoke(
+                                    currentStep,
+                                    $"Đang trích xuất Lớp {i + 1}/{activeLayers.Count}: {targetLayerName} (dày {thickness:0.###}m)...");
+
+                                var (zTop, _) = ComputeLayerZBounds(stackMode, cumulativeDepth, thickness);
+                                long thkKey = (long)Math.Round(thickness * 100000.0);
+
+                                int layerSolidCount = 0;
+                                bool clonedFromCache = false;
+                                if (sameThicknessCache.TryGetValue(thkKey, out var cached) && cached.SolidIds.Count > 0)
+                                {
+                                    double deltaZ = zTop - cached.BaseZTop;
+                                    var clonedIds = CloneSolidLayerWithZOffset(tr, modelSpace, cached.SolidIds, targetLayerId, deltaZ);
+                                    allCreatedSolids.AddRange(clonedIds);
+                                    layerSolidCount = clonedIds.Count;
+                                    clonedFromCache = true;
+                                }
+                                else
+                                {
+                                    double depthParam = (stackMode == PavementSolidStackMode.StackUpFromBottomSurface)
+                                        ? thickness
+                                        : -thickness;
+
+                                    ObjectIdCollection? solidIds = null;
+                                    try
+                                    {
+                                        solidIds = tinSurf.CreateSolidsAtDepth(depthParam, targetLayerName, aciColor);
+                                    }
+                                    catch (System.Exception exCreate)
+                                    {
+                                        ed.WriteMessage($"\n  ⚠️ Lỗi khi gọi CreateSolidsAtDepth cho lớp '{targetLayerName}': {exCreate.Message}");
+                                        continue;
+                                    }
+
+                                    if (layerTable != null)
+                                    {
+                                        targetLayerId = EnsureLayerExistsAndReady(
+                                            db,
+                                            tr,
+                                            layerTable,
+                                            ref targetLayerName,
+                                            aciColor,
+                                            updateExistingLayerColor);
+                                    }
+
+                                    var createdLayerSolids = new List<ObjectId>();
+                                    if (solidIds != null && solidIds.Count > 0)
+                                    {
+                                        foreach (ObjectId sId in solidIds)
+                                        {
+                                            if (sId.IsNull || !sId.IsValid || sId.IsErased) continue;
+
+                                            if (tr.GetObject(sId, OpenMode.ForWrite) is CadEntity solidEnt)
+                                            {
+                                                solidEnt.LayerId = targetLayerId;
+                                                solidEnt.ColorIndex = 256;
+
+                                                double deltaZ = ComputeVerticalDisplacement(
+                                                    solidEnt,
+                                                    hasSurfMaxZ,
+                                                    surfMaxZ,
+                                                    thickness,
+                                                    cumulativeDepth,
+                                                    stackMode);
+
+                                                if (Math.Abs(deltaZ) > 1e-6)
+                                                {
+                                                    solidEnt.TransformBy(Matrix3d.Displacement(new Vector3d(0, 0, deltaZ)));
+                                                }
+
+                                                allCreatedSolids.Add(sId);
+                                                createdLayerSolids.Add(sId);
+                                                layerSolidCount++;
+                                            }
+                                        }
+                                    }
+
+                                    if (createdLayerSolids.Count > 0)
+                                    {
+                                        sameThicknessCache[thkKey] = (zTop, createdLayerSolids);
+                                    }
+                                }
+
+                                layerSw.Stop();
+                                string zRangeText = FormatLayerZRangeText(stackMode, cumulativeDepth, thickness);
+                                string cloneNote = clonedFromCache ? " [Nhân bản nhanh]" : string.Empty;
+                                ed.WriteMessage($"\n  • Lớp {i + 1}: Layer [{targetLayerName}] | Dày: {thickness:0.###}m | Cao độ: {zRangeText} | Đã tạo: {layerSolidCount} Solid{cloneNote} ({layerSw.Elapsed.TotalSeconds:F2}s)");
+                                summaryReport.AppendLine($"  • Lớp {i + 1}: {targetLayerName} (Dày {thickness:0.###}m, Z: {zRangeText}) -> {layerSolidCount} Solid");
+
+                                cumulativeDepth += thickness;
+                            }
                         }
 
-                        ed.WriteMessage($"\n  => Tổng chiều dày kết cấu áo đường: {cumulativeDepth:F3} m ({cumulativeDepth * 100.0:F1} cm)");
-                        summaryReport.AppendLine($"  => Tổng chiều dày: {cumulativeDepth:F3} m ({cumulativeDepth * 100.0:F1} cm)");
+                        if (cumulativeDepth > 1e-5)
+                        {
+                            ed.WriteMessage($"\n  => Tổng chiều dày kết cấu: {cumulativeDepth:F3} m ({cumulativeDepth * 100.0:F1} cm)");
+                            summaryReport.AppendLine($"  => Tổng chiều dày: {cumulativeDepth:F3} m ({cumulativeDepth * 100.0:F1} cm)");
+                        }
                     }
 
                     tr.Commit();
+                    totalSw.Stop();
 
-                    ed.WriteMessage($"\n\n🎉 HOÀN TẤT! Đã trích xuất tổng cộng {allCreatedSolids.Count} đối tượng 3D Solid trên {validSurfaceCount} mặt phẳng.");
+                    int totalCreated = allCreatedSolids.Count + allCreatedSurfaces.Count;
+                    ed.WriteMessage($"\n\n🎉 HOÀN TẤT trong {totalSw.Elapsed.TotalSeconds:F2}s! Đã trích xuất {allCreatedSolids.Count} 3D Solid và {allCreatedSurfaces.Count} Surface trên {validSurfaceCount} mặt phẳng.");
                     ed.WriteMessage("\n======================================================================\n");
 
-                    if (allCreatedSolids.Count == 0)
+                    if (totalCreated == 0)
                     {
                         return new PavementSolidExtractionResult
                         {
                             Success = false,
-                            Message = "Không tạo được đối tượng 3D Solid nào từ mặt phẳng đã chọn. Hãy kiểm tra lại lưới tam giác của TIN Surface."
+                            Message = "Không tạo được đối tượng 3D Solid hoặc Surface nào từ mặt phẳng đã chọn. Hãy kiểm tra lại lưới tam giác của TIN Surface."
                         };
                     }
+
+                    string resultHeading = allCreatedSurfaces.Count > 0 && allCreatedSolids.Count > 0
+                        ? $"Đã trích xuất thành công {allCreatedSolids.Count} đối tượng 3D Solid và {allCreatedSurfaces.Count} đối tượng Surface cho {activeLayers.Count} lớp ({totalSw.Elapsed.TotalSeconds:F2}s)!"
+                        : (allCreatedSurfaces.Count > 0
+                            ? $"Đã trích xuất thành công {allCreatedSurfaces.Count} đối tượng Surface (không độ dày) cho {activeLayers.Count} lớp ({totalSw.Elapsed.TotalSeconds:F2}s)!"
+                            : $"Đã trích xuất thành công {allCreatedSolids.Count} đối tượng 3D Solid cho {activeLayers.Count} lớp kết cấu áo đường ({totalSw.Elapsed.TotalSeconds:F2}s)!");
 
                     return new PavementSolidExtractionResult
                     {
                         Success = true,
                         TotalSolidsCreated = allCreatedSolids.Count,
                         CreatedSolidIds = allCreatedSolids,
-                        Message = $"Đã trích xuất thành công {allCreatedSolids.Count} đối tượng 3D Solid cho {activeLayers.Count} lớp kết cấu áo đường!\n\n{summaryReport}"
+                        TotalSurfacesCreated = allCreatedSurfaces.Count,
+                        CreatedSurfaceIds = allCreatedSurfaces,
+                        Message = $"{resultHeading}\n\n{summaryReport}"
                     };
                 }
             }
@@ -307,6 +547,22 @@ namespace MyFirstProject.Civil_Tool_2
                     Message = $"Lỗi khi trích xuất 3D Solid:\n{ex.Message}"
                 };
             }
+        }
+
+        private static string FormatLayerZRangeText(
+            PavementSolidStackMode stackMode,
+            double cumulativeDepth,
+            double thickness)
+        {
+            if (stackMode == PavementSolidStackMode.StackDownFromTopSurface)
+            {
+                return $"{-cumulativeDepth:F3}m → {-(cumulativeDepth + thickness):F3}m";
+            }
+            if (stackMode == PavementSolidStackMode.StackUpFromBottomSurface)
+            {
+                return $"+{cumulativeDepth:F3}m → +{cumulativeDepth + thickness:F3}m";
+            }
+            return $"0.000m → -{thickness:F3}m";
         }
 
         /// <summary>
@@ -366,7 +622,7 @@ namespace MyFirstProject.Civil_Tool_2
         /// <summary>
         /// Đảm bảo Layer tồn tại, không bị khóa/đóng băng và được gán màu ACI theo cấu hình
         /// </summary>
-        private static void EnsureLayerExistsAndReady(
+        private static ObjectId EnsureLayerExistsAndReady(
             Database db,
             Transaction tr,
             LayerTable layerTable,
@@ -424,6 +680,7 @@ namespace MyFirstProject.Civil_Tool_2
                         ltr.Color = CadColor.FromColorIndex(ColorMethod.ByAci, safeAci);
                     }
                 }
+                return layerId;
             }
             else
             {
@@ -432,8 +689,9 @@ namespace MyFirstProject.Civil_Tool_2
                     Name = layerName,
                     Color = CadColor.FromColorIndex(ColorMethod.ByAci, safeAci)
                 };
-                layerTable.Add(newLayer);
+                ObjectId newLayerId = layerTable.Add(newLayer);
                 tr.AddNewlyCreatedDBObject(newLayer, true);
+                return newLayerId;
             }
         }
     }
