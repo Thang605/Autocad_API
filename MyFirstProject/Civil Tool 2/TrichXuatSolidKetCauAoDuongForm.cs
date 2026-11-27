@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
@@ -82,6 +83,7 @@ namespace MyFirstProject.Civil_Tool_2
         private static PavementSolidStackMode _lastStackMode = PavementSolidStackMode.StackDownFromTopSurface;
         private static bool _lastKeepTrailingZero = false;
         private static bool _lastUpdateExistingLayerColor = true;
+        private static bool _lastUseFastChunkedSolid = true;
         private static string _lastExcelPath = string.Empty;
 
         // ═══════════════════════════════════════════════════════════════
@@ -116,6 +118,7 @@ namespace MyFirstProject.Civil_Tool_2
         private RadioButton radStackUp = null!;
         private CheckBox chkKeepTrailingZero = null!;
         private CheckBox chkUpdateExistingLayerColor = null!;
+        private CheckBox chkUseFastChunkedSolid = null!;
 
         private ProgressBar progressBar = null!;
         private WinFormsLabel lblStatus = null!;
@@ -420,7 +423,7 @@ namespace MyFirstProject.Civil_Tool_2
                 Text = "3. Phương thức xếp lớp 3D Solid & Quy tắc đặt tên Layer",
                 Font = new WinFormsFont("Segoe UI", 9.5F, FontStyle.Bold),
                 Dock = DockStyle.Bottom,
-                Height = 116,
+                Height = 140,
                 Padding = new Padding(12, 6, 12, 6)
             };
 
@@ -479,11 +482,25 @@ namespace MyFirstProject.Civil_Tool_2
                 Checked = true
             };
 
+            chkUseFastChunkedSolid = new CheckBox
+            {
+                Text = "⚡ Tăng tốc cho bề mặt lớn (dựng trực tiếp từ lưới TIN & tự động chia mảnh ≤ 800 tam giác — nhanh gấp 10–30×)",
+                Font = new WinFormsFont("Segoe UI", 8.5F, FontStyle.Bold),
+                ForeColor = WinFormsColor.FromArgb(20, 90, 50),
+                Left = 16,
+                Top = 114,
+                Width = 900,
+                Checked = true,
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
+                UseMnemonic = false
+            };
+
             grpOptions.Controls.Add(radStackDown);
             grpOptions.Controls.Add(radDirectNoOffset);
             grpOptions.Controls.Add(radStackUp);
             grpOptions.Controls.Add(chkKeepTrailingZero);
             grpOptions.Controls.Add(chkUpdateExistingLayerColor);
+            grpOptions.Controls.Add(chkUseFastChunkedSolid);
 
             // ═══════════════════════════════════════════════════════════════
             //  GROUP 2: BẢNG CÁC LỚP KẾT CẤU ÁO ĐƯỜNG (GIỮA - FILL)
@@ -952,6 +969,7 @@ namespace MyFirstProject.Civil_Tool_2
 
             chkKeepTrailingZero.Checked = _lastKeepTrailingZero;
             chkUpdateExistingLayerColor.Checked = _lastUpdateExistingLayerColor;
+            chkUseFastChunkedSolid.Checked = _lastUseFastChunkedSolid;
 
             switch (_lastStackMode)
             {
@@ -996,6 +1014,7 @@ namespace MyFirstProject.Civil_Tool_2
             _lastStructureName = (txtStructureName?.Text ?? "ĐƯỜNG BTN").Trim().ToUpperInvariant();
             _lastKeepTrailingZero = chkKeepTrailingZero.Checked;
             _lastUpdateExistingLayerColor = chkUpdateExistingLayerColor.Checked;
+            _lastUseFastChunkedSolid = chkUseFastChunkedSolid.Checked;
             _lastStackMode = GetSelectedStackMode();
             _lastLayers = ReadLayersFromGrid();
             SaveOutputSettings();
@@ -1036,7 +1055,7 @@ namespace MyFirstProject.Civil_Tool_2
                         {
                             foreach (ObjectId id in _lastSelectedSurfaceIds)
                             {
-                                if (!id.IsNull && id.IsValid && !id.IsErased && tr.GetObject(id, OpenMode.ForWrite) is CivSurface)
+                                if (!id.IsNull && id.IsValid && !id.IsErased && tr.GetObject(id, OpenMode.ForRead) is CivSurface)
                                 {
                                     validSavedIds.Add(id);
                                 }
@@ -1056,7 +1075,7 @@ namespace MyFirstProject.Civil_Tool_2
                         ObjectIdCollection surfIds = civDoc.GetSurfaceIds();
                         foreach (ObjectId sId in surfIds)
                         {
-                            if (tr.GetObject(sId, OpenMode.ForWrite) is CivSurface tinSurf)
+                            if (tr.GetObject(sId, OpenMode.ForRead) is CivSurface tinSurf)
                             {
                                 cboSurfaces.Items.Add(new SurfaceDropdownItem
                                 {
@@ -1178,7 +1197,7 @@ namespace MyFirstProject.Civil_Tool_2
                 {
                     if (_selectedSurfaceIds.Count == 1)
                     {
-                        if (tr.GetObject(_selectedSurfaceIds[0], OpenMode.ForWrite) is CivSurface surf)
+                        if (tr.GetObject(_selectedSurfaceIds[0], OpenMode.ForRead) is CivSurface surf)
                         {
                             var genProps = surf.GetGeneralProperties();
                             var tinProps = surf.GetTinProperties();
@@ -1192,7 +1211,7 @@ namespace MyFirstProject.Civil_Tool_2
                         double totalArea2D = 0;
                         foreach (ObjectId id in _selectedSurfaceIds)
                         {
-                            if (tr.GetObject(id, OpenMode.ForWrite) is CivSurface surf)
+                            if (tr.GetObject(id, OpenMode.ForRead) is CivSurface surf)
                             {
                                 names.Add(surf.Name);
                                 try { totalArea2D += surf.GetTerrainProperties().SurfaceArea2D; } catch { }
@@ -1951,6 +1970,9 @@ namespace MyFirstProject.Civil_Tool_2
 
             try
             {
+                Stopwatch uiThrottleSw = Stopwatch.StartNew();
+                int lastUiStep = -1;
+
                 var result = CTT_Trich_Xuat_Solid_Ket_Cau_Ao_Duong_Command.ThucHienTrichXuatSolid(
                     _db,
                     _ed,
@@ -1964,7 +1986,12 @@ namespace MyFirstProject.Civil_Tool_2
                     {
                         if (step <= progressBar.Maximum) progressBar.Value = step;
                         lblStatus.Text = statusText;
-                        System.Windows.Forms.Application.DoEvents();
+                        if (step != lastUiStep || uiThrottleSw.ElapsedMilliseconds >= 120)
+                        {
+                            lastUiStep = step;
+                            uiThrottleSw.Restart();
+                            System.Windows.Forms.Application.DoEvents();
+                        }
                     });
 
                 if (result.Success)

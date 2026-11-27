@@ -417,7 +417,8 @@ namespace MyFirstProject.Civil_Tool_2
                 OutputFilePath = path,
                 OverwriteExisting = chkOverwriteExisting.Checked,
                 OpenAfterExport = chkOpenAfterExport.Checked,
-                OpenFolderAfterExport = chkOpenFolderAfterExport.Checked
+                OpenFolderAfterExport = chkOpenFolderAfterExport.Checked,
+                UseFastChunkedEngine = chkUseFastChunkedSolid?.Checked ?? true
             };
             return true;
         }
