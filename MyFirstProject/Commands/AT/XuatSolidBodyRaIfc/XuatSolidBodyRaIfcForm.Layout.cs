@@ -118,20 +118,22 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
                 "Rất mịn (Mặt cong tròn)");
 
             cboOutputUnit = CreateDropDown(
-                "Mét (m)",
-                "Milimét (mm)",
-                "Tự động theo đơn vị bản vẽ (INSUNITS)");
+                "Giữ 1:1 — Xuất đơn vị Mét (m) (Khuyến nghị)",
+                "Giữ 1:1 — Xuất đơn vị Milimét (mm)",
+                "Quy đổi theo INSUNITS bản vẽ → Mét (m)",
+                "Quy đổi theo INSUNITS bản vẽ → Milimét (mm)");
 
             TableLayoutPanel twoColGrid = CreateTwoPairGrid(toolTip,
                 "Phiên bản IFC:", cboSchema, "IFC4 dùng IfcTriangulatedFaceSet nhẹ và hiện đại; IFC2X3 dùng FacetedBrep cho phần mềm cũ",
                 "IFC Class:", cboIfcClass, "Loại thực thể BIM mặc định gán cho các khối Solid/Body",
                 "Độ mịn lưới:", cboMeshQuality, "Kiểm soát độ chia lưới tam giác cho các mặt cong của Solid/Body",
-                "Đơn vị xuất:", cboOutputUnit, "Đơn vị độ dài ghi vào file IFC");
+                "Đơn vị xuất:", cboOutputUnit, "Giữ nguyên 1:1 giá trị tọa độ bản vẽ hoặc nhân hệ số quy đổi theo INSUNITS");
 
             cboCoordMode = CreateDropDown(
-                "Tự động dịch tâm + MapConversion (Khuyến nghị cho VN-2000)",
-                "Giữ nguyên tọa độ tuyệt đối",
-                "Dịch về gốc (0,0,0) (Không ghi MapConversion)");
+                "Giữ nguyên tọa độ tuyệt đối bản vẽ (Khuyến nghị)",
+                "Đặt tọa độ lớn tại IfcSite LocalPlacement (Đúng tọa độ + chống rung)",
+                "Dịch về tâm + ghi IfcMapConversion (GIS / IFC4)",
+                "Dịch về gốc (0,0,0) (Bỏ tọa độ gốc bản vẽ)");
 
             cboGroupingMode = CreateDropDown(
                 "1 tầng (Default Storey) + Nhóm IfcGroup theo Layer",

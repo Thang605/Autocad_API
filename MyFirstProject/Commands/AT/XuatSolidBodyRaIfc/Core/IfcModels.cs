@@ -169,6 +169,10 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc.Core
         public long TotalTriangles { get; set; }
         public long FileSizeBytes { get; set; }
         public Vec3 AppliedOffset { get; set; }
+        public Vec3 WorldMin { get; set; }
+        public Vec3 WorldMax { get; set; }
+        public double UnitScale { get; set; } = 1.0;
+        public string DrawingInsunits { get; set; } = "";
         public List<string> Warnings { get; } = new List<string>();
     }
 }

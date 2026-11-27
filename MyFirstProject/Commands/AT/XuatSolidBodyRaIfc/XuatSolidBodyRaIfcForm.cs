@@ -201,14 +201,15 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
         private void UpdateScopeState()
         {
             bool isSelectedMode = cboScope.SelectedIndex == (int)IfcSourceScope.SelectedEntities;
+            string insunitsText = _db.Insunits.ToString();
             if (isSelectedMode)
             {
-                lblSourceSummary.Text = $"Đã chọn thủ công: {_sourceIds.Count} đối tượng";
+                lblSourceSummary.Text = $"Đã chọn thủ công: {_sourceIds.Count} đối tượng | INSUNITS: {insunitsText}";
             }
             else
             {
                 lblSourceSummary.Text =
-                    $"ModelSpace: {_modelSolidCount} Solid3d, {_modelBodyCount} Body, {_modelOtherCount} Surface/Mesh (+ Block nếu bật)";
+                    $"ModelSpace: {_modelSolidCount} Solid3d, {_modelBodyCount} Body, {_modelOtherCount} Surface/Mesh (+ Block) | INSUNITS: {insunitsText}";
             }
         }
     }

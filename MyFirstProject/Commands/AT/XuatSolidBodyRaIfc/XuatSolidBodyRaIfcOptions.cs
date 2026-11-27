@@ -27,16 +27,18 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
 
     public enum IfcCoordinateMode
     {
-        AutoShiftWithMapConversion,
         KeepWorldCoordinates,
+        SiteLocalPlacement,
+        ShiftWithMapConversion,
         ShiftToOriginOnly
     }
 
     public enum IfcOutputUnit
     {
-        Meters,
-        Millimeters,
-        AutoFromDrawing
+        Keep1To1Meters,
+        Keep1To1Millimeters,
+        ConvertByInsunitsToMeters,
+        ConvertByInsunitsToMillimeters
     }
 
     public enum IfcGroupingMode
@@ -80,8 +82,8 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
         public IfcSchemaVersion SchemaVersion { get; set; } = IfcSchemaVersion.Ifc4;
         public string DefaultIfcClass { get; set; } = "IfcBuildingElementProxy";
         public IfcMeshQuality MeshQuality { get; set; } = IfcMeshQuality.Standard;
-        public IfcOutputUnit OutputUnit { get; set; } = IfcOutputUnit.Meters;
-        public IfcCoordinateMode CoordinateMode { get; set; } = IfcCoordinateMode.AutoShiftWithMapConversion;
+        public IfcOutputUnit OutputUnit { get; set; } = IfcOutputUnit.Keep1To1Meters;
+        public IfcCoordinateMode CoordinateMode { get; set; } = IfcCoordinateMode.KeepWorldCoordinates;
         public IfcGroupingMode GroupingMode { get; set; } = IfcGroupingMode.SingleStoreyWithLayerGroups;
 
         public bool ExportAecPropertySets { get; set; } = true;

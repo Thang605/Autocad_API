@@ -26,6 +26,8 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
 
             double unitScale = ResolveUnitScale(db.Insunits, options.OutputUnit, out bool outputInMeters);
             _lastOutputIsMillimeters = !outputInMeters;
+            result.UnitScale = unitScale;
+            result.DrawingInsunits = db.Insunits.ToString();
 
             using (Transaction tr = db.TransactionManager.StartTransaction())
             {
@@ -63,8 +65,10 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
                 return result;
             }
 
-            Vec3 offset = ComputeAndApplyCoordinateShift(items, options.CoordinateMode, outputInMeters);
+            Vec3 offset = ComputeAndApplyCoordinateShift(items, options.CoordinateMode, outputInMeters, out Vec3 worldMin, out Vec3 worldMax);
             result.AppliedOffset = offset;
+            result.WorldMin = worldMin;
+            result.WorldMax = worldMax;
             result.ExportedCount = items.Count;
 
             using (var writer = new IfcWriter(options.OutputFilePath, options, outputInMeters, offset))
@@ -114,13 +118,12 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
         private static Vec3 ComputeAndApplyCoordinateShift(
             List<IfcExportItem> items,
             IfcCoordinateMode mode,
-            bool outputInMeters)
+            bool outputInMeters,
+            out Vec3 worldMin,
+            out Vec3 worldMax)
         {
-            if (mode == IfcCoordinateMode.KeepWorldCoordinates)
-                return new Vec3(0.0, 0.0, 0.0);
-
-            double minX = double.MaxValue, minY = double.MaxValue;
-            double maxX = double.MinValue, maxY = double.MinValue;
+            double minX = double.MaxValue, minY = double.MaxValue, minZ = double.MaxValue;
+            double maxX = double.MinValue, maxY = double.MinValue, maxZ = double.MinValue;
             bool hasPt = false;
 
             foreach (IfcExportItem item in items)
@@ -130,18 +133,31 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
                     hasPt = true;
                     if (v.X < minX) minX = v.X;
                     if (v.Y < minY) minY = v.Y;
+                    if (v.Z < minZ) minZ = v.Z;
                     if (v.X > maxX) maxX = v.X;
                     if (v.Y > maxY) maxY = v.Y;
+                    if (v.Z > maxZ) maxZ = v.Z;
                 }
             }
 
-            if (!hasPt) return new Vec3(0.0, 0.0, 0.0);
+            if (!hasPt)
+            {
+                worldMin = default;
+                worldMax = default;
+                return new Vec3(0.0, 0.0, 0.0);
+            }
+
+            worldMin = new Vec3(minX, minY, minZ);
+            worldMax = new Vec3(maxX, maxY, maxZ);
+
+            if (mode == IfcCoordinateMode.KeepWorldCoordinates)
+                return new Vec3(0.0, 0.0, 0.0);
 
             double cx = (minX + maxX) * 0.5;
             double cy = (minY + maxY) * 0.5;
-            double threshold = outputInMeters ? 10_000.0 : 10_000_000.0;
+            double threshold = outputInMeters ? 1_000.0 : 1_000_000.0;
 
-            if (mode == IfcCoordinateMode.AutoShiftWithMapConversion
+            if ((mode == IfcCoordinateMode.SiteLocalPlacement || mode == IfcCoordinateMode.ShiftWithMapConversion)
                 && Math.Abs(cx) < threshold && Math.Abs(cy) < threshold)
             {
                 return new Vec3(0.0, 0.0, 0.0);
@@ -173,17 +189,24 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
                 UnitsValue.Yards => 0.9144,
                 UnitsValue.Miles => 1609.344,
                 UnitsValue.USSurveyFeet => 1200.0 / 3937.0,
-                _ => 1.0 // Undefined ở hạ tầng/Civil 3D Việt Nam mặc định hiểu là Mét
+                _ => 1.0
             };
 
-            outputInMeters = outputUnit switch
+            switch (outputUnit)
             {
-                IfcOutputUnit.Millimeters => false,
-                IfcOutputUnit.AutoFromDrawing => insunits != UnitsValue.Millimeters,
-                _ => true
-            };
-
-            return outputInMeters ? drawingToMeters : drawingToMeters * 1000.0;
+                case IfcOutputUnit.Keep1To1Millimeters:
+                    outputInMeters = false;
+                    return 1.0;
+                case IfcOutputUnit.ConvertByInsunitsToMeters:
+                    outputInMeters = true;
+                    return drawingToMeters;
+                case IfcOutputUnit.ConvertByInsunitsToMillimeters:
+                    outputInMeters = false;
+                    return drawingToMeters * 1000.0;
+                default: // Keep1To1Meters
+                    outputInMeters = true;
+                    return 1.0;
+            }
         }
 
         private static void WriteReport(Editor ed, XuatSolidBodyRaIfcOptions options, IfcExportResult result, bool outputInMeters)
@@ -195,12 +218,13 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
 
             ed.WriteMessage("\n=======================================================");
             ed.WriteMessage($"\n[AT_Xuat_Solid_Body_Ra_Ifc] Đã xuất thành công: {result.OutputPath}");
-            ed.WriteMessage($"\n  • Schema / Đơn vị: {IfcStepFormatter.GetSchemaHeaderName(options.SchemaVersion)} | {unitText}");
+            ed.WriteMessage($"\n  • Schema / Đơn vị: {IfcStepFormatter.GetSchemaHeaderName(options.SchemaVersion)} | {unitText} (INSUNITS={result.DrawingInsunits}, Scale={result.UnitScale:G6})");
             ed.WriteMessage($"\n  • Đối tượng xuất:  {result.ExportedCount} (Solid3d: {result.SolidCount}, Body: {result.BodyCount}, Khác: {result.OtherCount})");
             ed.WriteMessage($"\n  • Tổng tam giác:   {result.TotalTriangles:N0} | Dung lượng: {sizeText}");
+            ed.WriteMessage($"\n  • Phạm vi tọa độ:  Min({result.WorldMin.X:F3}, {result.WorldMin.Y:F3}, {result.WorldMin.Z:F3}) -> Max({result.WorldMax.X:F3}, {result.WorldMax.Y:F3}, {result.WorldMax.Z:F3})");
             if (Math.Abs(result.AppliedOffset.X) > 1e-6 || Math.Abs(result.AppliedOffset.Y) > 1e-6)
             {
-                ed.WriteMessage($"\n  • Dịch tọa độ lớn: dX={result.AppliedOffset.X:F3}, dY={result.AppliedOffset.Y:F3} (bảo toàn qua MapConversion/Site)");
+                ed.WriteMessage($"\n  • Chế độ tọa độ:   {options.CoordinateMode} | dX={result.AppliedOffset.X:F3}, dY={result.AppliedOffset.Y:F3}");
             }
             if (result.SkippedCount > 0)
             {

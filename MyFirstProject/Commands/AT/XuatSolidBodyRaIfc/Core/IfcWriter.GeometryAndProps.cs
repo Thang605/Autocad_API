@@ -8,7 +8,7 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc.Core
 {
     internal sealed partial class IfcWriter
     {
-        private int WriteExportItem(IfcExportItem item)
+        private int WriteExportItem(IfcExportItem item, int storeyPlacementId)
         {
             int geomId = _options.SchemaVersion == IfcSchemaVersion.Ifc2x3
                 ? WriteFacetedBrepGeometry(item.Mesh)
@@ -22,9 +22,10 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc.Core
             string repType = _options.SchemaVersion == IfcSchemaVersion.Ifc2x3 ? "Brep" : "Tessellation";
             int shapeRepId = WriteEntity($"IFCSHAPEREPRESENTATION(#{_bodySubContextId},'Body','{repType}',(#{geomId}))");
             int prodShapeId = WriteEntity($"IFCPRODUCTDEFINITIONSHAPE($,$,(#{shapeRepId}))");
+            int productPlacementId = WriteEntity($"IFCLOCALPLACEMENT(#{storeyPlacementId},#{_originAxisId})");
 
             string normalizedClass = ResolveIfcClassName(item.IfcClass, _options.SchemaVersion);
-            int productId = WriteProductEntity(normalizedClass, item, prodShapeId);
+            int productId = WriteProductEntity(normalizedClass, item, productPlacementId, prodShapeId);
 
             foreach (IfcPropertySetData pset in item.PropertySets)
             {
@@ -145,7 +146,7 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc.Core
             };
         }
 
-        private int WriteProductEntity(string upperClass, IfcExportItem item, int prodShapeId)
+        private int WriteProductEntity(string upperClass, IfcExportItem item, int productPlacementId, int prodShapeId)
         {
             string guid = Q(item.GlobalId);
             string name = Q(item.Name);
@@ -153,7 +154,7 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc.Core
             string objType = IfcStepFormatter.OptionalQuote(item.LayerName);
             string tag = IfcStepFormatter.OptionalQuote(item.Tag);
 
-            string baseArgs = $"{guid},#{_ownerHistoryId},{name},{desc},{objType},#{_sharedPlacementId},#{prodShapeId},{tag}";
+            string baseArgs = $"{guid},#{_ownerHistoryId},{name},{desc},{objType},#{productPlacementId},#{prodShapeId},{tag}";
 
             if (_options.SchemaVersion == IfcSchemaVersion.Ifc2x3)
             {

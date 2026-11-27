@@ -21,7 +21,9 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc.Core
         private int _nextId = 1;
         private int _ownerHistoryId;
         private int _bodySubContextId;
-        private int _sharedPlacementId;
+        private int _originAxisId;
+        private int _sitePlacementId;
+        private int _buildingPlacementId;
         private int _siteId;
         private int _buildingId;
 
@@ -54,7 +56,7 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc.Core
 
             foreach (var bucket in storeyGroups)
             {
-                int storeyId = WriteStorey(bucket.StoreyName);
+                int storeyId = WriteStorey(bucket.StoreyName, out int storeyPlacementId);
                 storeyIds.Add(storeyId);
 
                 var productIdsInStorey = new List<int>(bucket.Items.Count);
@@ -62,7 +64,7 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc.Core
                 {
                     if (item.Mesh.Vertices.Count == 0 || item.Mesh.Triangles.Count == 0) continue;
 
-                    int productId = WriteExportItem(item);
+                    int productId = WriteExportItem(item, storeyPlacementId);
                     productIdsInStorey.Add(productId);
 
                     if (!layerBuckets.TryGetValue(item.LayerName, out var layerList))
@@ -130,23 +132,29 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc.Core
             int originPtId = WriteEntity("IFCCARTESIANPOINT((0.,0.,0.))");
             int dirZId = WriteEntity("IFCDIRECTION((0.,0.,1.))");
             int dirXId = WriteEntity("IFCDIRECTION((1.,0.,0.))");
-            int worldAxisId = WriteEntity($"IFCAXIS2PLACEMENT3D(#{originPtId},#{dirZId},#{dirXId})");
-            _sharedPlacementId = WriteEntity($"IFCLOCALPLACEMENT($,#{worldAxisId})");
+            _originAxisId = WriteEntity($"IFCAXIS2PLACEMENT3D(#{originPtId},#{dirZId},#{dirXId})");
 
-            int ctxId = WriteEntity($"IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-05,#{worldAxisId},$)");
+            int ctxId = WriteEntity($"IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-05,#{_originAxisId},$)");
             _bodySubContextId = WriteEntity($"IFCGEOMETRICREPRESENTATIONSUBCONTEXT('Body','Model',*,*,*,*,#{ctxId},$,.MODEL_VIEW.,$)");
 
             bool hasOffset = Math.Abs(_offset.X) > 1e-6 || Math.Abs(_offset.Y) > 1e-6 || Math.Abs(_offset.Z) > 1e-6;
-            int sitePlacementId = _sharedPlacementId;
+            _sitePlacementId = WriteEntity($"IFCLOCALPLACEMENT($,#{_originAxisId})");
 
-            if (hasOffset && _options.CoordinateMode == IfcCoordinateMode.AutoShiftWithMapConversion)
+            if (hasOffset && _options.CoordinateMode == IfcCoordinateMode.SiteLocalPlacement)
+            {
+                int sitePtId = WriteEntity(
+                    $"IFCCARTESIANPOINT(({IfcStepFormatter.NumHighPrecision(_offset.X)},{IfcStepFormatter.NumHighPrecision(_offset.Y)},{IfcStepFormatter.NumHighPrecision(_offset.Z)}))");
+                int siteAxisId = WriteEntity($"IFCAXIS2PLACEMENT3D(#{sitePtId},#{dirZId},#{dirXId})");
+                _sitePlacementId = WriteEntity($"IFCLOCALPLACEMENT($,#{siteAxisId})");
+            }
+            else if (hasOffset && _options.CoordinateMode == IfcCoordinateMode.ShiftWithMapConversion)
             {
                 if (_options.SchemaVersion == IfcSchemaVersion.Ifc2x3)
                 {
                     int sitePtId = WriteEntity(
                         $"IFCCARTESIANPOINT(({IfcStepFormatter.NumHighPrecision(_offset.X)},{IfcStepFormatter.NumHighPrecision(_offset.Y)},{IfcStepFormatter.NumHighPrecision(_offset.Z)}))");
                     int siteAxisId = WriteEntity($"IFCAXIS2PLACEMENT3D(#{sitePtId},#{dirZId},#{dirXId})");
-                    sitePlacementId = WriteEntity($"IFCLOCALPLACEMENT($,#{siteAxisId})");
+                    _sitePlacementId = WriteEntity($"IFCLOCALPLACEMENT($,#{siteAxisId})");
                 }
                 else
                 {
@@ -156,13 +164,15 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc.Core
                 }
             }
 
+            _buildingPlacementId = WriteEntity($"IFCLOCALPLACEMENT(#{_sitePlacementId},#{_originAxisId})");
+
             string projName = string.IsNullOrWhiteSpace(_options.ProjectName) ? "CAD Export Project" : _options.ProjectName;
             string siteName = string.IsNullOrWhiteSpace(_options.SiteName) ? "Site" : _options.SiteName;
             string bldName = string.IsNullOrWhiteSpace(_options.BuildingName) ? "Model" : _options.BuildingName;
 
             int projectId = WriteEntity($"IFCPROJECT({Q(IfcGuid.NewGuid())},#{_ownerHistoryId},{Q(projName)},$,$,$,$,(#{ctxId}),#{unitAssignId})");
-            _siteId = WriteEntity($"IFCSITE({Q(IfcGuid.NewGuid())},#{_ownerHistoryId},{Q(siteName)},$,$,#{sitePlacementId},$,$,.ELEMENT.,$,$,$,$,$)");
-            _buildingId = WriteEntity($"IFCBUILDING({Q(IfcGuid.NewGuid())},#{_ownerHistoryId},{Q(bldName)},$,$,#{_sharedPlacementId},$,$,.ELEMENT.,$,$,$)");
+            _siteId = WriteEntity($"IFCSITE({Q(IfcGuid.NewGuid())},#{_ownerHistoryId},{Q(siteName)},$,$,#{_sitePlacementId},$,$,.ELEMENT.,$,$,$,$,$)");
+            _buildingId = WriteEntity($"IFCBUILDING({Q(IfcGuid.NewGuid())},#{_ownerHistoryId},{Q(bldName)},$,$,#{_buildingPlacementId},$,$,.ELEMENT.,$,$,$)");
 
             WriteEntity($"IFCRELAGGREGATES({Q(IfcGuid.NewGuid())},#{_ownerHistoryId},'ProjectContainer',$,#{projectId},(#{_siteId}))");
             WriteEntity($"IFCRELAGGREGATES({Q(IfcGuid.NewGuid())},#{_ownerHistoryId},'SiteContainer',$,#{_siteId},(#{_buildingId}))");
@@ -185,9 +195,10 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc.Core
             };
         }
 
-        private int WriteStorey(string storeyName)
+        private int WriteStorey(string storeyName, out int storeyPlacementId)
         {
-            return WriteEntity($"IFCBUILDINGSTOREY({Q(IfcGuid.NewGuid())},#{_ownerHistoryId},{Q(storeyName)},$,$,#{_sharedPlacementId},$,$,.ELEMENT.,0.)");
+            storeyPlacementId = WriteEntity($"IFCLOCALPLACEMENT(#{_buildingPlacementId},#{_originAxisId})");
+            return WriteEntity($"IFCBUILDINGSTOREY({Q(IfcGuid.NewGuid())},#{_ownerHistoryId},{Q(storeyName)},$,$,#{storeyPlacementId},$,$,.ELEMENT.,0.)");
         }
 
         private void WriteLayerGroups(Dictionary<string, List<int>> layerBuckets)
