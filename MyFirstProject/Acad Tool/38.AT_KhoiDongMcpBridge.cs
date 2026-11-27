@@ -337,7 +337,10 @@ namespace Civil3DCsharp
 
                 // 6. Phân loại risk và kiểm quyền theo McpAccessMode
                 string effectiveAction = ResolveEffectiveAction(path, root, queryAction);
-                bool defaultDryRun = path == "/bulk" && (effectiveAction == "modify_where" || effectiveAction == "layer_merge");
+                bool defaultDryRun =
+                    (path == "/bulk" && (effectiveAction == "modify_where" || effectiveAction == "layer_merge")) ||
+                    (path == "/civil" && effectiveAction == "apply_cogo_csv") ||
+                    (path == "/manage" && effectiveAction.StartsWith("civil") && effectiveAction.EndsWith("apply_cogo_csv"));
                 bool dryRun = root.ValueKind == JsonValueKind.Object ? GetBool(root, "dry_run", defaultDryRun) : defaultDryRun;
                 bool clearBeforeDraw = path == "/draw" && root.ValueKind == JsonValueKind.Object && GetBool(root, "clear_before_draw", false);
                 bool hasWriteSideEffect = DetectWriteSideEffect(path, effectiveAction, root);
@@ -492,7 +495,7 @@ namespace Civil3DCsharp
                     ExpectedDocId = string.IsNullOrWhiteSpace(expectedDocId) ? null : expectedDocId,
                     ExpectedRevision = expectedRevision,
                     IsMutation = isMutation,
-                    RequiresUndoCommandContext = isMutation && path != "/lisp",
+                    RequiresUndoCommandContext = isMutation && path != "/lisp" && path != "/export-pdf",
                     StrictDocumentMatch = isMutation,
                     TrackInJournal = isMutation
                 };
@@ -504,7 +507,7 @@ namespace Civil3DCsharp
                 }
                 else if (path == "/civil")
                 {
-                    dispatched = await ExecuteViaGateAsync(dispatchOpt, doc => ExecuteCivilRequest(doc, body, queryAction, queryTarget), bridgeCt).ConfigureAwait(false);
+                    dispatched = await ExecuteViaGateAsync(dispatchOpt, doc => ExecuteCivilRequest(doc, body, queryAction, queryTarget, dryRun, confirmToken), bridgeCt).ConfigureAwait(false);
                 }
                 else if (path == "/clear" && method == "POST")
                 {
@@ -533,7 +536,7 @@ namespace Civil3DCsharp
                 }
                 else if (path == "/manage" && method == "POST")
                 {
-                    dispatched = await ExecuteViaGateAsync(dispatchOpt, doc => ExecuteManageRequest(doc, body), bridgeCt).ConfigureAwait(false);
+                    dispatched = await ExecuteViaGateAsync(dispatchOpt, doc => ExecuteManageRequest(doc, body, dryRun, confirmToken), bridgeCt).ConfigureAwait(false);
                 }
                 else if (path == "/table" && method == "POST")
                 {
@@ -546,6 +549,10 @@ namespace Civil3DCsharp
                 else if (path == "/bulk" && method == "POST")
                 {
                     dispatched = await ExecuteViaGateAsync(dispatchOpt, doc => ExecuteBulkRequest(doc, body, queryAction, dryRun, confirmToken), bridgeCt).ConfigureAwait(false);
+                }
+                else if (path == "/export-pdf" && method == "POST")
+                {
+                    dispatched = await ExecuteViaGateAsync(dispatchOpt, doc => ExecuteExportPdfRequest(doc, body), bridgeCt).ConfigureAwait(false);
                 }
                 else
                 {
@@ -593,7 +600,8 @@ namespace Civil3DCsharp
                    (path == "/manage" && method == "POST") ||
                    (path == "/table" && method == "POST") ||
                    (path == "/propsets" && method == "POST") ||
-                   (path == "/bulk" && method == "POST");
+                   (path == "/bulk" && method == "POST") ||
+                   (path == "/export-pdf" && method == "POST");
         }
 
         private static string ResolveEffectiveAction(string path, JsonElement root, string queryAction)
@@ -833,7 +841,7 @@ namespace Civil3DCsharp
             return new { status = "success", deleted_count = count };
         }
 
-        private static object ExecuteManageRequest(Document doc, string body)
+        private static object ExecuteManageRequest(Document doc, string body, bool dryRun = false, string confirmToken = "")
         {
             using JsonDocument jdoc = JsonDocument.Parse(body);
             string act = GetStr(jdoc.RootElement, "action", "").ToLowerInvariant();
@@ -844,7 +852,7 @@ namespace Civil3DCsharp
                 string subAction = act.Contains(':') ? act.Substring(act.IndexOf(':') + 1) : act.Replace("civil_", "").Replace("civil", "");
                 if (string.IsNullOrWhiteSpace(subAction)) subAction = "inspect";
                 string extraJson = (!string.IsNullOrWhiteSpace(fpath) && fpath.TrimStart().StartsWith("{")) ? fpath : body;
-                return ExecuteCivilRequest(doc, extraJson, subAction, fpath);
+                return ExecuteCivilRequest(doc, extraJson, subAction, fpath, dryRun, confirmToken);
             }
 
             if (act == "zoom_extents")
@@ -1079,7 +1087,13 @@ namespace Civil3DCsharp
             return activeDoc;
         }
 
-        private static object ExecuteCivilRequest(Document activeDoc, string bodyJson, string queryAction, string queryTarget)
+        private static object ExecuteCivilRequest(
+            Document activeDoc,
+            string bodyJson,
+            string queryAction,
+            string queryTarget,
+            bool? dryRunArg = null,
+            string? confirmTokenArg = null)
         {
             using JsonDocument jdoc = JsonDocument.Parse(string.IsNullOrWhiteSpace(bodyJson) ? "{}" : bodyJson);
             JsonElement root = jdoc.RootElement;
@@ -1087,8 +1101,14 @@ namespace Civil3DCsharp
             string action = GetStr(root, "action", queryAction).Trim().ToLowerInvariant();
             if (string.IsNullOrWhiteSpace(action)) action = "inspect";
 
+            bool defaultDry = action == "apply_cogo_csv";
+            bool dryRun = dryRunArg ?? (root.ValueKind == JsonValueKind.Object ? GetBool(root, "dry_run", defaultDry) : defaultDry);
+            string confirmToken = !string.IsNullOrWhiteSpace(confirmTokenArg)
+                ? confirmTokenArg.Trim()
+                : (root.ValueKind == JsonValueKind.Object ? GetStr(root, "confirmation_token", "").Trim() : "");
+
             bool hasWrite = DetectWriteSideEffect("/civil", action, root);
-            McpOperationRisk civilRisk = McpBridgePolicy.ClassifyRequest("/civil", action, false, hasWrite);
+            McpOperationRisk civilRisk = McpBridgePolicy.ClassifyRequest("/civil", action, false, hasWrite, dryRun);
             Document doc = ResolveCivilTargetDocument(activeDoc, root, strictExactOnly: civilRisk != McpOperationRisk.Read);
             bool needExtraLock = (doc != activeDoc);
             DocumentLock? extraLock = needExtraLock ? doc.LockDocument() : null;
@@ -1153,11 +1173,17 @@ namespace Civil3DCsharp
                     case "update_schedule_tables":
                         return ExecutePropertySetFromCivil(doc, root, action);
 
+                    case "export_cogo_csv":
+                        return ExecuteCivilExportCogoCsv(doc, root);
+
+                    case "apply_cogo_csv":
+                        return ExecuteCivilApplyCogoCsv(doc, root, bodyJson, dryRun, confirmToken);
+
                     default:
                         throw new McpHttpException(
                             400,
                             "invalid_action",
-                            $"Action Civil 3D không hợp lệ: '{action}'. Hãy dùng một trong các action được hỗ trợ (inspect, summary, stake_report, check_surfaces, rebuild, sync_fl_surfaces, test_fl_dynamic_sync, query_elevation, adjust_profile, adjust_sample_lines, property_sets/schedule_tables).",
+                            $"Action Civil 3D không hợp lệ: '{action}'. Hãy dùng một trong các action được hỗ trợ (inspect, summary, stake_report, check_surfaces, rebuild, sync_fl_surfaces, test_fl_dynamic_sync, query_elevation, adjust_profile, adjust_sample_lines, export_cogo_csv, apply_cogo_csv, property_sets/schedule_tables).",
                             new Dictionary<string, object?> { ["invalid_action"] = action, ["nothing_ran"] = true });
                 }
             }

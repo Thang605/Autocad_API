@@ -746,6 +746,201 @@ try
     var truncDimReport = McpDimensionTruthCore.Evaluate(dimCases, tolerance: 0.01, maxIssues: 3);
     Check(truncDimReport.Truncated && truncDimReport.Issues.Count == 3 && truncDimReport.IssueCount > 3,
         "DimensionTruthCore tôn trọng maxIssues và bật cờ Truncated");
+
+    // =========================================================================
+    // 8. McpBridgePolicy (Gói 3: /export-pdf & /civil COGO CSV)
+    // =========================================================================
+    Console.WriteLine("\n--- [8] McpBridgePolicy (Gói 3) ---");
+    var pdfRisk = McpBridgePolicy.ClassifyRequest("/export-pdf", null);
+    Check(pdfRisk == McpOperationRisk.SafeWrite, "Classify /export-pdf -> SafeWrite");
+    Check(!McpBridgePolicy.EvaluateAccess(McpAccessMode.ReadOnly, pdfRisk, "/export-pdf").Allowed,
+        "ReadOnly chặn 403 /export-pdf");
+    Check(McpBridgePolicy.EvaluateAccess(McpAccessMode.SafeWrite, pdfRisk, "/export-pdf").Allowed,
+        "SafeWrite cho phép /export-pdf");
+
+    var expCsvRisk = McpBridgePolicy.ClassifyRequest("/civil", "export_cogo_csv");
+    Check(expCsvRisk == McpOperationRisk.SafeWrite, "Classify /civil export_cogo_csv -> SafeWrite");
+    Check(!McpBridgePolicy.EvaluateAccess(McpAccessMode.ReadOnly, expCsvRisk, "/civil:export_cogo_csv").Allowed,
+        "ReadOnly chặn 403 /civil:export_cogo_csv");
+    Check(McpBridgePolicy.EvaluateAccess(McpAccessMode.SafeWrite, expCsvRisk, "/civil:export_cogo_csv").Allowed,
+        "SafeWrite cho phép /civil:export_cogo_csv");
+
+    var applyDryRisk = McpBridgePolicy.ClassifyRequest("/civil", "apply_cogo_csv", dryRun: true);
+    var applyWriteRisk = McpBridgePolicy.ClassifyRequest("/civil", "apply_cogo_csv", dryRun: false);
+    Check(applyDryRisk == McpOperationRisk.Read, "Classify /civil apply_cogo_csv (dryRun=true) -> Read");
+    Check(applyWriteRisk == McpOperationRisk.SafeWrite, "Classify /civil apply_cogo_csv (dryRun=false) -> SafeWrite");
+    Check(McpBridgePolicy.EvaluateAccess(McpAccessMode.ReadOnly, applyDryRisk, "/civil:apply_cogo_csv").Allowed,
+        "ReadOnly cho phép /civil:apply_cogo_csv khi dryRun=true");
+    Check(!McpBridgePolicy.EvaluateAccess(McpAccessMode.ReadOnly, applyWriteRisk, "/civil:apply_cogo_csv").Allowed,
+        "ReadOnly chặn 403 /civil:apply_cogo_csv khi dryRun=false");
+
+    Check(McpBridgePolicy.ClassifyRequest("/manage", "civil:apply_cogo_csv", dryRun: true) == McpOperationRisk.Read,
+        "Classify /manage civil:apply_cogo_csv (dryRun=true) -> Read");
+    Check(McpBridgePolicy.ClassifyRequest("/manage", "civil:apply_cogo_csv", dryRun: false) == McpOperationRisk.SafeWrite,
+        "Classify /manage civil:apply_cogo_csv (dryRun=false) -> SafeWrite");
+    Check(McpBridgePolicy.ClassifyRequest("/manage", "civil:export_cogo_csv") == McpOperationRisk.SafeWrite,
+        "Classify /manage civil:export_cogo_csv -> SafeWrite");
+
+    // =========================================================================
+    // 9. McpCogoCsvCore (Gói 3: RFC 4180, Decimal Comma, Validation, Hash & DiffPlan)
+    // =========================================================================
+    Console.WriteLine("\n--- [9] McpCogoCsvCore (Gói 3) ---");
+    var cogoRows = new List<McpCogoPointRow>
+    {
+        new(102, 512345.678901, 2345678.123456, 15.25, "Coc \"A\", Km0+100", "P_102", "2A1"),
+        new(101, 512300.0, 2345600.5, -3.125, "Tim tuyen, mep trai", "P_101", "2A0"),
+        new(103, 512400.125, 2345700.75, 0.0, "=CMD|calc", "P_103", "2A2")
+    };
+    string snapHash = McpCogoCsvCore.ComputeSnapshotHash(cogoRows, "Meters", "doc-uuid-001");
+    string snapHashReordered = McpCogoCsvCore.ComputeSnapshotHash(new[] { cogoRows[2], cogoRows[0], cogoRows[1] }, "Meters", "doc-uuid-001");
+    Check(snapHash.Length == 64 && snapHash == snapHashReordered,
+        "ComputeSnapshotHash deterministic 64-hex không phụ thuộc thứ tự dòng");
+    Check(snapHash != McpCogoCsvCore.ComputeSnapshotHash(
+            new[] { cogoRows[0] with { Elevation = 15.26 }, cogoRows[1], cogoRows[2] }, "Meters", "doc-uuid-001"),
+        "ComputeSnapshotHash thay đổi khi đổi tọa độ/cao độ");
+    Check(snapHash != McpCogoCsvCore.ComputeSnapshotHash(cogoRows, "Feet", "doc-uuid-001"),
+        "ComputeSnapshotHash thay đổi khi đổi đơn vị (units)");
+    Check(snapHash != McpCogoCsvCore.ComputeSnapshotHash(cogoRows, "Meters", "doc-uuid-002"),
+        "ComputeSnapshotHash thay đổi khi đổi document_id");
+
+    // FormatCsv + ParseCsv round-trip chuẩn RFC 4180 kèm UTF-8 BOM & metadata
+    var expMeta = new McpCogoCsvMetadata("Meters", "doc-uuid-001", snapHash, "KhaoSat_G1", "2026-11-27T15:00:00Z");
+    string formattedCsv = McpCogoCsvCore.FormatCsv(cogoRows, expMeta);
+    Check(formattedCsv.StartsWith("# units=Meters;doc_id=doc-uuid-001;source_hash=" + snapHash + ";group=KhaoSat_G1;exported_utc=2026-11-27T15:00:00Z"),
+        "FormatCsv xuất đúng dòng metadata comment đầu file");
+    Check(formattedCsv.Contains("\"Coc \"\"A\"\", Km0+100\""),
+        "FormatCsv escape dấu phẩy & dấu nháy kép chuẩn RFC 4180");
+    Check(formattedCsv.Contains("'=CMD|calc"),
+        "FormatCsv neutralize formula bằng dấu nháy đơn qua McpFilePolicy.EscapeCsvCell");
+
+    string bomCsv = "\uFEFF" + formattedCsv;
+    var parsedRt = McpCogoCsvCore.ParseCsv(bomCsv);
+    Check(parsedRt.Ok && parsedRt.Rows.Count == 3, "ParseCsv đọc round-trip thành công kèm UTF-8 BOM");
+    Check(parsedRt.Metadata.Units == "Meters" && parsedRt.Metadata.DocumentId == "doc-uuid-001" &&
+          parsedRt.Metadata.SourceHash == snapHash && parsedRt.Metadata.GroupName == "KhaoSat_G1" &&
+          parsedRt.Metadata.ExportedUtc == "2026-11-27T15:00:00Z",
+        "ParseCsv khôi phục chính xác đầy đủ metadata comment");
+    Check(parsedRt.Rows[0].PointNumber == 101 && parsedRt.Rows[1].PointNumber == 102 && parsedRt.Rows[2].PointNumber == 103,
+        "FormatCsv + ParseCsv sắp tăng theo PointNumber chính xác");
+    Check(Math.Abs(parsedRt.Rows[1].Easting - 512345.678901) < 1e-6 &&
+          Math.Abs(parsedRt.Rows[1].Northing - 2345678.123456) < 1e-6 &&
+          Math.Abs(parsedRt.Rows[1].Elevation - 15.25) < 1e-6 &&
+          parsedRt.Rows[1].RawDescription == "Coc \"A\", Km0+100" &&
+          parsedRt.Rows[1].PointName == "P_102" && parsedRt.Rows[1].Handle == "2A1",
+        "ParseCsv bảo toàn nguyên vẹn tọa độ, dấu phẩy, dấu nháy kép và Handle sau round-trip");
+    Check(parsedRt.Rows[2].RawDescription == "'=CMD|calc",
+        "ParseCsv chấp nhận ô đã được neutralize bằng dấu nháy đơn dẫn đầu");
+
+    // ParseCsv với decimalComma=true: delimiter ';' và số thập phân dấu phẩy + dấu chấm hàng nghìn
+    string semiVnCsv = "# units=Meters;doc_id=doc-vn\r\n" +
+                       "PointNumber;Easting;Northing;Elevation;RawDescription;PointName\r\n" +
+                       "1;1.234,56;2.345.678,9;-12,5;\"Coc; 1,5m\";VN1\r\n" +
+                       "2;0,5;-0,25;100;\"Mo ta \"\"VN\"\"\";VN2\r\n";
+    var parsedSemi = McpCogoCsvCore.ParseCsv(semiVnCsv, decimalComma: true);
+    Check(parsedSemi.Ok && parsedSemi.Rows.Count == 2 &&
+          Math.Abs(parsedSemi.Rows[0].Easting - 1234.56) < 1e-6 &&
+          Math.Abs(parsedSemi.Rows[0].Northing - 2345678.9) < 1e-6 &&
+          Math.Abs(parsedSemi.Rows[0].Elevation - (-12.5)) < 1e-6 &&
+          parsedSemi.Rows[0].RawDescription == "Coc; 1,5m" &&
+          parsedSemi.Rows[1].RawDescription == "Mo ta \"VN\"",
+        "ParseCsv(decimalComma=true) phân tích đúng delimiter ';' và số 1.234,56 / -12,5");
+
+    string commaQuotedVnCsv = "PointNumber,Easting,Northing,Elevation,RawDescription\n" +
+                              "5,\"1.234,56\",\"-12,5\",\"0,75\",OK\n";
+    var parsedCommaVn = McpCogoCsvCore.ParseCsv(commaQuotedVnCsv, decimalComma: true);
+    Check(parsedCommaVn.Ok && parsedCommaVn.Rows.Count == 1 &&
+          Math.Abs(parsedCommaVn.Rows[0].Easting - 1234.56) < 1e-6 &&
+          Math.Abs(parsedCommaVn.Rows[0].Northing - (-12.5)) < 1e-6 &&
+          Math.Abs(parsedCommaVn.Rows[0].Elevation - 0.75) < 1e-6,
+        "ParseCsv(decimalComma=true) hỗ trợ delimiter ',' khi số thập phân nằm trong ngoặc kép");
+
+    var badDotInVn = McpCogoCsvCore.ParseCsv("PointNumber;Easting;Northing;Elevation\n1;12.34;10;5\n", decimalComma: true);
+    Check(!badDotInVn.Ok && badDotInVn.ErrorCode == "invalid_coordinate",
+        "ParseCsv(decimalComma=true) chặn số dùng dấu chấm thập phân '12.34' tránh hiểu nhầm thành 1234");
+    var badMixedVn = McpCogoCsvCore.ParseCsv("PointNumber;Easting;Northing;Elevation\n1;1,234.56;10;5\n", decimalComma: true);
+    Check(!badMixedVn.Ok && badMixedVn.ErrorCode == "invalid_coordinate",
+        "ParseCsv(decimalComma=true) chặn định dạng trộn '1,234.56'");
+
+    // Chặn NaN/Infinity, PointNumber == 0, trùng PointNumber, thiếu cột bắt buộc, formula injection
+    var pNan = McpCogoCsvCore.ParseCsv("PointNumber,Easting,Northing,Elevation\n1,NaN,200,10\n");
+    Check(!pNan.Ok && pNan.ErrorCode == "invalid_coordinate", "ParseCsv chặn tọa độ NaN");
+    var pInf = McpCogoCsvCore.ParseCsv("PointNumber,Easting,Northing,Elevation\n1,100,Infinity,10\n");
+    Check(!pInf.Ok && pInf.ErrorCode == "invalid_coordinate", "ParseCsv chặn tọa độ Infinity");
+    var pNegInf = McpCogoCsvCore.ParseCsv("PointNumber,Easting,Northing,Elevation\n1,100,200,-Infinity\n");
+    Check(!pNegInf.Ok && pNegInf.ErrorCode == "invalid_coordinate", "ParseCsv chặn tọa độ -Infinity");
+    var pZero = McpCogoCsvCore.ParseCsv("PointNumber,Easting,Northing,Elevation\n0,100,200,10\n");
+    Check(!pZero.Ok && pZero.ErrorCode == "invalid_point_number", "ParseCsv chặn PointNumber == 0");
+    var pDup = McpCogoCsvCore.ParseCsv("PointNumber,Easting,Northing,Elevation\n7,100,200,10\n7,101,201,11\n");
+    Check(!pDup.Ok && pDup.ErrorCode == "duplicate_point_number", "ParseCsv chặn trùng PointNumber");
+    var pMissingCol = McpCogoCsvCore.ParseCsv("PointNumber,Easting,Northing,RawDescription\n1,100,200,DESC\n");
+    Check(!pMissingCol.Ok && pMissingCol.ErrorCode == "missing_required_columns", "ParseCsv chặn thiếu cột bắt buộc (Elevation)");
+    var pColMismatch = McpCogoCsvCore.ParseCsv("PointNumber,Easting,Northing,Elevation\n1,100,200\n");
+    Check(!pColMismatch.Ok && pColMismatch.ErrorCode == "column_count_mismatch", "ParseCsv chặn dòng sai số lượng cột");
+
+    foreach (string evilFormula in new[] { "=CMD|' /C calc'!A0", "+SUM(A1:A2)", "@A1", "\t=1+1" })
+    {
+        string evilCsv = $"PointNumber,Easting,Northing,Elevation,RawDescription\n1,100,200,10,\"{evilFormula}\"\n";
+        var pEvil = McpCogoCsvCore.ParseCsv(evilCsv, rejectFormulaInjection: true);
+        Check(!pEvil.Ok && pEvil.ErrorCode == "formula_injection",
+            $"ParseCsv chặn formula injection trong RawDescription ('{evilFormula.Replace("\t", "\\t")}')");
+    }
+    var pEvilName = McpCogoCsvCore.ParseCsv("PointNumber,Easting,Northing,Elevation,RawDescription,PointName\n1,100,200,10,OK,=HYPERLINK(1)\n");
+    Check(!pEvilName.Ok && pEvilName.ErrorCode == "formula_injection",
+        "ParseCsv chặn formula injection trong PointName");
+
+    // BuildDiffPlan: update / create / unchanged, units_mismatch, stale_source_hash, create_not_allowed, PlanFingerprint
+    var currentPts = new List<McpCogoPointRow>
+    {
+        new(1, 100.0, 200.0, 10.0, "Goc1", "PT1", "H1"),
+        new(2, 110.0, 210.0, 11.0, "Goc2", "PT2", "H2")
+    };
+    string curHash = McpCogoCsvCore.ComputeSnapshotHash(currentPts, "Meters", "doc-diff-1");
+    var incomingPts = new List<McpCogoPointRow>
+    {
+        new(3, 120.0, 220.0, 12.0, "Moi3", "PT3", ""),          // create
+        new(1, 100.00005, 200.0, 10.0, "Goc1", "PT1", ""),      // unchanged (trong tolerance 1e-4)
+        new(2, 110.5, 210.0, 11.25, "Goc2_Moi", "PT2", "")      // update (easting, elevation, raw_description)
+    };
+
+    var planOk = McpCogoCsvCore.BuildDiffPlan(currentPts, incomingPts, "Meters", "doc-diff-1",
+        expectedUnits: "meters", expectedSourceHash: curHash, allowCreate: true);
+    Check(planOk.Ok && planOk.UpdateCount == 1 && planOk.CreateCount == 1 && planOk.UnchangedCount == 1 && planOk.Items.Count == 3,
+        "BuildDiffPlan phân loại đúng 1 update, 1 create, 1 unchanged");
+    var updItem = planOk.Items.FirstOrDefault(i => i.PointNumber == 2);
+    var creItem = planOk.Items.FirstOrDefault(i => i.PointNumber == 3);
+    var uncItem = planOk.Items.FirstOrDefault(i => i.PointNumber == 1);
+    Check(updItem != null && updItem.Action == "update" && updItem.Handle == "H2" &&
+          updItem.ChangedFields.Contains("easting") && updItem.ChangedFields.Contains("elevation") &&
+          updItem.ChangedFields.Contains("raw_description") && !updItem.ChangedFields.Contains("northing"),
+        "BuildDiffPlan ghi nhận chính xác Handle và danh sách ChangedFields cho dòng update");
+    Check(creItem != null && creItem.Action == "create" && uncItem != null && uncItem.Action == "unchanged",
+        "BuildDiffPlan phân loại chính xác create và unchanged trong ngưỡng coordTolerance");
+
+    // PlanFingerprint ổn định không phụ thuộc thứ tự dòng incoming, thay đổi khi sửa giá trị
+    var planReordered = McpCogoCsvCore.BuildDiffPlan(currentPts, new[] { incomingPts[2], incomingPts[1], incomingPts[0] },
+        "Meters", "doc-diff-1", expectedUnits: "Meters", expectedSourceHash: curHash, allowCreate: true);
+    Check(planOk.PlanFingerprint.Length == 64 && planOk.PlanFingerprint == planReordered.PlanFingerprint,
+        "BuildDiffPlan tạo PlanFingerprint 64-hex ổn định bất kể thứ tự dòng incoming");
+    var planChanged = McpCogoCsvCore.BuildDiffPlan(currentPts,
+        new[] { incomingPts[0] with { Elevation = 99.0 }, incomingPts[1], incomingPts[2] },
+        "Meters", "doc-diff-1", expectedUnits: "Meters", expectedSourceHash: curHash, allowCreate: true);
+    Check(planChanged.Ok && planChanged.PlanFingerprint != planOk.PlanFingerprint,
+        "BuildDiffPlan đổi PlanFingerprint khi nội dung kế hoạch thay đổi");
+
+    var planUnitsMismatch = McpCogoCsvCore.BuildDiffPlan(currentPts, incomingPts, "Meters", "doc-diff-1",
+        expectedUnits: "Feet", expectedSourceHash: curHash, allowCreate: true);
+    Check(!planUnitsMismatch.Ok && planUnitsMismatch.ErrorCode == "units_mismatch",
+        "BuildDiffPlan từ chối khi lệch đơn vị (units_mismatch)");
+
+    var planStaleHash = McpCogoCsvCore.BuildDiffPlan(currentPts, incomingPts, "Meters", "doc-diff-1",
+        expectedUnits: "Meters", expectedSourceHash: "0000000000000000000000000000000000000000000000000000000000000000", allowCreate: true);
+    Check(!planStaleHash.Ok && planStaleHash.ErrorCode == "stale_source_hash",
+        "BuildDiffPlan từ chối khi source_hash cũ/lệch (stale_source_hash)");
+
+    var planNoCreate = McpCogoCsvCore.BuildDiffPlan(currentPts, incomingPts, "Meters", "doc-diff-1",
+        expectedUnits: "Meters", expectedSourceHash: curHash, allowCreate: false);
+    Check(!planNoCreate.Ok && planNoCreate.ErrorCode == "create_not_allowed" && planNoCreate.CreateCount == 1,
+        "BuildDiffPlan từ chối khi có điểm mới mà allowCreate=false (create_not_allowed)");
 }
 finally
 {

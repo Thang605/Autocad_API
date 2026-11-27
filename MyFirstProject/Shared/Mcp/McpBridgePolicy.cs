@@ -169,6 +169,9 @@ namespace MyFirstProject.Shared.Mcp
                 case "/table":
                     return McpOperationRisk.SafeWrite;
 
+                case "/export-pdf":
+                    return McpOperationRisk.SafeWrite;
+
                 case "/propsets":
                     return act switch
                     {
@@ -182,7 +185,7 @@ namespace MyFirstProject.Shared.Mcp
                     if (act.StartsWith("civil"))
                     {
                         string sub = act.Contains(':') ? act.Substring(act.IndexOf(':') + 1) : act.Replace("civil_", "").Replace("civil", "");
-                        return ClassifyRequest("/civil", sub, clearBeforeDraw, hasWriteSideEffect);
+                        return ClassifyRequest("/civil", sub, clearBeforeDraw, hasWriteSideEffect, dryRun);
                     }
                     return McpOperationRisk.SafeWrite;
 
@@ -196,6 +199,8 @@ namespace MyFirstProject.Shared.Mcp
                         "stake_report" or "alignment_report" or "export_stakes" or "stations" =>
                             hasWriteSideEffect ? McpOperationRisk.SafeWrite : McpOperationRisk.Read,
                         "check_surfaces" => hasWriteSideEffect ? McpOperationRisk.SafeWrite : McpOperationRisk.Read,
+                        "export_cogo_csv" => McpOperationRisk.SafeWrite,
+                        "apply_cogo_csv" => dryRun ? McpOperationRisk.Read : McpOperationRisk.SafeWrite,
                         "test_fl_dynamic_sync" => McpOperationRisk.Destructive,
                         _ => McpOperationRisk.SafeWrite
                     };
