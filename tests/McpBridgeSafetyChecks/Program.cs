@@ -941,6 +941,226 @@ try
         expectedUnits: "Meters", expectedSourceHash: curHash, allowCreate: false);
     Check(!planNoCreate.Ok && planNoCreate.ErrorCode == "create_not_allowed" && planNoCreate.CreateCount == 1,
         "BuildDiffPlan từ chối khi có điểm mới mà allowCreate=false (create_not_allowed)");
+
+    // =========================================================================
+    // 10. McpBridgePolicy (Gói 4: 7 Civil 3D Native actions)
+    // =========================================================================
+    Console.WriteLine("\n--- [10] McpBridgePolicy (Gói 4) ---");
+    var catRisk = McpBridgePolicy.ClassifyRequest("/civil", "list_subassembly_catalog");
+    Check(catRisk == McpOperationRisk.Read &&
+          McpBridgePolicy.EvaluateAccess(McpAccessMode.ReadOnly, catRisk, "/civil:list_subassembly_catalog").Allowed,
+        "Classify /civil list_subassembly_catalog -> Read (ReadOnly cho phép)");
+
+    var styleReadRisk = McpBridgePolicy.ClassifyRequest("/civil", "style_impact", hasWriteSideEffect: false, dryRun: false);
+    var styleDryCloneRisk = McpBridgePolicy.ClassifyRequest("/civil", "style_impact", hasWriteSideEffect: true, dryRun: true);
+    var styleCloneRisk = McpBridgePolicy.ClassifyRequest("/civil", "style_impact", hasWriteSideEffect: true, dryRun: false);
+    Check(styleReadRisk == McpOperationRisk.Read &&
+          McpBridgePolicy.EvaluateAccess(McpAccessMode.ReadOnly, styleReadRisk, "/civil:style_impact").Allowed,
+        "Classify /civil style_impact (không clone) -> Read");
+    Check(styleDryCloneRisk == McpOperationRisk.Read &&
+          McpBridgePolicy.EvaluateAccess(McpAccessMode.ReadOnly, styleDryCloneRisk, "/civil:style_impact").Allowed,
+        "Classify /civil style_impact (có clone nhưng dryRun=true) -> Read");
+    Check(styleCloneRisk == McpOperationRisk.SafeWrite &&
+          !McpBridgePolicy.EvaluateAccess(McpAccessMode.ReadOnly, styleCloneRisk, "/civil:style_impact").Allowed &&
+          McpBridgePolicy.EvaluateAccess(McpAccessMode.SafeWrite, styleCloneRisk, "/civil:style_impact").Allowed,
+        "Classify /civil style_impact (hasWriteSideEffect=true, dryRun=false) -> SafeWrite");
+
+    foreach (string corrAct in new[] { "corridor_split_region", "corridor_merge_regions" })
+    {
+        var corrDry = McpBridgePolicy.ClassifyRequest("/civil", corrAct, dryRun: true);
+        var corrWrite = McpBridgePolicy.ClassifyRequest("/civil", corrAct, dryRun: false);
+        Check(corrDry == McpOperationRisk.Read &&
+              McpBridgePolicy.EvaluateAccess(McpAccessMode.ReadOnly, corrDry, $"/civil:{corrAct}").Allowed,
+            $"Classify /civil {corrAct} (dryRun=true) -> Read (ReadOnly cho phép)");
+        Check(corrWrite == McpOperationRisk.SafeWrite &&
+              !McpBridgePolicy.EvaluateAccess(McpAccessMode.ReadOnly, corrWrite, $"/civil:{corrAct}").Allowed &&
+              McpBridgePolicy.EvaluateAccess(McpAccessMode.SafeWrite, corrWrite, $"/civil:{corrAct}").Allowed,
+            $"Classify /civil {corrAct} (dryRun=false) -> SafeWrite (ReadOnly chặn 403, SafeWrite cho phép)");
+        Check(McpBridgePolicy.ClassifyRequest("/manage", $"civil:{corrAct}", dryRun: true) == McpOperationRisk.Read &&
+              McpBridgePolicy.ClassifyRequest("/manage", $"civil:{corrAct}", dryRun: false) == McpOperationRisk.SafeWrite,
+            $"Classify /manage civil:{corrAct} khớp quy tắc dryRun");
+    }
+
+    foreach (string createAct in new[] { "create_alignment", "create_profile", "add_pipe" })
+    {
+        var cRisk = McpBridgePolicy.ClassifyRequest("/civil", createAct);
+        Check(cRisk == McpOperationRisk.SafeWrite &&
+              !McpBridgePolicy.EvaluateAccess(McpAccessMode.ReadOnly, cRisk, $"/civil:{createAct}").Allowed &&
+              McpBridgePolicy.EvaluateAccess(McpAccessMode.SafeWrite, cRisk, $"/civil:{createAct}").Allowed,
+            $"Classify /civil {createAct} -> SafeWrite (ReadOnly chặn 403, SafeWrite cho phép)");
+    }
+
+    // =========================================================================
+    // 11. McpCivilEngineeringCore (Gói 4)
+    // =========================================================================
+    Console.WriteLine("\n--- [11] McpCivilEngineeringCore (Gói 4) ---");
+
+    // 11.1 ValidateAlignmentPoints
+    var alignOk2 = McpCivilEngineeringCore.ValidateAlignmentPoints(new[] { new McpPoint2D(0, 0), new McpPoint2D(3, 4) });
+    Check(alignOk2.Ok && alignOk2.SegmentCount == 1 && Math.Abs(alignOk2.TotalLength - 5.0) < 1e-9,
+        "ValidateAlignmentPoints 2 điểm hợp lệ tính đúng TotalLength=5 & SegmentCount=1");
+    var alignOk3 = McpCivilEngineeringCore.ValidateAlignmentPoints(new[] { new McpPoint2D(0, 0), new McpPoint2D(10, 0), new McpPoint2D(10, 20) });
+    Check(alignOk3.Ok && alignOk3.SegmentCount == 2 && Math.Abs(alignOk3.TotalLength - 30.0) < 1e-9,
+        "ValidateAlignmentPoints 3 điểm hợp lệ tính đúng TotalLength=30 & SegmentCount=2");
+    Check(!McpCivilEngineeringCore.ValidateAlignmentPoints(null).Ok &&
+          !McpCivilEngineeringCore.ValidateAlignmentPoints(Array.Empty<McpPoint2D>()).Ok &&
+          McpCivilEngineeringCore.ValidateAlignmentPoints(new[] { new McpPoint2D(1, 2) }) is { Ok: false, ErrorCode: "insufficient_points" },
+        "ValidateAlignmentPoints từ chối null/rỗng/<2 điểm (insufficient_points)");
+    Check(McpCivilEngineeringCore.ValidateAlignmentPoints(new[] { new McpPoint2D(10, 20), new McpPoint2D(10, 20) }) is { Ok: false, ErrorCode: "segment_too_short" },
+        "ValidateAlignmentPoints từ chối 2 điểm liên tiếp trùng nhau (segment_too_short)");
+    Check(McpCivilEngineeringCore.ValidateAlignmentPoints(new[] { new McpPoint2D(0, 0), new McpPoint2D(double.NaN, 5) }) is { Ok: false, ErrorCode: "non_finite_coordinate" },
+        "ValidateAlignmentPoints từ chối tọa độ NaN");
+    Check(McpCivilEngineeringCore.ValidateAlignmentPoints(new[] { new McpPoint2D(0, 0), new McpPoint2D(5, double.PositiveInfinity) }) is { Ok: false, ErrorCode: "non_finite_coordinate" },
+        "ValidateAlignmentPoints từ chối tọa độ Infinity");
+
+    // 11.2 ValidateProfilePvis
+    var profOk = McpCivilEngineeringCore.ValidateProfilePvis(
+        new[]
+        {
+            new McpProfilePviInput(0.0, 10.0, 0.0),
+            new McpProfilePviInput(100.0, 12.5, 60.0),
+            new McpProfilePviInput(200.0, 11.0, 40.0),
+            new McpProfilePviInput(300.0, 9.5, 0.0)
+        },
+        alignmentStart: 0.0,
+        alignmentEnd: 300.0);
+    Check(profOk.Ok && profOk.PviCount == 4 && profOk.CurveCount == 2,
+        "ValidateProfilePvis chấp nhận dãy PVI hợp lệ có 2 đường cong đứng parabol đối xứng");
+
+    var profExactTouch = McpCivilEngineeringCore.ValidateProfilePvis(
+        new[]
+        {
+            new McpProfilePviInput(0.0, 10.0, 0.0),
+            new McpProfilePviInput(50.0, 12.0, 100.0),
+            new McpProfilePviInput(150.0, 10.0, 100.0),
+            new McpProfilePviInput(200.0, 11.0, 0.0)
+        });
+    Check(profExactTouch.Ok && profExactTouch.CurveCount == 2,
+        "ValidateProfilePvis chấp nhận 2 đường cong đứng tiếp giáp vừa khít không chồng lấn");
+
+    Check(McpCivilEngineeringCore.ValidateProfilePvis(new[] { new McpProfilePviInput(0, 10) }) is { Ok: false, ErrorCode: "insufficient_pvis" },
+        "ValidateProfilePvis từ chối < 2 PVI");
+    Check(McpCivilEngineeringCore.ValidateProfilePvis(new[] { new McpProfilePviInput(0, 10), new McpProfilePviInput(50, 11), new McpProfilePviInput(50, 12) }) is { Ok: false, ErrorCode: "non_increasing_station" },
+        "ValidateProfilePvis từ chối Station bằng nhau (không tăng nghiêm ngặt)");
+    Check(McpCivilEngineeringCore.ValidateProfilePvis(new[] { new McpProfilePviInput(0, 10), new McpProfilePviInput(80, 11), new McpProfilePviInput(60, 12) }) is { Ok: false, ErrorCode: "non_increasing_station" },
+        "ValidateProfilePvis từ chối Station giảm dần");
+    Check(McpCivilEngineeringCore.ValidateProfilePvis(new[] { new McpProfilePviInput(0, 10, 20), new McpProfilePviInput(100, 12, 0) }) is { Ok: false, ErrorCode: "endpoint_curve_not_allowed" },
+        "ValidateProfilePvis từ chối PVI đầu có CurveLength > 0");
+    Check(McpCivilEngineeringCore.ValidateProfilePvis(new[] { new McpProfilePviInput(0, 10, 0), new McpProfilePviInput(100, 12, 20) }) is { Ok: false, ErrorCode: "endpoint_curve_not_allowed" },
+        "ValidateProfilePvis từ chối PVI cuối có CurveLength > 0");
+    Check(McpCivilEngineeringCore.ValidateProfilePvis(new[] { new McpProfilePviInput(0, 10, 0), new McpProfilePviInput(50, 12, -10), new McpProfilePviInput(100, 11, 0) }) is { Ok: false, ErrorCode: "negative_curve_length" },
+        "ValidateProfilePvis từ chối CurveLength âm");
+    Check(McpCivilEngineeringCore.ValidateProfilePvis(
+            new[]
+            {
+                new McpProfilePviInput(0, 10, 0),
+                new McpProfilePviInput(50, 12, 80),
+                new McpProfilePviInput(100, 11, 40),
+                new McpProfilePviInput(200, 9, 0)
+            }) is { Ok: false, ErrorCode: "overlapping_vertical_curves" },
+        "ValidateProfilePvis từ chối 2 đường cong đứng chồng lấn nhau (50+40=90 > 100-20=80)");
+    Check(McpCivilEngineeringCore.ValidateProfilePvis(
+            new[] { new McpProfilePviInput(-5.0, 10), new McpProfilePviInput(100.0, 12) },
+            alignmentStart: 0.0, alignmentEnd: 200.0) is { Ok: false, ErrorCode: "pvi_out_of_alignment_range" },
+        "ValidateProfilePvis từ chối PVI đầu nằm trước alignmentStart");
+    Check(McpCivilEngineeringCore.ValidateProfilePvis(
+            new[] { new McpProfilePviInput(0.0, 10), new McpProfilePviInput(205.0, 12) },
+            alignmentStart: 0.0, alignmentEnd: 200.0) is { Ok: false, ErrorCode: "pvi_out_of_alignment_range" },
+        "ValidateProfilePvis từ chối PVI cuối vượt quá alignmentEnd");
+    Check(McpCivilEngineeringCore.ValidateProfilePvis(
+            new[] { new McpProfilePviInput(0.0, double.NaN), new McpProfilePviInput(100.0, 12) }) is { Ok: false, ErrorCode: "non_finite_pvi_value" },
+        "ValidateProfilePvis từ chối Elevation NaN");
+
+    // 11.3 ValidateCorridorSplitStation
+    var regA = new McpCorridorRegionInfo("RG_1", 0.0, 100.0, "Asm_Road", "fp-targets-1");
+    var splitOk = McpCivilEngineeringCore.ValidateCorridorSplitStation(regA, 45.5);
+    Check(splitOk.Ok && splitOk.First == regA && splitOk.Second == null,
+        "ValidateCorridorSplitStation chấp nhận splitStation hợp lệ trong (Start, End)");
+    Check(McpCivilEngineeringCore.ValidateCorridorSplitStation(regA, 0.0) is { Ok: false, ErrorCode: "split_station_out_of_range" },
+        "ValidateCorridorSplitStation từ chối splitStation tại biên Start");
+    Check(McpCivilEngineeringCore.ValidateCorridorSplitStation(regA, 100.0) is { Ok: false, ErrorCode: "split_station_out_of_range" },
+        "ValidateCorridorSplitStation từ chối splitStation tại biên End");
+    Check(McpCivilEngineeringCore.ValidateCorridorSplitStation(regA, -10.0) is { Ok: false, ErrorCode: "split_station_out_of_range" } &&
+          McpCivilEngineeringCore.ValidateCorridorSplitStation(regA, 150.0) is { Ok: false, ErrorCode: "split_station_out_of_range" },
+        "ValidateCorridorSplitStation từ chối splitStation nằm ngoài vùng");
+    Check(McpCivilEngineeringCore.ValidateCorridorSplitStation(regA, 0.0005, minSpan: 1e-3) is { Ok: false, ErrorCode: "split_station_out_of_range" } &&
+          McpCivilEngineeringCore.ValidateCorridorSplitStation(regA, 99.9995, minSpan: 1e-3) is { Ok: false, ErrorCode: "split_station_out_of_range" },
+        "ValidateCorridorSplitStation từ chối splitStation quá sát biên (trong minSpan)");
+    Check(McpCivilEngineeringCore.ValidateCorridorSplitStation(regA, double.NaN) is { Ok: false, ErrorCode: "invalid_split_station" },
+        "ValidateCorridorSplitStation từ chối splitStation NaN");
+    var regOverride = regA with { HasUnsupportedOverride = true, UnsupportedReason = "Có OffsetBaseline" };
+    Check(McpCivilEngineeringCore.ValidateCorridorSplitStation(regOverride, 50.0) is { Ok: false, ErrorCode: "unsupported_region_override" },
+        "ValidateCorridorSplitStation từ chối vùng có HasUnsupportedOverride=true");
+
+    // 11.4 ValidateCorridorMergeRegions
+    var regB = new McpCorridorRegionInfo("RG_2", 100.0, 250.0, "asm_road", "fp-targets-1");
+    var mergeOk = McpCivilEngineeringCore.ValidateCorridorMergeRegions(regA, regB);
+    Check(mergeOk.Ok && mergeOk.First == regA && mergeOk.Second == regB,
+        "ValidateCorridorMergeRegions chấp nhận 2 vùng kề nhau cùng Assembly (không phân biệt hoa/thường) & cùng Targets");
+    var mergeReversed = McpCivilEngineeringCore.ValidateCorridorMergeRegions(regB, regA);
+    Check(mergeReversed.Ok && mergeReversed.First == regA && mergeReversed.Second == regB,
+        "ValidateCorridorMergeRegions tự sắp lại First/Second khi truyền thứ tự ngược");
+    var regFar = new McpCorridorRegionInfo("RG_3", 105.0, 200.0, "Asm_Road", "fp-targets-1");
+    Check(McpCivilEngineeringCore.ValidateCorridorMergeRegions(regA, regFar) is { Ok: false, ErrorCode: "regions_not_adjacent" },
+        "ValidateCorridorMergeRegions từ chối 2 vùng không kề nhau (regions_not_adjacent)");
+    var regDiffAsm = new McpCorridorRegionInfo("RG_2", 100.0, 200.0, "Asm_Bridge", "fp-targets-1");
+    Check(McpCivilEngineeringCore.ValidateCorridorMergeRegions(regA, regDiffAsm) is { Ok: false, ErrorCode: "assembly_mismatch" },
+        "ValidateCorridorMergeRegions từ chối khác Assembly (assembly_mismatch)");
+    var regDiffTarget = new McpCorridorRegionInfo("RG_2", 100.0, 200.0, "Asm_Road", "fp-targets-other");
+    Check(McpCivilEngineeringCore.ValidateCorridorMergeRegions(regA, regDiffTarget) is { Ok: false, ErrorCode: "incompatible_targets" },
+        "ValidateCorridorMergeRegions từ chối khác Targets (incompatible_targets)");
+    Check(McpCivilEngineeringCore.ValidateCorridorMergeRegions(regOverride, regB) is { Ok: false, ErrorCode: "unsupported_region_override" } &&
+          McpCivilEngineeringCore.ValidateCorridorMergeRegions(regA, regB with { HasUnsupportedOverride = true }) is { Ok: false, ErrorCode: "unsupported_region_override" },
+        "ValidateCorridorMergeRegions từ chối khi 1 trong 2 vùng có HasUnsupportedOverride=true");
+
+    // 11.5 ComputePipeCentrelineFromInvert
+    var pipeOk = McpCivilEngineeringCore.ComputePipeCentrelineFromInvert(0.0, 0.0, 10.0, 30.0, 40.0, 9.5, innerDiameter: 0.8);
+    Check(pipeOk.Ok &&
+          Math.Abs(pipeOk.StartCenterZ - 10.4) < 1e-9 &&
+          Math.Abs(pipeOk.EndCenterZ - 9.9) < 1e-9 &&
+          Math.Abs(pipeOk.Length2D - 50.0) < 1e-9 &&
+          Math.Abs(pipeOk.SlopePercent - (-1.0)) < 1e-9 &&
+          Math.Abs(pipeOk.Length3D - Math.Sqrt(50.0 * 50.0 + 0.25)) < 1e-9,
+        "ComputePipeCentrelineFromInvert tính chính xác StartCenterZ=startInvert+D/2, EndCenterZ=endInvert+D/2, Length2D, Length3D & SlopePercent");
+    Check(McpCivilEngineeringCore.ComputePipeCentrelineFromInvert(0, 0, 10, 10, 0, 9, innerDiameter: 0.0) is { Ok: false, ErrorCode: "invalid_inner_diameter" } &&
+          McpCivilEngineeringCore.ComputePipeCentrelineFromInvert(0, 0, 10, 10, 0, 9, innerDiameter: -0.6) is { Ok: false, ErrorCode: "invalid_inner_diameter" },
+        "ComputePipeCentrelineFromInvert từ chối innerDiameter <= 0");
+    Check(McpCivilEngineeringCore.ComputePipeCentrelineFromInvert(5, 5, 10, 5, 5, 9, innerDiameter: 0.6) is { Ok: false, ErrorCode: "pipe_too_short" },
+        "ComputePipeCentrelineFromInvert từ chối ống chiều dài 2D = 0");
+    Check(McpCivilEngineeringCore.ComputePipeCentrelineFromInvert(0, 0, double.NaN, 10, 0, 9, innerDiameter: 0.6) is { Ok: false, ErrorCode: "non_finite_parameter" } &&
+          McpCivilEngineeringCore.ComputePipeCentrelineFromInvert(0, 0, 10, 10, 0, 9, innerDiameter: double.PositiveInfinity) is { Ok: false, ErrorCode: "non_finite_parameter" },
+        "ComputePipeCentrelineFromInvert từ chối tham số NaN/Infinity");
+
+    // 11.6 EvaluateSharedStyleImpact
+    var u1 = new McpStyleUsageItem("1A", "Surface", "EG");
+    var u2 = new McpStyleUsageItem("1B", "Surface", "FG");
+    var stSingle = McpCivilEngineeringCore.EvaluateSharedStyleImpact("surface", "Contours 1m", new[] { u1 });
+    Check(stSingle.Ok && stSingle.UsageCount == 1 && !stSingle.IsShared && stSingle.CanModifyDirectly &&
+          stSingle.RecommendedAction == "safe_direct_edit",
+        "EvaluateSharedStyleImpact 1 user -> IsShared=false, CanModifyDirectly=true, safe_direct_edit");
+
+    var stShared = McpCivilEngineeringCore.EvaluateSharedStyleImpact("surface", "Contours 1m", new[] { u1, u2 });
+    Check(stShared.Ok && stShared.UsageCount == 2 && stShared.IsShared && !stShared.CanModifyDirectly &&
+          stShared.RecommendedAction == "clone_required",
+        "EvaluateSharedStyleImpact 2+ users -> IsShared=true, CanModifyDirectly=false, clone_required");
+
+    var stClonePlan = McpCivilEngineeringCore.EvaluateSharedStyleImpact("surface", "Contours 1m", new[] { u1, u2 }, allowSharedModify: false, cloneToName: "Contours 1m - Custom");
+    Check(stClonePlan.Ok && stClonePlan.IsShared && stClonePlan.RecommendedAction == "clone_planned" &&
+          stClonePlan.CloneToName == "Contours 1m - Custom",
+        "EvaluateSharedStyleImpact có cloneToName -> clone_planned");
+
+    var stOverride = McpCivilEngineeringCore.EvaluateSharedStyleImpact("surface", "Contours 1m", new[] { u1, u2 }, allowSharedModify: true);
+    Check(stOverride.Ok && stOverride.IsShared && stOverride.CanModifyDirectly &&
+          stOverride.RecommendedAction == "allowed_override",
+        "EvaluateSharedStyleImpact allowSharedModify=true -> CanModifyDirectly=true, allowed_override");
+
+    var stSameClone = McpCivilEngineeringCore.EvaluateSharedStyleImpact("surface", "Contours 1m", new[] { u1, u2 }, cloneToName: "contours 1m");
+    Check(!stSameClone.Ok && stSameClone.ErrorCode == "clone_name_same_as_source",
+        "EvaluateSharedStyleImpact từ chối cloneToName trùng styleName (case-insensitive)");
+
+    var stEmptyName = McpCivilEngineeringCore.EvaluateSharedStyleImpact("surface", "   ", new[] { u1 });
+    Check(!stEmptyName.Ok && stEmptyName.ErrorCode == "invalid_style_name",
+        "EvaluateSharedStyleImpact từ chối styleName rỗng");
 }
 finally
 {

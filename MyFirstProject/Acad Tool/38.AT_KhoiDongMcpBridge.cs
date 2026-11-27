@@ -339,8 +339,11 @@ namespace Civil3DCsharp
                 string effectiveAction = ResolveEffectiveAction(path, root, queryAction);
                 bool defaultDryRun =
                     (path == "/bulk" && (effectiveAction == "modify_where" || effectiveAction == "layer_merge")) ||
-                    (path == "/civil" && effectiveAction == "apply_cogo_csv") ||
-                    (path == "/manage" && effectiveAction.StartsWith("civil") && effectiveAction.EndsWith("apply_cogo_csv"));
+                    (path == "/civil" && (effectiveAction is "apply_cogo_csv" or "corridor_split_region" or "corridor_merge_regions")) ||
+                    (path == "/manage" && effectiveAction.StartsWith("civil") &&
+                        (effectiveAction.EndsWith("apply_cogo_csv") ||
+                         effectiveAction.EndsWith("corridor_split_region") ||
+                         effectiveAction.EndsWith("corridor_merge_regions")));
                 bool dryRun = root.ValueKind == JsonValueKind.Object ? GetBool(root, "dry_run", defaultDryRun) : defaultDryRun;
                 bool clearBeforeDraw = path == "/draw" && root.ValueKind == JsonValueKind.Object && GetBool(root, "clear_before_draw", false);
                 bool hasWriteSideEffect = DetectWriteSideEffect(path, effectiveAction, root);
@@ -662,6 +665,10 @@ namespace Civil3DCsharp
                 if (subAct == "check_surfaces")
                 {
                     return GetBool(payload, "rebuild", false);
+                }
+                if (subAct == "style_impact")
+                {
+                    return !string.IsNullOrWhiteSpace(GetStr(payload, "clone_to_name", ""));
                 }
                 return false;
             }
@@ -1101,7 +1108,7 @@ namespace Civil3DCsharp
             string action = GetStr(root, "action", queryAction).Trim().ToLowerInvariant();
             if (string.IsNullOrWhiteSpace(action)) action = "inspect";
 
-            bool defaultDry = action == "apply_cogo_csv";
+            bool defaultDry = action is "apply_cogo_csv" or "corridor_split_region" or "corridor_merge_regions";
             bool dryRun = dryRunArg ?? (root.ValueKind == JsonValueKind.Object ? GetBool(root, "dry_run", defaultDry) : defaultDry);
             string confirmToken = !string.IsNullOrWhiteSpace(confirmTokenArg)
                 ? confirmTokenArg.Trim()
@@ -1179,11 +1186,32 @@ namespace Civil3DCsharp
                     case "apply_cogo_csv":
                         return ExecuteCivilApplyCogoCsv(doc, root, bodyJson, dryRun, confirmToken);
 
+                    case "create_alignment":
+                        return ExecuteCivilCreateAlignment(doc, root);
+
+                    case "create_profile":
+                        return ExecuteCivilCreateProfile(doc, root);
+
+                    case "add_pipe":
+                        return ExecuteCivilAddPipe(doc, root);
+
+                    case "style_impact":
+                        return ExecuteCivilStyleImpact(doc, root, dryRun);
+
+                    case "corridor_split_region":
+                        return ExecuteCivilCorridorSplitRegion(doc, root, bodyJson, dryRun, confirmToken);
+
+                    case "corridor_merge_regions":
+                        return ExecuteCivilCorridorMergeRegions(doc, root, bodyJson, dryRun, confirmToken);
+
+                    case "list_subassembly_catalog":
+                        return ExecuteCivilListSubassemblyCatalog(root);
+
                     default:
                         throw new McpHttpException(
                             400,
                             "invalid_action",
-                            $"Action Civil 3D không hợp lệ: '{action}'. Hãy dùng một trong các action được hỗ trợ (inspect, summary, stake_report, check_surfaces, rebuild, sync_fl_surfaces, test_fl_dynamic_sync, query_elevation, adjust_profile, adjust_sample_lines, export_cogo_csv, apply_cogo_csv, property_sets/schedule_tables).",
+                            $"Action Civil 3D không hợp lệ: '{action}'. Hãy dùng một trong các action được hỗ trợ (inspect, summary, stake_report, check_surfaces, rebuild, sync_fl_surfaces, test_fl_dynamic_sync, query_elevation, adjust_profile, adjust_sample_lines, export_cogo_csv, apply_cogo_csv, create_alignment, create_profile, add_pipe, style_impact, corridor_split_region, corridor_merge_regions, list_subassembly_catalog, property_sets/schedule_tables).",
                             new Dictionary<string, object?> { ["invalid_action"] = action, ["nothing_ran"] = true });
                 }
             }
