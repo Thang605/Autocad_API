@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
 using WinFormsLabel = System.Windows.Forms.Label;
@@ -27,7 +28,7 @@ namespace MyFirstProject.Shared.UI
 
             Box = new GroupBox
             {
-                Text = title,
+                Text = Regex.Replace(title ?? "", @"(?<!&)&(?!&)", "&&"),
                 Dock = DockStyle.Top,
                 AutoSize = true,
                 AutoSizeMode = AutoSizeMode.GrowAndShrink,

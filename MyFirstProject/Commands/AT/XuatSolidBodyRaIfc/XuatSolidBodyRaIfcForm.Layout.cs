@@ -45,7 +45,7 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
 
         private void BuildLayout()
         {
-            FormBuilder.ApplyStandardStyle(this, "Xuất 3D Solid / Body ra file IFC", new Size(700, 680));
+            FormBuilder.ApplyStandardStyle(this, "Xuất 3D Solid / Body ra file IFC", new Size(780, 660));
             ToolTip toolTip = FormBuilder.CreateToolTip(this);
 
             FieldGroup grpSource = BuildSourceGroup(toolTip);
@@ -80,25 +80,14 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
             btnPickSource = FormBuilder.ActionButton("Chọn trên bản vẽ...", ButtonKind.Normal, 165);
             btnPickSource.Click += BtnPickSource_Click;
 
-            chkSolid3d = FormBuilder.CheckBox("3D Solid", true);
-            chkBody = FormBuilder.CheckBox("Body (AcDbBody)", true);
-            chkOtherMeshes = FormBuilder.CheckBox("Surface / Mesh / 3DFace", false);
-            chkBlocks = FormBuilder.CheckBox("Quét trong Block", true);
-            chkSkipHiddenLayers = FormBuilder.CheckBox("Bỏ qua Layer ẩn / đóng băng", true);
+            chkSolid3d = CompactCheckBox("3D Solid", true);
+            chkBody = CompactCheckBox("Body (AcDbBody)", true);
+            chkOtherMeshes = CompactCheckBox("Surface / Mesh / 3DFace", false);
+            chkBlocks = CompactCheckBox("Quét trong Block", true);
+            chkSkipHiddenLayers = CompactCheckBox("Bỏ qua Layer ẩn / đóng băng", true);
 
-            var filterFlow = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                FlowDirection = FlowDirection.LeftToRight,
-                WrapContents = true,
-                AutoSize = true,
-                AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                Margin = new Padding(0)
-            };
-            filterFlow.Controls.AddRange(new Control[]
-            {
-                chkSolid3d, chkBody, chkOtherMeshes, chkBlocks, chkSkipHiddenLayers
-            });
+            var filterFlow = CreateHorizontalFlow(
+                chkSolid3d, chkBody, chkOtherMeshes, chkBlocks, chkSkipHiddenLayers);
 
             return new FieldGroup("1. Đối tượng nguồn", toolTip)
                 .AddRow("Phạm vi xuất:", cboScope, btnPickSource, "Chọn xuất toàn bộ ModelSpace hoặc chỉ các đối tượng pick từ bản vẽ")
@@ -116,7 +105,8 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
             cboIfcClass = new WinFormsComboBox
             {
                 DropDownStyle = ComboBoxStyle.DropDownList,
-                Width = 260
+                Anchor = AnchorStyles.Left | AnchorStyles.Right,
+                Margin = new Padding(0, 3, 0, 3)
             };
             cboIfcClass.Items.AddRange(XuatSolidBodyRaIfcOptions.SupportedIfcClasses);
             cboIfcClass.SelectedIndex = 0;
@@ -132,6 +122,12 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
                 "Milimét (mm)",
                 "Tự động theo đơn vị bản vẽ (INSUNITS)");
 
+            TableLayoutPanel twoColGrid = CreateTwoPairGrid(toolTip,
+                "Phiên bản IFC:", cboSchema, "IFC4 dùng IfcTriangulatedFaceSet nhẹ và hiện đại; IFC2X3 dùng FacetedBrep cho phần mềm cũ",
+                "IFC Class:", cboIfcClass, "Loại thực thể BIM mặc định gán cho các khối Solid/Body",
+                "Độ mịn lưới:", cboMeshQuality, "Kiểm soát độ chia lưới tam giác cho các mặt cong của Solid/Body",
+                "Đơn vị xuất:", cboOutputUnit, "Đơn vị độ dài ghi vào file IFC");
+
             cboCoordMode = CreateDropDown(
                 "Tự động dịch tâm + MapConversion (Khuyến nghị cho VN-2000)",
                 "Giữ nguyên tọa độ tuyệt đối",
@@ -142,37 +138,43 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
                 "Tách tầng IfcBuildingStorey theo từng Layer");
 
             return new FieldGroup("2. Định dạng & Hình học IFC", toolTip)
-                .AddRow("Phiên bản IFC:", cboSchema, null, "IFC4 dùng IfcTriangulatedFaceSet nhẹ và hiện đại; IFC2X3 dùng FacetedBrep cho phần mềm cũ")
-                .AddRow("IFC Class mặc định:", cboIfcClass, null, "Loại thực thể BIM mặc định gán cho các khối Solid/Body")
-                .AddRow("Độ mịn lưới:", cboMeshQuality, null, "Kiểm soát độ chia lưới tam giác cho các mặt cong của Solid/Body")
-                .AddRow("Đơn vị xuất:", cboOutputUnit, null, "Đơn vị độ dài ghi vào file IFC")
+                .AddFullRow(twoColGrid)
                 .AddRow("Xử lý tọa độ lớn:", cboCoordMode, null, "Tọa độ lớn (>10km) nên dịch về tâm để tránh giật hình trên BIM viewer mà vẫn giữ tọa độ thực qua IfcMapConversion")
                 .AddRow("Cấu trúc tầng/Layer:", cboGroupingMode, null, "Cách tổ chức cây không gian Spatial Hierarchy theo Layer CAD");
         }
 
         private FieldGroup BuildPropertyAndMetaGroup(ToolTip toolTip)
         {
-            chkAecPropertySets = FormBuilder.CheckBox("Xuất toàn bộ AEC Property Sets đã gắn trên đối tượng", true);
-            chkCadMetadataPset = FormBuilder.CheckBox("Xuất Pset_CadMetadata (Layer, Handle, Thể tích m³, Kích thước)", true);
-            chkExportColors = FormBuilder.CheckBox("Xuất màu sắc & độ trong suốt (Entity / ByLayer)", true);
+            chkAecPropertySets = CompactCheckBox("AEC Property Sets", true);
+            chkCadMetadataPset = CompactCheckBox("Pset_CadMetadata (Layer, Thể tích)", true);
+            chkExportColors = CompactCheckBox("Màu sắc & độ trong suốt", true);
 
-            txtProjectName = new WinFormsTextBox { Width = 280 };
-            txtBuildingName = new WinFormsTextBox { Width = 280, Text = "Model" };
+            toolTip.SetToolTip(chkAecPropertySets, "Đọc các Property Set Civil 3D / AutoCAD Architecture gắn trên Solid/Body và xuất sang IfcPropertySet");
+            toolTip.SetToolTip(chkCadMetadataPset, "Tạo thêm Pset_CadMetadata chứa Layer, Handle, Thể tích (m3) và kích thước bao");
+            toolTip.SetToolTip(chkExportColors, "Giữ màu hiển thị và độ trong suốt của từng đối tượng hoặc Layer");
+
+            FlowLayoutPanel propsFlow = CreateHorizontalFlow(
+                chkAecPropertySets, chkCadMetadataPset, chkExportColors);
+
+            txtProjectName = new WinFormsTextBox { Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 3, 12, 3) };
+            txtBuildingName = new WinFormsTextBox { Text = "Model", Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 3, 0, 3) };
+
+            TableLayoutPanel nameGrid = CreateSinglePairRow(toolTip,
+                "Tên dự án:", txtProjectName, "Ghi vào thuộc tính Name của IfcProject",
+                "Tên công trình:", txtBuildingName, "Ghi vào thuộc tính Name của IfcBuilding");
 
             return new FieldGroup("3. Thuộc tính BIM & Dự án", toolTip)
-                .AddFullRow(chkAecPropertySets, "Đọc các Property Set Civil 3D / AutoCAD Architecture gắn trên Solid/Body và xuất sang IfcPropertySet")
-                .AddFullRow(chkCadMetadataPset, "Tạo thêm Pset_CadMetadata chứa Layer, Handle, Thể tích (m3) và kích thước bao")
-                .AddFullRow(chkExportColors, "Giữ màu hiển thị và độ trong suốt của từng đối tượng hoặc Layer")
-                .AddRow("Tên dự án:", txtProjectName, null, "Ghi vào thuộc tính Name của IfcProject")
-                .AddRow("Tên công trình:", txtBuildingName, null, "Ghi vào thuộc tính Name của IfcBuilding");
+                .AddFullRow(propsFlow)
+                .AddFullRow(nameGrid);
         }
 
         private FieldGroup BuildOutputGroup(ToolTip toolTip)
         {
-            txtOutputPath = new WinFormsTextBox { Width = 360 };
+            txtOutputPath = new WinFormsTextBox { Anchor = AnchorStyles.Left | AnchorStyles.Right };
             btnBrowseOutput = FormBuilder.ActionButton("Chọn nơi lưu...", ButtonKind.Normal, 145);
             btnBrowseOutput.Click += BtnBrowseOutput_Click;
-            chkOpenFolder = FormBuilder.CheckBox("Mở thư mục chứa file IFC sau khi xuất", true);
+            chkOpenFolder = CompactCheckBox("Mở thư mục chứa file IFC sau khi xuất", true);
+            chkOpenFolder.Margin = new Padding(3, 4, 3, 4);
 
             return new FieldGroup("4. File IFC đầu ra", toolTip)
                 .AddRow("Đường dẫn file:", txtOutputPath, btnBrowseOutput, "Đường dẫn file .ifc kết quả")
@@ -184,11 +186,103 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
             var cbo = new WinFormsComboBox
             {
                 DropDownStyle = ComboBoxStyle.DropDownList,
-                Width = 300
+                Anchor = AnchorStyles.Left | AnchorStyles.Right,
+                Margin = new Padding(0, 3, 0, 3)
             };
             cbo.Items.AddRange(items);
             if (cbo.Items.Count > 0) cbo.SelectedIndex = 0;
             return cbo;
+        }
+
+        private static CheckBox CompactCheckBox(string text, bool isChecked)
+        {
+            CheckBox chk = FormBuilder.CheckBox(text, isChecked);
+            chk.Margin = new Padding(0, 2, 12, 2);
+            return chk;
+        }
+
+        private static FlowLayoutPanel CreateHorizontalFlow(params Control[] controls)
+        {
+            var flow = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = true,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                Margin = new Padding(0, 2, 0, 2)
+            };
+            flow.Controls.AddRange(controls);
+            return flow;
+        }
+
+        private static TableLayoutPanel CreateTwoPairGrid(
+            ToolTip toolTip,
+            string l1, Control c1, string tip1,
+            string l2, Control c2, string tip2,
+            string l3, Control c3, string tip3,
+            string l4, Control c4, string tip4)
+        {
+            TableLayoutPanel grid = CreateFourColTable();
+            AddPairToRow(grid, 0, toolTip, l1, c1, tip1, l2, c2, tip2);
+            AddPairToRow(grid, 1, toolTip, l3, c3, tip3, l4, c4, tip4);
+            return grid;
+        }
+
+        private static TableLayoutPanel CreateSinglePairRow(
+            ToolTip toolTip,
+            string l1, Control c1, string tip1,
+            string l2, Control c2, string tip2)
+        {
+            TableLayoutPanel grid = CreateFourColTable();
+            AddPairToRow(grid, 0, toolTip, l1, c1, tip1, l2, c2, tip2);
+            return grid;
+        }
+
+        private static TableLayoutPanel CreateFourColTable()
+        {
+            var grid = new TableLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                ColumnCount = 4,
+                Margin = new Padding(0)
+            };
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            return grid;
+        }
+
+        private static void AddPairToRow(
+            TableLayoutPanel grid, int row, ToolTip toolTip,
+            string labelA, Control ctrlA, string tipA,
+            string labelB, Control ctrlB, string tipB)
+        {
+            grid.RowCount = System.Math.Max(grid.RowCount, row + 1);
+            grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+            WinFormsLabel la = FormBuilder.Label(labelA);
+            la.Margin = new Padding(3, 5, 6, 5);
+            ctrlA.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            ctrlA.Margin = new Padding(0, 3, 14, 3);
+
+            WinFormsLabel lb = FormBuilder.Label(labelB);
+            lb.Margin = new Padding(3, 5, 6, 5);
+            ctrlB.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            ctrlB.Margin = new Padding(0, 3, 0, 3);
+
+            grid.Controls.Add(la, 0, row);
+            grid.Controls.Add(ctrlA, 1, row);
+            grid.Controls.Add(lb, 2, row);
+            grid.Controls.Add(ctrlB, 3, row);
+
+            toolTip.SetToolTip(la, tipA);
+            toolTip.SetToolTip(ctrlA, tipA);
+            toolTip.SetToolTip(lb, tipB);
+            toolTip.SetToolTip(ctrlB, tipB);
         }
     }
 }
