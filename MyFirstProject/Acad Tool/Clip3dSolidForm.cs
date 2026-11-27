@@ -8,11 +8,12 @@ using System.Windows.Forms;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
-using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
+using MyFirstProject.Shared.UI;
 using Application = Autodesk.AutoCAD.ApplicationServices.Application;
-using Exception = System.Exception;
-using Font = System.Drawing.Font;
+using WinFormsButton = System.Windows.Forms.Button;
+using WinFormsComboBox = System.Windows.Forms.ComboBox;
+using WinFormsLabel = System.Windows.Forms.Label;
 
 namespace MyFirstProject.Acad_Tool
 {
@@ -38,7 +39,7 @@ namespace MyFirstProject.Acad_Tool
         private static string _lastLayerInside = "SOLID_INSIDE";
         private static string _lastLayerOutside = "SOLID_OUTSIDE";
         private static decimal _lastBuffer = 1.0m;
-        private static Size _lastFormSize = new Size(580, 680);
+        private static Size _lastFormSize = new Size(620, 620);
         #endregion
 
         #region Public Properties
@@ -55,314 +56,126 @@ namespace MyFirstProject.Acad_Tool
         #endregion
 
         #region UI Controls
-        private GroupBox grpSolids;
-        private Button btnPickSolids;
-        private Button btnSelectAllSolids;
-        private Label lblSolidStatus;
+        private ToolTip _toolTip;
+        private WinFormsButton btnPickSolids;
+        private WinFormsButton btnSelectAllSolids;
+        private WinFormsLabel lblSolidStatus;
 
-        private GroupBox grpBoundary;
-        private Button btnPickBoundary;
-        private Label lblBoundaryStatus;
+        private WinFormsButton btnPickBoundary;
+        private WinFormsLabel lblBoundaryStatus;
 
-        private GroupBox grpMode;
         private RadioButton radInside;
         private RadioButton radOutside;
         private RadioButton radSplit;
 
-        private GroupBox grpOptions;
         private CheckBox chkDeleteOriginal;
-        private Label lblBuffer;
         private NumericUpDown nudBuffer;
         private CheckBox chkAssignLayer;
-        private Label lblLayerInside;
-        private TextBox txtLayerInside;
-        private Label lblLayerOutside;
-        private TextBox txtLayerOutside;
+        private WinFormsComboBox cboLayerInside;
+        private WinFormsComboBox cboLayerOutside;
 
-        private ProgressBar progressBar;
-        private Label lblProgress;
-        private Button btnExecute;
-        private Button btnCancel;
+        private WinFormsButton btnExecute;
+        private WinFormsButton btnCancel;
         #endregion
 
         public Clip3dSolidForm()
         {
             InitializeComponent();
+            LoadLayerDropdowns();
             RestoreLastSettings();
         }
 
         private void InitializeComponent()
         {
-            this.Text = "Cắt / Clip 3D Solid & Body Theo Polyline Mặt Bằng";
-            this.Font = new Font("Segoe UI", 9.25F, FontStyle.Regular, GraphicsUnit.Point);
-            this.Size = _lastFormSize.Width > 0 ? _lastFormSize : new Size(580, 680);
-            this.MinimumSize = new Size(540, 640);
-            this.StartPosition = FormStartPosition.CenterScreen;
-            this.FormBorderStyle = FormBorderStyle.Sizable;
-            this.ShowIcon = true;
-            this.MaximizeBox = false;
+            FormBuilder.ApplyStandardStyle(
+                this,
+                "Cắt / Clip 3D Solid & Body Theo Polyline Mặt Bằng",
+                new Size(600, 600));
 
-            int margin = 14;
-            int clientWidth = this.ClientSize.Width;
+            _toolTip = FormBuilder.CreateToolTip(this);
 
-            // 1. GroupBox Chọn 3D Solid / Body / Surface
-            grpSolids = new GroupBox
-            {
-                Text = " 1. Đối tượng 3D Solid / Body / Surface cần cắt ",
-                Location = new Point(margin, 12),
-                Size = new Size(clientWidth - margin * 2, 95),
-                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
-                Font = new Font("Segoe UI", 9.25F, FontStyle.Bold)
-            };
-
-            btnPickSolids = new Button
-            {
-                Text = "Chọn 3D Solid / Body trên CAD",
-                Location = new Point(14, 25),
-                Size = new Size(220, 32),
-                Font = new Font("Segoe UI", 9F, FontStyle.Regular),
-                UseVisualStyleBackColor = true
-            };
+            // 1. Nhóm đối tượng 3D Solid / Body / Surface
+            btnPickSolids = FormBuilder.ActionButton("Chọn 3D Solid / Body trên CAD", ButtonKind.Normal, 220);
             btnPickSolids.Click += BtnPickSolids_Click;
+            _toolTip.SetToolTip(btnPickSolids, "Quét chọn trực tiếp các đối tượng 3D Solid, Body hoặc Surface trên bản vẽ");
 
-            btnSelectAllSolids = new Button
-            {
-                Text = "Chọn tất cả 3D Solid & Body",
-                Location = new Point(244, 25),
-                Size = new Size(200, 32),
-                Font = new Font("Segoe UI", 9F, FontStyle.Regular),
-                UseVisualStyleBackColor = true
-            };
+            btnSelectAllSolids = FormBuilder.ActionButton("Chọn tất cả 3D Solid & Body", ButtonKind.Normal, 210);
             btnSelectAllSolids.Click += BtnSelectAllSolids_Click;
+            _toolTip.SetToolTip(btnSelectAllSolids, "Tự động chọn toàn bộ 3D Solid, Body, Surface trên các Layer đang bật và mở khóa");
 
-            lblSolidStatus = new Label
+            var solidBtnPanel = new FlowLayoutPanel
             {
-                Text = "Chưa chọn đối tượng nào.",
-                Location = new Point(16, 65),
                 AutoSize = true,
-                Font = new Font("Segoe UI", 9F, FontStyle.Italic),
-                ForeColor = Color.DarkSlateGray
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                WrapContents = true,
+                Margin = new Padding(0)
             };
+            solidBtnPanel.Controls.Add(btnPickSolids);
+            solidBtnPanel.Controls.Add(btnSelectAllSolids);
 
-            grpSolids.Controls.Add(btnPickSolids);
-            grpSolids.Controls.Add(btnSelectAllSolids);
-            grpSolids.Controls.Add(lblSolidStatus);
+            lblSolidStatus = FormBuilder.Label("Chưa chọn đối tượng nào.");
+            lblSolidStatus.Font = StandardFonts.Small;
+            lblSolidStatus.ForeColor = Color.DarkSlateGray;
 
-            // 2. GroupBox Ranh giới Polyline
-            grpBoundary = new GroupBox
-            {
-                Text = " 2. Ranh giới cắt (Một hoặc nhiều Polyline khép kín) ",
-                Location = new Point(margin, grpSolids.Bottom + 10),
-                Size = new Size(clientWidth - margin * 2, 95),
-                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
-                Font = new Font("Segoe UI", 9.25F, FontStyle.Bold)
-            };
+            var grpSolids = new FieldGroup(" 1. Đối tượng 3D Solid / Body / Surface cần cắt ", _toolTip)
+                .AddFullRow(solidBtnPanel)
+                .AddFullRow(lblSolidStatus);
 
-            btnPickBoundary = new Button
-            {
-                Text = "Chọn các Polyline khép kín trên CAD",
-                Location = new Point(14, 25),
-                Size = new Size(260, 32),
-                Font = new Font("Segoe UI", 9F, FontStyle.Regular),
-                UseVisualStyleBackColor = true
-            };
+            // 2. Nhóm ranh giới cắt
+            btnPickBoundary = FormBuilder.ActionButton("Chọn các Polyline khép kín trên CAD", ButtonKind.Normal, 260);
             btnPickBoundary.Click += BtnPickBoundary_Click;
+            _toolTip.SetToolTip(btnPickBoundary, "Chọn một hoặc nhiều Polyline, Circle, Ellipse hoặc Region khép kín làm ranh giới cắt theo mặt bằng");
 
-            lblBoundaryStatus = new Label
-            {
-                Text = "Chưa chọn đường ranh giới.",
-                Location = new Point(16, 65),
-                AutoSize = true,
-                Font = new Font("Segoe UI", 9F, FontStyle.Italic),
-                ForeColor = Color.DarkSlateGray
-            };
+            lblBoundaryStatus = FormBuilder.Label("Chưa chọn đường ranh giới.");
+            lblBoundaryStatus.Font = StandardFonts.Small;
+            lblBoundaryStatus.ForeColor = Color.DarkSlateGray;
 
-            grpBoundary.Controls.Add(btnPickBoundary);
-            grpBoundary.Controls.Add(lblBoundaryStatus);
+            var grpBoundary = new FieldGroup(" 2. Ranh giới cắt (Một hoặc nhiều Polyline / Region khép kín) ", _toolTip)
+                .AddFullRow(btnPickBoundary)
+                .AddFullRow(lblBoundaryStatus);
 
-            // 3. GroupBox Chế độ cắt
-            grpMode = new GroupBox
-            {
-                Text = " 3. Chế độ cắt (Clipping Mode) ",
-                Location = new Point(margin, grpBoundary.Bottom + 10),
-                Size = new Size(clientWidth - margin * 2, 115),
-                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
-                Font = new Font("Segoe UI", 9.25F, FontStyle.Bold)
-            };
-
-            radInside = new RadioButton
-            {
-                Text = "Giữ phần BÊN TRONG ranh giới (Intersect - Khuôn cắt)",
-                Location = new Point(18, 25),
-                AutoSize = true,
-                Font = new Font("Segoe UI", 9F, FontStyle.Regular)
-            };
+            // 3. Nhóm chế độ cắt
+            radInside = FormBuilder.Radio("Giữ phần BÊN TRONG ranh giới (Intersect - Khuôn cắt)");
             radInside.CheckedChanged += (s, e) => UpdateLayerUiState();
 
-            radOutside = new RadioButton
-            {
-                Text = "Giữ phần BÊN NGOÀI ranh giới (Subtract - Xóa / Khoét bỏ phần bên trong)",
-                Location = new Point(18, 52),
-                AutoSize = true,
-                Font = new Font("Segoe UI", 9F, FontStyle.Regular),
-                Checked = true
-            };
+            radOutside = FormBuilder.Radio("Giữ phần BÊN NGOÀI ranh giới (Subtract - Khoét bỏ phần bên trong)", isChecked: true);
             radOutside.CheckedChanged += (s, e) => UpdateLayerUiState();
 
-            radSplit = new RadioButton
-            {
-                Text = "TÁCH THÀNH CẢ 2 PHẦN (Split - Tạo cả khối Trong và Ngoài)",
-                Location = new Point(18, 79),
-                AutoSize = true,
-                Font = new Font("Segoe UI", 9F, FontStyle.Regular)
-            };
+            radSplit = FormBuilder.Radio("TÁCH THÀNH CẢ 2 PHẦN (Split - Tạo cả khối Trong và Ngoài)");
             radSplit.CheckedChanged += (s, e) => UpdateLayerUiState();
 
-            grpMode.Controls.Add(radInside);
-            grpMode.Controls.Add(radOutside);
-            grpMode.Controls.Add(radSplit);
+            var grpMode = new FieldGroup(" 3. Chế độ cắt (Clipping Mode) ", _toolTip)
+                .AddFullRow(radInside, "Chỉ giữ lại phần khối nằm bên trong ranh giới")
+                .AddFullRow(radOutside, "Cắt bỏ phần nằm trong ranh giới, chỉ giữ phần nằm bên ngoài")
+                .AddFullRow(radSplit, "Chia đôi đối tượng giao cắt thành khối bên trong và khối bên ngoài");
 
-            // 4. GroupBox Tùy chọn && Layer
-            grpOptions = new GroupBox
-            {
-                Text = " 4. Tùy chọn nâng cao && Layer ",
-                Location = new Point(margin, grpMode.Bottom + 10),
-                Size = new Size(clientWidth - margin * 2, 160),
-                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
-                Font = new Font("Segoe UI", 9.25F, FontStyle.Bold)
-            };
+            // 4. Nhóm tùy chọn & Layer
+            chkDeleteOriginal = FormBuilder.CheckBox("Xóa đối tượng gốc sau khi cắt hoàn tất", isChecked: true);
+            nudBuffer = FormBuilder.Number(0.1m, 1000m, 1.0m, decimalPlaces: 2, increment: 0.5m);
 
-            chkDeleteOriginal = new CheckBox
-            {
-                Text = "Xóa đối tượng 3D Solid gốc sau khi cắt hoàn tất",
-                Location = new Point(18, 25),
-                AutoSize = true,
-                Font = new Font("Segoe UI", 9F, FontStyle.Regular),
-                Checked = true
-            };
-
-            lblBuffer = new Label
-            {
-                Text = "Độ đệm chiều cao Z (m):",
-                Location = new Point(16, 56),
-                AutoSize = true,
-                Font = new Font("Segoe UI", 9F, FontStyle.Regular)
-            };
-
-            nudBuffer = new NumericUpDown
-            {
-                Location = new Point(180, 53),
-                Size = new Size(80, 24),
-                Minimum = 0.1m,
-                Maximum = 1000m,
-                DecimalPlaces = 2,
-                Increment = 0.5m,
-                Value = 1.0m,
-                Font = new Font("Segoe UI", 9F, FontStyle.Regular)
-            };
-
-            chkAssignLayer = new CheckBox
-            {
-                Text = "Tự động phân bổ đối tượng kết quả vào Layer mới:",
-                Location = new Point(18, 88),
-                AutoSize = true,
-                Font = new Font("Segoe UI", 9F, FontStyle.Regular)
-            };
+            chkAssignLayer = FormBuilder.CheckBox("Tự động phân bổ đối tượng kết quả vào Layer:");
             chkAssignLayer.CheckedChanged += (s, e) => UpdateLayerUiState();
 
-            lblLayerInside = new Label
-            {
-                Text = "Layer Bên Trong:",
-                Location = new Point(36, 120),
-                AutoSize = true,
-                Font = new Font("Segoe UI", 8.5F, FontStyle.Regular)
-            };
+            cboLayerInside = CreateEditableLayerComboBox();
+            cboLayerOutside = CreateEditableLayerComboBox();
 
-            txtLayerInside = new TextBox
-            {
-                Text = "SOLID_INSIDE",
-                Location = new Point(135, 117),
-                Size = new Size(130, 23),
-                Font = new Font("Segoe UI", 8.5F, FontStyle.Regular)
-            };
+            var grpOptions = new FieldGroup(" 4. Tùy chọn nâng cao & Layer ", _toolTip)
+                .AddFullRow(chkDeleteOriginal, "Xóa đối tượng gốc nếu đối tượng thực sự bị cắt hoặc nằm trọn trong vùng xóa")
+                .AddRow("Độ đệm chiều cao Z (m):", nudBuffer, tooltip: "Khoảng mở rộng thêm theo phương Z trên/dưới khối dao cắt")
+                .AddFullRow(chkAssignLayer, "Gán đối tượng kết quả vào Layer chỉ định (tự tạo Layer nếu chưa có)")
+                .AddRow("Layer Bên Trong:", cboLayerInside, tooltip: "Chọn Layer có sẵn hoặc nhập tên Layer mới cho phần bên trong")
+                .AddRow("Layer Bên Ngoài:", cboLayerOutside, tooltip: "Chọn Layer có sẵn hoặc nhập tên Layer mới cho phần bên ngoài");
 
-            lblLayerOutside = new Label
-            {
-                Text = "Layer Bên Ngoài:",
-                Location = new Point(285, 120),
-                AutoSize = true,
-                Font = new Font("Segoe UI", 8.5F, FontStyle.Regular)
-            };
-
-            txtLayerOutside = new TextBox
-            {
-                Text = "SOLID_OUTSIDE",
-                Location = new Point(390, 117),
-                Size = new Size(130, 23),
-                Font = new Font("Segoe UI", 8.5F, FontStyle.Regular)
-            };
-
-            grpOptions.Controls.Add(chkDeleteOriginal);
-            grpOptions.Controls.Add(lblBuffer);
-            grpOptions.Controls.Add(nudBuffer);
-            grpOptions.Controls.Add(chkAssignLayer);
-            grpOptions.Controls.Add(lblLayerInside);
-            grpOptions.Controls.Add(txtLayerInside);
-            grpOptions.Controls.Add(lblLayerOutside);
-            grpOptions.Controls.Add(txtLayerOutside);
-
-            // Progress & Actions
-            progressBar = new ProgressBar
-            {
-                Location = new Point(margin, grpOptions.Bottom + 12),
-                Size = new Size(clientWidth - margin * 2, 16),
-                Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
-                Visible = false
-            };
-
-            lblProgress = new Label
-            {
-                Text = "",
-                Location = new Point(margin, progressBar.Bottom + 4),
-                Size = new Size(clientWidth - margin * 2, 18),
-                Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
-                Font = new Font("Segoe UI", 8.5F, FontStyle.Italic),
-                ForeColor = Color.DarkBlue
-            };
-
-            btnExecute = new Button
-            {
-                Text = "THỰC HIỆN CẮT",
-                Location = new Point(clientWidth - margin - 290, lblProgress.Bottom + 8),
-                Size = new Size(170, 36),
-                Anchor = AnchorStyles.Bottom | AnchorStyles.Right,
-                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
-                BackColor = Color.FromArgb(0, 122, 204),
-                ForeColor = Color.White,
-                FlatStyle = FlatStyle.Flat
-            };
-            btnExecute.FlatAppearance.BorderSize = 0;
+            // Thanh nút đáy
+            btnExecute = FormBuilder.ActionButton("THỰC HIỆN CẮT", ButtonKind.Primary, 165);
             btnExecute.Click += BtnExecute_Click;
 
-            btnCancel = new Button
-            {
-                Text = "Đóng",
-                Location = new Point(clientWidth - margin - 110, lblProgress.Bottom + 8),
-                Size = new Size(105, 36),
-                Anchor = AnchorStyles.Bottom | AnchorStyles.Right,
-                Font = new Font("Segoe UI", 9F, FontStyle.Regular),
-                DialogResult = DialogResult.Cancel
-            };
+            btnCancel = FormBuilder.ActionButton("Đóng", ButtonKind.Normal, 105);
+            btnCancel.DialogResult = DialogResult.Cancel;
             btnCancel.Click += (s, e) => { this.Close(); };
 
-            this.Controls.Add(grpSolids);
-            this.Controls.Add(grpBoundary);
-            this.Controls.Add(grpMode);
-            this.Controls.Add(grpOptions);
-            this.Controls.Add(progressBar);
-            this.Controls.Add(lblProgress);
-            this.Controls.Add(btnExecute);
-            this.Controls.Add(btnCancel);
+            var buttonBar = FormBuilder.ButtonBar(btnExecute, btnCancel);
+            FormBuilder.BuildBody(this, buttonBar, grpSolids.Box, grpBoundary.Box, grpMode.Box, grpOptions.Box);
 
             this.CancelButton = btnCancel;
             this.AcceptButton = btnExecute;
@@ -371,14 +184,58 @@ namespace MyFirstProject.Acad_Tool
             UpdateLayerUiState();
         }
 
+        private static WinFormsComboBox CreateEditableLayerComboBox()
+        {
+            return new WinFormsComboBox
+            {
+                DropDownStyle = ComboBoxStyle.DropDown,
+                AutoCompleteMode = AutoCompleteMode.SuggestAppend,
+                AutoCompleteSource = AutoCompleteSource.ListItems,
+                MaxDropDownItems = 20,
+                IntegralHeight = false,
+                Width = 240,
+                Anchor = AnchorStyles.Left | AnchorStyles.Right
+            };
+        }
+
+        private void LoadLayerDropdowns()
+        {
+            Document doc = Application.DocumentManager.MdiActiveDocument;
+            if (doc == null) return;
+
+            List<string> layers = DrawingComboBoxes.GetLayerNames(doc.Database);
+            PopulateLayerCombo(cboLayerInside, layers, _lastLayerInside);
+            PopulateLayerCombo(cboLayerOutside, layers, _lastLayerOutside);
+        }
+
+        private static void PopulateLayerCombo(WinFormsComboBox cbo, List<string> layers, string preferred)
+        {
+            cbo.BeginUpdate();
+            try
+            {
+                cbo.Items.Clear();
+                foreach (string name in layers)
+                {
+                    cbo.Items.Add(name);
+                }
+            }
+            finally
+            {
+                cbo.EndUpdate();
+            }
+
+            if (!DrawingComboBoxes.SelectByName(cbo, preferred) || !string.Equals(cbo.Text, preferred, StringComparison.OrdinalIgnoreCase))
+            {
+                cbo.SelectedIndex = -1;
+                cbo.Text = preferred;
+            }
+        }
+
         private void UpdateLayerUiState()
         {
             bool enable = chkAssignLayer.Checked;
-            lblLayerInside.Enabled = enable && (radInside.Checked || radSplit.Checked);
-            txtLayerInside.Enabled = enable && (radInside.Checked || radSplit.Checked);
-
-            lblLayerOutside.Enabled = enable && (radOutside.Checked || radSplit.Checked);
-            txtLayerOutside.Enabled = enable && (radOutside.Checked || radSplit.Checked);
+            cboLayerInside.Enabled = enable && (radInside.Checked || radSplit.Checked);
+            cboLayerOutside.Enabled = enable && (radOutside.Checked || radSplit.Checked);
         }
 
         #region Event Handlers - Selection
@@ -409,9 +266,10 @@ namespace MyFirstProject.Acad_Tool
                 if (psr.Status == PromptStatus.OK && psr.Value != null && psr.Value.Count > 0)
                 {
                     SelectedSolidIds.Clear();
+                    var seen = new HashSet<ObjectId>();
                     foreach (SelectedObject so in psr.Value)
                     {
-                        if (so != null && !SelectedSolidIds.Contains(so.ObjectId))
+                        if (so != null && PersistentState.IsAlive(so.ObjectId) && seen.Add(so.ObjectId))
                         {
                             SelectedSolidIds.Add(so.ObjectId);
                         }
@@ -426,14 +284,14 @@ namespace MyFirstProject.Acad_Tool
             Document doc = Application.DocumentManager.MdiActiveDocument;
             if (doc == null) return;
             Database db = doc.Database;
-            Editor ed = doc.Editor;
 
             SelectedSolidIds.Clear();
+            int skippedHiddenOrLocked = 0;
 
-            using (Transaction tr = db.TransactionManager.StartTransaction())
+            using (Transaction tr = db.TransactionManager.StartOpenCloseTransaction())
             {
-                BlockTable bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
                 BlockTableRecord btr = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForRead);
+                var layerSelectableCache = new Dictionary<ObjectId, bool>();
 
                 RXClass solidClass = RXClass.GetClass(typeof(Solid3d));
                 RXClass bodyClass = RXClass.GetClass(typeof(Body));
@@ -441,18 +299,36 @@ namespace MyFirstProject.Acad_Tool
 
                 foreach (ObjectId id in btr)
                 {
-                    if (id.IsNull || id.IsErased) continue;
-                    if (id.ObjectClass.IsDerivedFrom(solidClass) ||
-                        id.ObjectClass.IsDerivedFrom(bodyClass) ||
-                        id.ObjectClass.IsDerivedFrom(surfClass))
+                    if (!PersistentState.IsAlive(id)) continue;
+                    if (!id.ObjectClass.IsDerivedFrom(solidClass) &&
+                        !id.ObjectClass.IsDerivedFrom(bodyClass) &&
+                        !id.ObjectClass.IsDerivedFrom(surfClass))
                     {
-                        SelectedSolidIds.Add(id);
+                        continue;
                     }
+
+                    Entity ent = tr.GetObject(id, OpenMode.ForRead) as Entity;
+                    if (ent == null || ent.IsErased) continue;
+
+                    if (!layerSelectableCache.TryGetValue(ent.LayerId, out bool isLayerSelectable))
+                    {
+                        LayerTableRecord ltr = tr.GetObject(ent.LayerId, OpenMode.ForRead) as LayerTableRecord;
+                        isLayerSelectable = ltr != null && !ltr.IsOff && !ltr.IsFrozen && !ltr.IsLocked;
+                        layerSelectableCache[ent.LayerId] = isLayerSelectable;
+                    }
+
+                    if (!isLayerSelectable || !ent.Visible)
+                    {
+                        skippedHiddenOrLocked++;
+                        continue;
+                    }
+
+                    SelectedSolidIds.Add(id);
                 }
                 tr.Commit();
             }
 
-            UpdateSolidStatusLabel();
+            UpdateSolidStatusLabel(skippedHiddenOrLocked);
         }
 
         private void BtnPickBoundary_Click(object sender, EventArgs e)
@@ -466,7 +342,7 @@ namespace MyFirstProject.Acad_Tool
             {
                 PromptSelectionOptions pso = new PromptSelectionOptions
                 {
-                    MessageForAdding = "\nQuét chọn một hoặc nhiều Polyline / Circle / Region khép kín làm ranh giới: "
+                    MessageForAdding = "\nQuét chọn một hoặc nhiều Polyline / Circle / Ellipse / Region khép kín làm ranh giới: "
                 };
 
                 TypedValue[] tvs = new TypedValue[]
@@ -485,42 +361,21 @@ namespace MyFirstProject.Acad_Tool
                 if (psr.Status == PromptStatus.OK && psr.Value != null && psr.Value.Count > 0)
                 {
                     SelectedBoundaryIds.Clear();
+                    var seen = new HashSet<ObjectId>();
                     int unclosedCount = 0;
 
-                    using (Transaction tr = db.TransactionManager.StartTransaction())
+                    using (Transaction tr = db.TransactionManager.StartOpenCloseTransaction())
                     {
                         foreach (SelectedObject so in psr.Value)
                         {
-                            if (so == null || so.ObjectId.IsNull) continue;
+                            if (so == null || !PersistentState.IsAlive(so.ObjectId)) continue;
 
                             Entity ent = tr.GetObject(so.ObjectId, OpenMode.ForRead) as Entity;
                             if (ent == null) continue;
 
-                            bool isClosed = false;
-                            if (ent is Polyline pl)
+                            if (IsClosedBoundaryEntity(ent))
                             {
-                                isClosed = pl.Closed || pl.StartPoint.DistanceTo(pl.EndPoint) < 1e-4;
-                            }
-                            else if (ent is Polyline2d p2d)
-                            {
-                                isClosed = p2d.Closed;
-                            }
-                            else if (ent is Polyline3d p3d)
-                            {
-                                isClosed = p3d.Closed;
-                            }
-                            else if (ent is Circle || ent is Autodesk.AutoCAD.DatabaseServices.Region)
-                            {
-                                isClosed = true;
-                            }
-                            else if (ent is Ellipse el)
-                            {
-                                isClosed = el.Closed;
-                            }
-
-                            if (isClosed)
-                            {
-                                if (!SelectedBoundaryIds.Contains(so.ObjectId))
+                                if (seen.Add(so.ObjectId))
                                     SelectedBoundaryIds.Add(so.ObjectId);
                             }
                             else
@@ -546,7 +401,27 @@ namespace MyFirstProject.Acad_Tool
             }
         }
 
-        private void UpdateSolidStatusLabel()
+        private static bool IsClosedBoundaryEntity(Entity ent)
+        {
+            if (ent is Polyline pl)
+                return pl.Closed || (pl.NumberOfVertices >= 3 && pl.StartPoint.DistanceTo(pl.EndPoint) < 1e-4);
+
+            if (ent is Polyline2d p2d)
+                return p2d.Closed || p2d.StartPoint.DistanceTo(p2d.EndPoint) < 1e-4;
+
+            if (ent is Polyline3d p3d)
+                return p3d.Closed || p3d.StartPoint.DistanceTo(p3d.EndPoint) < 1e-4;
+
+            if (ent is Circle || ent is Autodesk.AutoCAD.DatabaseServices.Region)
+                return true;
+
+            if (ent is Ellipse el)
+                return el.Closed;
+
+            return false;
+        }
+
+        private void UpdateSolidStatusLabel(int skippedHiddenOrLocked = 0)
         {
             if (SelectedSolidIds.Count > 0)
             {
@@ -560,7 +435,7 @@ namespace MyFirstProject.Acad_Tool
 
                 foreach (ObjectId id in SelectedSolidIds)
                 {
-                    if (id.IsNull || id.IsErased) continue;
+                    if (!PersistentState.IsAlive(id)) continue;
                     if (id.ObjectClass.IsDerivedFrom(solidClass)) solidCount++;
                     else if (id.ObjectClass.IsDerivedFrom(bodyClass)) bodyCount++;
                     else if (id.ObjectClass.IsDerivedFrom(surfClass)) surfCount++;
@@ -572,12 +447,17 @@ namespace MyFirstProject.Acad_Tool
                 if (surfCount > 0) parts.Add($"{surfCount} Surface");
 
                 string detail = parts.Count > 0 ? $" ({string.Join(", ", parts)})" : "";
-                lblSolidStatus.Text = $"Đã chọn: {SelectedSolidIds.Count} đối tượng{detail}.";
+                string skippedText = skippedHiddenOrLocked > 0
+                    ? $" — bỏ qua {skippedHiddenOrLocked} đối tượng ẩn/khóa"
+                    : "";
+                lblSolidStatus.Text = $"Đã chọn: {SelectedSolidIds.Count} đối tượng{detail}{skippedText}.";
                 lblSolidStatus.ForeColor = Color.DarkGreen;
             }
             else
             {
-                lblSolidStatus.Text = "Chưa chọn đối tượng nào.";
+                lblSolidStatus.Text = skippedHiddenOrLocked > 0
+                    ? $"Chưa chọn được đối tượng nào (bỏ qua {skippedHiddenOrLocked} đối tượng ẩn/khóa)."
+                    : "Chưa chọn đối tượng nào.";
                 lblSolidStatus.ForeColor = Color.DarkSlateGray;
             }
         }
@@ -586,30 +466,28 @@ namespace MyFirstProject.Acad_Tool
         #region Execution & Validation
         private void BtnExecute_Click(object sender, EventArgs e)
         {
-            // Kiểm tra tính hợp lệ
             if (SelectedSolidIds == null || SelectedSolidIds.Count == 0)
             {
-                MessageBox.Show(this, "Vui lòng chọn ít nhất một đối tượng 3D Solid hoặc Body cần cắt!",
+                MessageBox.Show(this, "Vui lòng chọn ít nhất một đối tượng 3D Solid, Body hoặc Surface cần cắt!",
                     "Chưa chọn đối tượng", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
             if (SelectedBoundaryIds == null || SelectedBoundaryIds.Count == 0)
             {
-                MessageBox.Show(this, "Vui lòng chọn ít nhất một Polyline khép kín làm ranh giới cắt!",
+                MessageBox.Show(this, "Vui lòng chọn ít nhất một Polyline / Region khép kín làm ranh giới cắt!",
                     "Chưa chọn ranh giới", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
-            // Lưu các thuộc tính cấu hình
             if (radInside.Checked) ClipMode = ClipSolidMode.KeepInside;
             else if (radOutside.Checked) ClipMode = ClipSolidMode.KeepOutside;
             else ClipMode = ClipSolidMode.SplitBoth;
 
             DeleteOriginal = chkDeleteOriginal.Checked;
             AssignLayer = chkAssignLayer.Checked;
-            LayerInside = string.IsNullOrWhiteSpace(txtLayerInside.Text) ? "SOLID_INSIDE" : txtLayerInside.Text.Trim();
-            LayerOutside = string.IsNullOrWhiteSpace(txtLayerOutside.Text) ? "SOLID_OUTSIDE" : txtLayerOutside.Text.Trim();
+            LayerInside = string.IsNullOrWhiteSpace(cboLayerInside.Text) ? "SOLID_INSIDE" : cboLayerInside.Text.Trim();
+            LayerOutside = string.IsNullOrWhiteSpace(cboLayerOutside.Text) ? "SOLID_OUTSIDE" : cboLayerOutside.Text.Trim();
             BufferHeight = (double)nudBuffer.Value;
 
             SaveCurrentSettings();
@@ -624,67 +502,50 @@ namespace MyFirstProject.Acad_Tool
         {
             try
             {
-                // Khôi phục chế độ
+                PersistentState.RestoreFormSize(this, _lastFormSize);
+
                 radInside.Checked = (_lastMode == ClipSolidMode.KeepInside);
                 radOutside.Checked = (_lastMode == ClipSolidMode.KeepOutside);
                 radSplit.Checked = (_lastMode == ClipSolidMode.SplitBoth);
 
                 chkDeleteOriginal.Checked = _lastDeleteOriginal;
                 chkAssignLayer.Checked = _lastAssignLayer;
-                txtLayerInside.Text = _lastLayerInside;
-                txtLayerOutside.Text = _lastLayerOutside;
+                SetLayerComboText(cboLayerInside, _lastLayerInside);
+                SetLayerComboText(cboLayerOutside, _lastLayerOutside);
+                PersistentState.SetValueSafe(nudBuffer, _lastBuffer);
 
-                if (_lastBuffer >= nudBuffer.Minimum && _lastBuffer <= nudBuffer.Maximum)
-                    nudBuffer.Value = _lastBuffer;
-
-                // Khôi phục đối tượng đã chọn nếu còn hợp lệ
                 Document doc = Application.DocumentManager.MdiActiveDocument;
                 if (doc != null)
                 {
                     Database db = doc.Database;
-                    using (Transaction tr = db.TransactionManager.StartTransaction())
+                    SelectedSolidIds = PersistentState.FilterAlive(_lastSolidIds, db);
+                    UpdateSolidStatusLabel();
+
+                    SelectedBoundaryIds = PersistentState.FilterAlive(_lastBoundaryIds, db);
+                    if (SelectedBoundaryIds.Count == 0 && PersistentState.IsAlive(_lastBoundaryId, db))
                     {
-                        // Kiểm tra solids
-                        SelectedSolidIds.Clear();
-                        if (_lastSolidIds != null && _lastSolidIds.Count > 0)
-                        {
-                            foreach (ObjectId id in _lastSolidIds)
-                            {
-                                if (!id.IsNull && id.IsValid && !id.IsErased)
-                                {
-                                    SelectedSolidIds.Add(id);
-                                }
-                            }
-                        }
-                        UpdateSolidStatusLabel();
+                        SelectedBoundaryIds.Add(_lastBoundaryId);
+                    }
 
-                        // Kiểm tra boundaries
-                        SelectedBoundaryIds.Clear();
-                        if (_lastBoundaryIds != null && _lastBoundaryIds.Count > 0)
-                        {
-                            foreach (ObjectId bId in _lastBoundaryIds)
-                            {
-                                if (!bId.IsNull && bId.IsValid && !bId.IsErased)
-                                {
-                                    SelectedBoundaryIds.Add(bId);
-                                }
-                            }
-                        }
-                        else if (!_lastBoundaryId.IsNull && _lastBoundaryId.IsValid && !_lastBoundaryId.IsErased)
-                        {
-                            SelectedBoundaryIds.Add(_lastBoundaryId);
-                        }
-
-                        if (SelectedBoundaryIds.Count > 0)
-                        {
-                            lblBoundaryStatus.Text = $"Đã nạp lại {SelectedBoundaryIds.Count} đường ranh giới trước.";
-                            lblBoundaryStatus.ForeColor = Color.DarkGreen;
-                        }
-                        tr.Commit();
+                    if (SelectedBoundaryIds.Count > 0)
+                    {
+                        lblBoundaryStatus.Text = $"Đã nạp lại {SelectedBoundaryIds.Count} đường ranh giới trước.";
+                        lblBoundaryStatus.ForeColor = Color.DarkGreen;
                     }
                 }
+                UpdateLayerUiState();
             }
             catch { }
+        }
+
+        private static void SetLayerComboText(WinFormsComboBox cbo, string layerName)
+        {
+            if (string.IsNullOrWhiteSpace(layerName)) return;
+            if (!DrawingComboBoxes.SelectByName(cbo, layerName) || !string.Equals(cbo.Text, layerName, StringComparison.OrdinalIgnoreCase))
+            {
+                cbo.SelectedIndex = -1;
+                cbo.Text = layerName;
+            }
         }
 
         private void SaveCurrentSettings()
@@ -700,10 +561,10 @@ namespace MyFirstProject.Acad_Tool
 
                 _lastDeleteOriginal = chkDeleteOriginal.Checked;
                 _lastAssignLayer = chkAssignLayer.Checked;
-                _lastLayerInside = txtLayerInside.Text.Trim();
-                _lastLayerOutside = txtLayerOutside.Text.Trim();
+                _lastLayerInside = string.IsNullOrWhiteSpace(cboLayerInside.Text) ? "SOLID_INSIDE" : cboLayerInside.Text.Trim();
+                _lastLayerOutside = string.IsNullOrWhiteSpace(cboLayerOutside.Text) ? "SOLID_OUTSIDE" : cboLayerOutside.Text.Trim();
                 _lastBuffer = nudBuffer.Value;
-                _lastFormSize = this.Size;
+                _lastFormSize = PersistentState.CaptureFormSize(this, _lastFormSize);
             }
             catch { }
         }

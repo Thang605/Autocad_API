@@ -1,5 +1,5 @@
 // (C) Copyright 2026 by T27
-// Lệnh cắt / clip đối tượng 3D Solid bằng Polyline khép kín trên mặt bằng (Plan view)
+// Lệnh cắt / clip đối tượng 3D Solid, Body và Surface bằng Polyline / Region khép kín trên mặt bằng (Plan view)
 //
 using System;
 using System.Collections.Generic;
@@ -10,47 +10,79 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using MyFirstProject.Acad_Tool;
+using MyFirstProject.Shared.Cad;
 using Application = Autodesk.AutoCAD.ApplicationServices.Application;
-using Exception = System.Exception;
-using Region = Autodesk.AutoCAD.DatabaseServices.Region;
 using AcDbSurface = Autodesk.AutoCAD.DatabaseServices.Surface;
 using Body = Autodesk.AutoCAD.DatabaseServices.Body;
+using Exception = System.Exception;
+using Region = Autodesk.AutoCAD.DatabaseServices.Region;
 
 [assembly: CommandClass(typeof(Civil3DCsharp.AT_Clip3dSolidCmd))]
 
 namespace Civil3DCsharp
 {
     /// <summary>
-    /// Class chứa lệnh cắt 3D Solid theo Polyline khép kín trên mặt bằng
+    /// Class chứa lệnh cắt 3D Solid theo Polyline / Region khép kín trên mặt bằng.
     /// Lệnh: AT_Clip_3d_Solid
     /// </summary>
     public class AT_Clip3dSolidCmd
     {
+        private sealed class CutterInfo : IDisposable
+        {
+            public Solid3d Solid { get; }
+            public Extents3d Extents { get; }
+
+            public CutterInfo(Solid3d solid, Extents3d extents)
+            {
+                Solid = solid;
+                Extents = extents;
+            }
+
+            public void Dispose()
+            {
+                if (!Solid.IsDisposed) Solid.Dispose();
+            }
+        }
+
+        private sealed class ClipStatistics
+        {
+            public int BoundaryCount;
+            public int SolidInputCount;
+            public int BodyConvertedCount;
+            public int SurfaceInputCount;
+            public int CreatedSolidInside;
+            public int CreatedSolidOutside;
+            public int CreatedSurfaceInside;
+            public int CreatedSurfaceOutside;
+            public int ErasedOriginalSolid;
+            public int ErasedOriginalBody;
+            public int ErasedOriginalSurface;
+            public int CompletelyInsideErased;
+            public int UnaffectedCount;
+            public int FailedCount;
+        }
+
         [CommandMethod("AT_Clip_3d_Solid")]
         public static void Clip3dSolid()
         {
-            Document doc = Application.DocumentManager.MdiActiveDocument;
-            if (doc == null) return;
-
-            Database db = doc.Database;
-            Editor ed = doc.Editor;
-
-            ed.WriteMessage("\n═══════════════════════════════════════════════════════════════");
-            ed.WriteMessage("\n  AT_Clip_3d_Solid - CẮT 3D SOLID THEO POLYLINE KHÉP KÍN MẶT BẰNG");
-            ed.WriteMessage("\n═══════════════════════════════════════════════════════════════\n");
-
-            using (Clip3dSolidForm form = new Clip3dSolidForm())
+            CommandGuard.Run("AT_Clip_3d_Solid", (doc, db, ed) =>
             {
-                DialogResult dr = Application.ShowModalDialog(form);
-                if (dr != DialogResult.OK || !form.IsConfirmed)
-                {
-                    ed.WriteMessage("\n[Hủy bỏ] Thao tác cắt 3D Solid đã được hủy.");
-                    return;
-                }
+                ed.WriteMessage("\n═══════════════════════════════════════════════════════════════");
+                ed.WriteMessage("\n  AT_Clip_3d_Solid - CẮT 3D SOLID THEO POLYLINE KHÉP KÍN MẶT BẰNG");
+                ed.WriteMessage("\n═══════════════════════════════════════════════════════════════\n");
 
-                // Thực thi phép cắt trong transaction
-                ExecuteClipping(doc, form);
-            }
+                using (Clip3dSolidForm form = new Clip3dSolidForm())
+                {
+                    DialogResult dr = Application.ShowModalDialog(form);
+                    if (dr != DialogResult.OK || !form.IsConfirmed)
+                    {
+                        ed.WriteMessage("\n[Hủy bỏ] Thao tác cắt 3D Solid đã được hủy.");
+                        return;
+                    }
+
+                    ExecuteClipping(doc, form);
+                }
+            });
         }
 
         private static void ExecuteClipping(Document doc, Clip3dSolidForm form)
@@ -58,680 +90,416 @@ namespace Civil3DCsharp
             Database db = doc.Database;
             Editor ed = doc.Editor;
 
-            // 0. Phân loại đối tượng và tự động chuyển đổi Body thành Solid3d hoặc Surface trước khi cắt
-            List<ObjectId> allSolidIds = new List<ObjectId>();
-            List<ObjectId> allSurfaceIds = new List<ObjectId>();
-            int convertedBodyCount = 0;
+            ClassifyTargets(
+                form.SelectedSolidIds,
+                out List<ObjectId> solidIds,
+                out List<ObjectId> bodyIds,
+                out List<ObjectId> surfaceIds);
 
-            PrepareTargetsAndConvertBodies(doc, form.SelectedSolidIds, allSolidIds, allSurfaceIds, out convertedBodyCount);
-
-            if (allSolidIds.Count == 0 && allSurfaceIds.Count == 0)
+            if (solidIds.Count == 0 && bodyIds.Count == 0 && surfaceIds.Count == 0)
             {
                 ed.WriteMessage("\n[Lỗi] Không có khối 3D Solid, Body hoặc Surface hợp lệ nào để cắt.");
                 return;
             }
 
-            using (DocumentLock docLock = doc.LockDocument())
+            var stats = new ClipStatistics
             {
-                using (Transaction tr = db.TransactionManager.StartTransaction())
+                SolidInputCount = solidIds.Count,
+                SurfaceInputCount = surfaceIds.Count
+            };
+
+            List<CutterInfo> cutters = new List<CutterInfo>();
+            var fallbackBodyIds = new List<ObjectId>();
+
+            try
+            {
+                cutters = BuildCutterSolids(db, ed, form, solidIds, bodyIds, surfaceIds);
+                if (cutters.Count == 0)
                 {
+                    ed.WriteMessage("\n[Lỗi] Không thể tạo khối dao cắt từ bất kỳ ranh giới nào được chọn. Dữ liệu gốc được giữ nguyên.");
+                    return;
+                }
+                stats.BoundaryCount = cutters.Count;
+
+                using (DocumentLock docLock = doc.LockDocument())
+                {
+                    var unlockedLayers = new HashSet<ObjectId>();
                     try
                     {
-                        // 1. Thu thập các khối Solid3d và Surface hợp lệ và tính toán Z min/max
-                        List<Solid3d> targetSolids = new List<Solid3d>();
-                        List<AcDbSurface> targetSurfaces = new List<AcDbSurface>();
-                        double minZ = double.MaxValue;
-                        double maxZ = double.MinValue;
-
-                        foreach (ObjectId solidId in allSolidIds)
+                        using (Transaction tr = db.TransactionManager.StartTransaction())
                         {
-                            if (solidId.IsNull || !solidId.IsValid || solidId.IsErased) continue;
-
-                            Solid3d s = tr.GetObject(solidId, OpenMode.ForRead) as Solid3d;
-                            if (s != null && !s.IsErased)
+                            var spaceCache = new Dictionary<ObjectId, BlockTableRecord>();
+                            try
                             {
-                                targetSolids.Add(s);
-                                UpdateMinMaxZ(s, ref minZ, ref maxZ);
+                                if (form.AssignLayer)
+                                {
+                                    if (form.ClipMode == ClipSolidMode.KeepInside || form.ClipMode == ClipSolidMode.SplitBoth)
+                                        EnsureLayerExists(db, tr, form.LayerInside, 3);
+                                    if (form.ClipMode == ClipSolidMode.KeepOutside || form.ClipMode == ClipSolidMode.SplitBoth)
+                                        EnsureLayerExists(db, tr, form.LayerOutside, 1);
+                                }
+
+                                ProcessSolidIds(solidIds, cutters, form, tr, ed, spaceCache, unlockedLayers, stats);
+                                ProcessSurfaceIds(surfaceIds, cutters, form, tr, ed, spaceCache, unlockedLayers, stats);
+                                ProcessNativeBodies(bodyIds, cutters, form, tr, ed, spaceCache, unlockedLayers, fallbackBodyIds, stats);
+
+                                tr.Commit();
+                            }
+                            catch (Exception ex)
+                            {
+                                tr.Abort();
+                                ed.WriteMessage($"\n[Lỗi ngoại lệ khi cắt 3D Solid / Body]: {ex.Message}");
+                                return;
                             }
                         }
-
-                        foreach (ObjectId surfId in allSurfaceIds)
-                        {
-                            if (surfId.IsNull || !surfId.IsValid || surfId.IsErased) continue;
-
-                            AcDbSurface sf = tr.GetObject(surfId, OpenMode.ForRead) as AcDbSurface;
-                            if (sf != null && !sf.IsErased)
-                            {
-                                targetSurfaces.Add(sf);
-                                UpdateMinMaxZ(sf, ref minZ, ref maxZ);
-                            }
-                        }
-
-                        if (targetSolids.Count == 0 && targetSurfaces.Count == 0)
-                        {
-                            ed.WriteMessage("\n[Lỗi] Không có khối 3D Solid hoặc Surface hợp lệ nào để cắt.");
-                            return;
-                        }
-
-                        if (minZ >= maxZ || double.IsInfinity(minZ) || double.IsInfinity(maxZ))
-                        {
-                            minZ = -100.0;
-                            maxZ = 100.0;
-                        }
-
-                        // 2. Tính toán chiều cao đùn & tạo danh sách khối dao cắt (baseCutters)
-                        double buffer = form.BufferHeight > 0.001 ? form.BufferHeight : 1.0;
-                        double targetMinZ = minZ - buffer;
-                        double targetMaxZ = maxZ + buffer;
-                        double extrusionHeight = targetMaxZ - targetMinZ;
-                        if (extrusionHeight < 0.1) extrusionHeight = 10.0;
-
-                        List<Solid3d> baseCutters = new List<Solid3d>();
-
-                        foreach (ObjectId bId in form.SelectedBoundaryIds)
-                        {
-                            if (bId.IsNull || !bId.IsValid || bId.IsErased) continue;
-                            Entity boundaryEnt = tr.GetObject(bId, OpenMode.ForRead) as Entity;
-                            if (boundaryEnt == null) continue;
-
-                            Region region = CreateRegionFromEntity(boundaryEnt, tr, ed);
-                            if (region != null)
-                            {
-                                try
-                                {
-                                    Solid3d cutter = new Solid3d();
-                                    cutter.RecordHistory = false;
-                                    cutter.Extrude(region, extrusionHeight, 0.0);
-                                    cutter.TransformBy(Matrix3d.Displacement(new Vector3d(0, 0, targetMinZ)));
-                                    baseCutters.Add(cutter);
-                                }
-                                catch (Exception ex)
-                                {
-                                    ed.WriteMessage($"\n[Lỗi khi tạo khối đùn dao cắt]: {ex.Message}");
-                                }
-                                finally
-                                {
-                                    region.Dispose();
-                                }
-                            }
-                        }
-
-                        if (baseCutters.Count == 0)
-                        {
-                            ed.WriteMessage("\n[Lỗi] Không thể tạo khối dao cắt từ bất kỳ ranh giới Polyline nào được chọn.");
-                            return;
-                        }
-
-                        // 3. Chuẩn bị Layer nếu người dùng yêu cầu
-                        if (form.AssignLayer)
-                        {
-                            if (form.ClipMode == ClipSolidMode.KeepInside || form.ClipMode == ClipSolidMode.SplitBoth)
-                            {
-                                EnsureLayerExists(db, tr, form.LayerInside, 3); // Xanh lá cây
-                            }
-                            if (form.ClipMode == ClipSolidMode.KeepOutside || form.ClipMode == ClipSolidMode.SplitBoth)
-                            {
-                                EnsureLayerExists(db, tr, form.LayerOutside, 1); // Đỏ
-                            }
-                        }
-
-                        // 4.1 Thực hiện phép toán Boolean cho từng Solid
-                        int totalProcessed = 0;
-                        int createdInsideCount = 0;
-                        int createdOutsideCount = 0;
-                        int erasedOriginalCount = 0;
-                        int completelyInsideErasedCount = 0;
-                        int unaffectedCount = 0;
-                        int failedCount = 0;
-
-                        foreach (Solid3d originalSolid in targetSolids)
-                        {
-                            totalProcessed++;
-                            bool anyCreated = false;
-
-                            // Không gian chứa solid hiện tại (ModelSpace hoặc PaperSpace)
-                            BlockTableRecord targetSpace = (BlockTableRecord)tr.GetObject(originalSolid.BlockId, OpenMode.ForWrite);
-
-                            // Mở khóa layer nếu layer đang bị khóa và cần xóa đối tượng gốc
-                            if (form.DeleteOriginal)
-                            {
-                                UnlockLayerIfLocked(db, tr, originalSolid.LayerId);
-                            }
-
-                            if (form.ClipMode == ClipSolidMode.KeepInside)
-                            {
-                                foreach (Solid3d baseCutter in baseCutters)
-                                {
-                                    Solid3d insideClone = (Solid3d)originalSolid.Clone();
-                                    insideClone.RecordHistory = false;
-
-                                    Solid3d cutterClone = (Solid3d)baseCutter.Clone();
-                                    cutterClone.RecordHistory = false;
-
-                                    targetSpace.AppendEntity(insideClone);
-                                    tr.AddNewlyCreatedDBObject(insideClone, true);
-
-                                    targetSpace.AppendEntity(cutterClone);
-                                    tr.AddNewlyCreatedDBObject(cutterClone, true);
-
-                                    try
-                                    {
-                                        insideClone.BooleanOperation(BooleanOperationType.BoolIntersect, cutterClone);
-                                        if (IsValidSolid(insideClone))
-                                        {
-                                            if (form.AssignLayer) insideClone.Layer = form.LayerInside;
-                                            createdInsideCount++;
-                                            anyCreated = true;
-                                        }
-                                        else
-                                        {
-                                            insideClone.Erase(true);
-                                        }
-                                    }
-                                    catch
-                                    {
-                                        if (!insideClone.IsErased) insideClone.Erase(true);
-                                        if (!cutterClone.IsErased) cutterClone.Erase(true);
-                                    }
-                                }
-                                if (!anyCreated)
-                                {
-                                    unaffectedCount++;
-                                }
-                            }
-                            else if (form.ClipMode == ClipSolidMode.KeepOutside)
-                            {
-                                double origVolume = 0.0;
-                                try { origVolume = originalSolid.MassProperties.Volume; } catch { }
-
-                                Solid3d outsideClone = (Solid3d)originalSolid.Clone();
-                                outsideClone.RecordHistory = false;
-
-                                targetSpace.AppendEntity(outsideClone);
-                                tr.AddNewlyCreatedDBObject(outsideClone, true);
-
-                                bool isCompletelyInside = false;
-
-                                foreach (Solid3d baseCutter in baseCutters)
-                                {
-                                    if (!IsValidSolid(outsideClone)) break;
-
-                                    Solid3d cutterClone = (Solid3d)baseCutter.Clone();
-                                    cutterClone.RecordHistory = false;
-
-                                    targetSpace.AppendEntity(cutterClone);
-                                    tr.AddNewlyCreatedDBObject(cutterClone, true);
-
-                                    try
-                                    {
-                                        outsideClone.BooleanOperation(BooleanOperationType.BoolSubtract, cutterClone);
-                                    }
-                                    catch
-                                    {
-                                        if (!cutterClone.IsErased) cutterClone.Erase(true);
-                                    }
-                                }
-
-                                if (IsValidSolid(outsideClone))
-                                {
-                                    double remainingVol = 0.0;
-                                    try { remainingVol = outsideClone.MassProperties.Volume; } catch { }
-
-                                    // Nếu thể tích còn lại gần bằng 0 -> solid bị cutter trừ sạch hoàn toàn
-                                    if (origVolume > 1e-6 && remainingVol <= 1e-6)
-                                    {
-                                        isCompletelyInside = true;
-                                        outsideClone.Erase(true);
-                                    }
-                                    // Nếu thể tích không đổi so với ban đầu -> solid này nằm hoàn toàn ở ngoài ranh giới
-                                    else if (origVolume > 1e-6 && Math.Abs(remainingVol - origVolume) < 1e-5)
-                                    {
-                                        outsideClone.Erase(true);
-                                        unaffectedCount++;
-                                    }
-                                    else
-                                    {
-                                        if (form.AssignLayer) outsideClone.Layer = form.LayerOutside;
-                                        createdOutsideCount++;
-                                        anyCreated = true;
-                                    }
-                                }
-                                else
-                                {
-                                    outsideClone.Erase(true);
-                                    // Phép Subtract làm solid biến mất -> kiểm tra xem có phải nằm trọn bên trong ranh giới
-                                    isCompletelyInside = CheckIfSolidIntersectsCutters(originalSolid, baseCutters, targetSpace, tr);
-                                    if (!isCompletelyInside)
-                                    {
-                                        unaffectedCount++;
-                                    }
-                                }
-
-                                // Nếu solid nằm trọn bên trong ranh giới và người dùng chọn xóa đối tượng gốc
-                                if (isCompletelyInside)
-                                {
-                                    if (form.DeleteOriginal && !originalSolid.IsErased)
-                                    {
-                                        originalSolid.UpgradeOpen();
-                                        originalSolid.Erase(true);
-                                        erasedOriginalCount++;
-                                        completelyInsideErasedCount++;
-                                    }
-                                }
-                            }
-                            else // SplitBoth
-                            {
-                                // 1. Các phần bên trong (Intersect với từng cutter)
-                                foreach (Solid3d baseCutter in baseCutters)
-                                {
-                                    Solid3d insideClone = (Solid3d)originalSolid.Clone();
-                                    insideClone.RecordHistory = false;
-                                    Solid3d cutterIn = (Solid3d)baseCutter.Clone();
-                                    cutterIn.RecordHistory = false;
-
-                                    targetSpace.AppendEntity(insideClone);
-                                    tr.AddNewlyCreatedDBObject(insideClone, true);
-                                    targetSpace.AppendEntity(cutterIn);
-                                    tr.AddNewlyCreatedDBObject(cutterIn, true);
-
-                                    try
-                                    {
-                                        insideClone.BooleanOperation(BooleanOperationType.BoolIntersect, cutterIn);
-                                        if (IsValidSolid(insideClone))
-                                        {
-                                            if (form.AssignLayer) insideClone.Layer = form.LayerInside;
-                                            createdInsideCount++;
-                                            anyCreated = true;
-                                        }
-                                        else
-                                        {
-                                            insideClone.Erase(true);
-                                        }
-                                    }
-                                    catch
-                                    {
-                                        if (!insideClone.IsErased) insideClone.Erase(true);
-                                        if (!cutterIn.IsErased) cutterIn.Erase(true);
-                                    }
-                                }
-
-                                // 2. Phần bên ngoài (Subtract tuần tự tất cả cutters)
-                                Solid3d outsideClone = (Solid3d)originalSolid.Clone();
-                                outsideClone.RecordHistory = false;
-                                targetSpace.AppendEntity(outsideClone);
-                                tr.AddNewlyCreatedDBObject(outsideClone, true);
-
-                                foreach (Solid3d baseCutter in baseCutters)
-                                {
-                                    if (!IsValidSolid(outsideClone)) break;
-
-                                    Solid3d cutterOut = (Solid3d)baseCutter.Clone();
-                                    cutterOut.RecordHistory = false;
-                                    targetSpace.AppendEntity(cutterOut);
-                                    tr.AddNewlyCreatedDBObject(cutterOut, true);
-
-                                    try
-                                    {
-                                        outsideClone.BooleanOperation(BooleanOperationType.BoolSubtract, cutterOut);
-                                    }
-                                    catch
-                                    {
-                                        if (!cutterOut.IsErased) cutterOut.Erase(true);
-                                    }
-                                }
-
-                                if (IsValidSolid(outsideClone))
-                                {
-                                    if (form.AssignLayer) outsideClone.Layer = form.LayerOutside;
-                                    createdOutsideCount++;
-                                    anyCreated = true;
-                                }
-                                else
-                                {
-                                    outsideClone.Erase(true);
-                                }
-                            }
-
-                            // Xóa đối tượng gốc nếu được yêu cầu và đã tạo ra kết quả
-                            if (!originalSolid.IsErased && anyCreated && form.DeleteOriginal)
-                            {
-                                originalSolid.UpgradeOpen();
-                                originalSolid.Erase(true);
-                                erasedOriginalCount++;
-                            }
-                        }
-
-                        // 4.2 Thực hiện phép cắt cho từng Surface (chuyển đổi từ Body hoặc Surface có sẵn)
-                        int createdSurfaceInsideCount = 0;
-                        int createdSurfaceOutsideCount = 0;
-                        int erasedOriginalSurfaceCount = 0;
-
-                        foreach (AcDbSurface originalSurf in targetSurfaces)
-                        {
-                            if (originalSurf == null || originalSurf.IsErased) continue;
-                            totalProcessed++;
-                            bool anyCreated = false;
-
-                            BlockTableRecord targetSpace = (BlockTableRecord)tr.GetObject(originalSurf.BlockId, OpenMode.ForWrite);
-
-                            if (form.DeleteOriginal)
-                            {
-                                UnlockLayerIfLocked(db, tr, originalSurf.LayerId);
-                            }
-
-                            if (form.ClipMode == ClipSolidMode.KeepInside)
-                            {
-                                foreach (Solid3d baseCutter in baseCutters)
-                                {
-                                    using (Solid3d cutterClone = (Solid3d)baseCutter.Clone())
-                                    {
-                                        cutterClone.RecordHistory = false;
-                                        try
-                                        {
-                                            Entity[] insideEntities = originalSurf.BooleanIntersect(cutterClone);
-                                            if (insideEntities != null && insideEntities.Length > 0)
-                                            {
-                                                foreach (Entity ent in insideEntities)
-                                                {
-                                                    if (ent != null && !ent.IsDisposed)
-                                                    {
-                                                        if (form.AssignLayer) ent.Layer = form.LayerInside;
-                                                        else ent.Layer = originalSurf.Layer;
-                                                        ent.Color = originalSurf.Color;
-                                                        targetSpace.AppendEntity(ent);
-                                                        tr.AddNewlyCreatedDBObject(ent, true);
-                                                        createdSurfaceInsideCount++;
-                                                        anyCreated = true;
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        catch { }
-                                    }
-                                }
-                                if (!anyCreated) unaffectedCount++;
-                            }
-                            else if (form.ClipMode == ClipSolidMode.KeepOutside)
-                            {
-                                AcDbSurface outsideClone = (AcDbSurface)originalSurf.Clone();
-                                foreach (Solid3d baseCutter in baseCutters)
-                                {
-                                    if (outsideClone == null || outsideClone.IsDisposed) break;
-                                    using (Solid3d cutterClone = (Solid3d)baseCutter.Clone())
-                                    {
-                                        cutterClone.RecordHistory = false;
-                                        try
-                                        {
-                                            AcDbSurface res = outsideClone.BooleanSubtract(cutterClone);
-                                            if (res != null && res != outsideClone)
-                                            {
-                                                outsideClone.Dispose();
-                                                outsideClone = res;
-                                            }
-                                        }
-                                        catch { }
-                                    }
-                                }
-
-                                if (outsideClone != null && !outsideClone.IsDisposed)
-                                {
-                                    if (IsValidSurface(outsideClone))
-                                    {
-                                        if (form.AssignLayer) outsideClone.Layer = form.LayerOutside;
-                                        else outsideClone.Layer = originalSurf.Layer;
-                                        outsideClone.Color = originalSurf.Color;
-                                        targetSpace.AppendEntity(outsideClone);
-                                        tr.AddNewlyCreatedDBObject(outsideClone, true);
-                                        createdSurfaceOutsideCount++;
-                                        anyCreated = true;
-                                    }
-                                    else
-                                    {
-                                        outsideClone.Dispose();
-                                    }
-                                }
-                                if (!anyCreated) unaffectedCount++;
-                            }
-                            else // SplitBoth
-                            {
-                                // Inside
-                                foreach (Solid3d baseCutter in baseCutters)
-                                {
-                                    using (Solid3d cutterIn = (Solid3d)baseCutter.Clone())
-                                    {
-                                        cutterIn.RecordHistory = false;
-                                        try
-                                        {
-                                            Entity[] insideEntities = originalSurf.BooleanIntersect(cutterIn);
-                                            if (insideEntities != null && insideEntities.Length > 0)
-                                            {
-                                                foreach (Entity ent in insideEntities)
-                                                {
-                                                    if (ent != null && !ent.IsDisposed)
-                                                    {
-                                                        if (form.AssignLayer) ent.Layer = form.LayerInside;
-                                                        else ent.Layer = originalSurf.Layer;
-                                                        ent.Color = originalSurf.Color;
-                                                        targetSpace.AppendEntity(ent);
-                                                        tr.AddNewlyCreatedDBObject(ent, true);
-                                                        createdSurfaceInsideCount++;
-                                                        anyCreated = true;
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        catch { }
-                                    }
-                                }
-
-                                // Outside
-                                AcDbSurface outsideClone = (AcDbSurface)originalSurf.Clone();
-                                foreach (Solid3d baseCutter in baseCutters)
-                                {
-                                    if (outsideClone == null || outsideClone.IsDisposed) break;
-                                    using (Solid3d cutterOut = (Solid3d)baseCutter.Clone())
-                                    {
-                                        cutterOut.RecordHistory = false;
-                                        try
-                                        {
-                                            AcDbSurface res = outsideClone.BooleanSubtract(cutterOut);
-                                            if (res != null && res != outsideClone)
-                                            {
-                                                outsideClone.Dispose();
-                                                outsideClone = res;
-                                            }
-                                        }
-                                        catch { }
-                                    }
-                                }
-
-                                if (outsideClone != null && !outsideClone.IsDisposed)
-                                {
-                                    if (IsValidSurface(outsideClone))
-                                    {
-                                        if (form.AssignLayer) outsideClone.Layer = form.LayerOutside;
-                                        else outsideClone.Layer = originalSurf.Layer;
-                                        outsideClone.Color = originalSurf.Color;
-                                        targetSpace.AppendEntity(outsideClone);
-                                        tr.AddNewlyCreatedDBObject(outsideClone, true);
-                                        createdSurfaceOutsideCount++;
-                                        anyCreated = true;
-                                    }
-                                    else
-                                    {
-                                        outsideClone.Dispose();
-                                    }
-                                }
-                            }
-
-                            if (form.DeleteOriginal && anyCreated && !originalSurf.IsErased)
-                            {
-                                originalSurf.UpgradeOpen();
-                                originalSurf.Erase(true);
-                                erasedOriginalSurfaceCount++;
-                            }
-                        }
-
-                        foreach (Solid3d cutter in baseCutters)
-                        {
-                            cutter.Dispose();
-                        }
-                        tr.Commit();
-
-                        // 5. Báo cáo thống kê chi tiết
-                        ed.WriteMessage("\n=======================================================");
-                        ed.WriteMessage("\n🎉 HOÀN THÀNH CẮT / CLIP 3D SOLID & BODY THEO POLYLINE MẶT BẰNG!");
-                        ed.WriteMessage($"\n  • Số đường ranh giới Polyline áp dụng:     {baseCutters.Count}");
-                        ed.WriteMessage($"\n  • Tổng 3D Solid xử lý:                     {targetSolids.Count}");
-                        if (convertedBodyCount > 0)
-                            ed.WriteMessage($"\n  • Số Body đã tự động chuyển đổi & xử lý:   {convertedBodyCount}");
-                        if (targetSurfaces.Count > 0)
-                            ed.WriteMessage($"\n  • Tổng Surface xử lý:                      {targetSurfaces.Count}");
-                        int totalInside = createdInsideCount + createdSurfaceInsideCount;
-                        int totalOutside = createdOutsideCount + createdSurfaceOutsideCount;
-                        if (totalInside > 0)
-                            ed.WriteMessage($"\n  • Số phần tạo ra bên trong:                {totalInside} ({createdInsideCount} Solid, {createdSurfaceInsideCount} Surface)" + (form.AssignLayer ? $" (Layer: {form.LayerInside})" : ""));
-                        if (totalOutside > 0)
-                            ed.WriteMessage($"\n  • Số phần cắt còn lại bên ngoài:           {totalOutside} ({createdOutsideCount} Solid, {createdSurfaceOutsideCount} Surface)" + (form.AssignLayer ? $" (Layer: {form.LayerOutside})" : ""));
-                        int totalErased = erasedOriginalCount + erasedOriginalSurfaceCount + convertedBodyCount;
-                        if (totalErased > 0)
-                            ed.WriteMessage($"\n  • Tổng đối tượng gốc đã xóa:               {totalErased} ({erasedOriginalCount} Solid, {convertedBodyCount} Body, {erasedOriginalSurfaceCount} Surface)");
-                        if (unaffectedCount > 0)
-                            ed.WriteMessage($"\n  • Số đối tượng ngoài ranh giới (giữ nguyên): {unaffectedCount}");
-                        if (failedCount > 0)
-                            ed.WriteMessage($"\n  • Số đối tượng lỗi kỹ thuật:               {failedCount}");
-                        ed.WriteMessage("\n=======================================================\n");
                     }
-                    catch (Exception ex)
+                    finally
                     {
-                        tr.Abort();
-                        ed.WriteMessage($"\n[Lỗi ngoại lệ khi cắt 3D Solid / Body]: {ex.Message}");
+                        RelockLayers(db, unlockedLayers);
                     }
                 }
+
+                if (fallbackBodyIds.Count > 0)
+                {
+                    ProcessFallbackBodies(doc, fallbackBodyIds, cutters, form, stats);
+                }
+
+                PrintReport(ed, form, stats);
+            }
+            finally
+            {
+                foreach (CutterInfo c in cutters)
+                    c.Dispose();
             }
         }
 
-        #region Helper Geometry & Conversion Methods
-        private static void PrepareTargetsAndConvertBodies(
-            Document doc,
+        private static void ClassifyTargets(
             List<ObjectId> selectedIds,
-            List<ObjectId> outSolidIds,
-            List<ObjectId> outSurfaceIds,
-            out int convertedBodyCount)
+            out List<ObjectId> solidIds,
+            out List<ObjectId> bodyIds,
+            out List<ObjectId> surfaceIds)
         {
-            convertedBodyCount = 0;
-            Database db = doc.Database;
-            Editor ed = doc.Editor;
-
-            List<ObjectId> bodyIds = new List<ObjectId>();
+            solidIds = new List<ObjectId>();
+            bodyIds = new List<ObjectId>();
+            surfaceIds = new List<ObjectId>();
 
             RXClass solidClass = RXClass.GetClass(typeof(Solid3d));
             RXClass bodyClass = RXClass.GetClass(typeof(Body));
             RXClass surfClass = RXClass.GetClass(typeof(AcDbSurface));
+            var seen = new HashSet<ObjectId>();
 
             foreach (ObjectId id in selectedIds)
             {
-                if (id.IsNull || !id.IsValid || id.IsErased) continue;
-                if (id.ObjectClass.IsDerivedFrom(solidClass))
-                {
-                    outSolidIds.Add(id);
-                }
-                else if (id.ObjectClass.IsDerivedFrom(bodyClass))
-                {
-                    bodyIds.Add(id);
-                }
-                else if (id.ObjectClass.IsDerivedFrom(surfClass))
-                {
-                    outSurfaceIds.Add(id);
-                }
+                if (id.IsNull || !id.IsValid || id.IsErased || !seen.Add(id)) continue;
+                if (id.ObjectClass.IsDerivedFrom(solidClass)) solidIds.Add(id);
+                else if (id.ObjectClass.IsDerivedFrom(bodyClass)) bodyIds.Add(id);
+                else if (id.ObjectClass.IsDerivedFrom(surfClass)) surfaceIds.Add(id);
             }
+        }
 
-            if (bodyIds.Count == 0) return;
+        private static List<CutterInfo> BuildCutterSolids(
+            Database db,
+            Editor ed,
+            Clip3dSolidForm form,
+            List<ObjectId> solidIds,
+            List<ObjectId> bodyIds,
+            List<ObjectId> surfaceIds)
+        {
+            var cutters = new List<CutterInfo>();
 
-            ed.WriteMessage($"\n[Phát hiện Body]: Tìm thấy {bodyIds.Count} đối tượng Body. Đang tự động chuyển đổi sang Surface / Solid3d...");
-
-            // Thử chuyển đổi Native trong một transaction nhanh
-            List<ObjectId> remainingBodies = new List<ObjectId>();
-            using (DocumentLock bLock = doc.LockDocument())
+            using (Transaction tr = db.TransactionManager.StartOpenCloseTransaction())
             {
-                using (Transaction tr = db.TransactionManager.StartTransaction())
+                double minZ = double.MaxValue;
+                double maxZ = double.MinValue;
+
+                UpdateMinMaxZForIds(tr, solidIds, ref minZ, ref maxZ);
+                UpdateMinMaxZForIds(tr, bodyIds, ref minZ, ref maxZ);
+                UpdateMinMaxZForIds(tr, surfaceIds, ref minZ, ref maxZ);
+
+                if (minZ >= maxZ || double.IsInfinity(minZ) || double.IsInfinity(maxZ))
                 {
-                    BlockTableRecord currentSpace = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForWrite);
+                    minZ = -100.0;
+                    maxZ = 100.0;
+                }
 
-                    foreach (ObjectId bId in bodyIds)
+                double buffer = form.BufferHeight > 0.001 ? form.BufferHeight : 1.0;
+                double targetMinZ = minZ - buffer;
+                double targetMaxZ = maxZ + buffer;
+                double extrusionHeight = Math.Max(0.1, targetMaxZ - targetMinZ);
+
+                foreach (ObjectId bId in form.SelectedBoundaryIds)
+                {
+                    if (bId.IsNull || !bId.IsValid || bId.IsErased) continue;
+                    Entity boundaryEnt = tr.GetObject(bId, OpenMode.ForRead) as Entity;
+                    if (boundaryEnt == null) continue;
+
+                    using (Region region = CreateRegionFromEntity(boundaryEnt, tr, ed))
                     {
-                        if (bId.IsNull || !bId.IsValid || bId.IsErased) continue;
-                        Body b = tr.GetObject(bId, OpenMode.ForWrite) as Body;
-                        if (b == null || b.IsErased) continue;
+                        if (region == null) continue;
 
-                        UnlockLayerIfLocked(db, tr, b.LayerId);
-
-                        bool converted = false;
-
-                        // Thử 1: Chuyển thành Solid3d nếu là solid kín
+                        Solid3d cutter = new Solid3d();
+                        bool added = false;
                         try
                         {
-                            Solid3d testSolid = new Solid3d();
-                            testSolid.CreateFrom(b);
-                            testSolid.SetDatabaseDefaults();
-                            testSolid.LayerId = b.LayerId;
-                            testSolid.Color = b.Color;
-                            currentSpace.AppendEntity(testSolid);
-                            tr.AddNewlyCreatedDBObject(testSolid, true);
-                            outSolidIds.Add(testSolid.ObjectId);
-                            b.Erase(true);
-                            converted = true;
-                            convertedBodyCount++;
-                        }
-                        catch { }
-
-                        // Thử 2: Chuyển thành Surface qua Native API
-                        if (!converted)
-                        {
-                            try
+                            cutter.RecordHistory = false;
+                            cutter.Extrude(region, extrusionHeight, 0.0);
+                            Extents3d rawExt = cutter.GeometricExtents;
+                            double zShift = targetMinZ - rawExt.MinPoint.Z;
+                            if (Math.Abs(zShift) > 1e-7)
                             {
-                                AcDbSurface testSurf = AcDbSurface.CreateFrom(b);
-                                if (testSurf != null)
-                                {
-                                    testSurf.SetDatabaseDefaults();
-                                    testSurf.LayerId = b.LayerId;
-                                    testSurf.Color = b.Color;
-                                    currentSpace.AppendEntity(testSurf);
-                                    tr.AddNewlyCreatedDBObject(testSurf, true);
-                                    outSurfaceIds.Add(testSurf.ObjectId);
-                                    b.Erase(true);
-                                    converted = true;
-                                    convertedBodyCount++;
-                                }
+                                cutter.TransformBy(Matrix3d.Displacement(new Vector3d(0, 0, zShift)));
                             }
-                            catch { }
+                            cutters.Add(new CutterInfo(cutter, cutter.GeometricExtents));
+                            added = true;
                         }
-
-                        if (!converted)
+                        catch (Exception ex)
                         {
-                            remainingBodies.Add(bId);
+                            ed.WriteMessage($"\n[Lỗi khi tạo khối đùn dao cắt]: {ex.Message}");
+                        }
+                        finally
+                        {
+                            if (!added && !cutter.IsDisposed) cutter.Dispose();
                         }
                     }
-                    tr.Commit();
                 }
+
+                tr.Commit();
             }
 
-            // Với các Body còn lại chưa chuyển được bằng Native API -> Dùng lệnh CONVTOSURFACE của AutoCAD
-            if (remainingBodies.Count > 0)
+            return cutters;
+        }
+
+        private static void UpdateMinMaxZForIds(Transaction tr, List<ObjectId> ids, ref double minZ, ref double maxZ)
+        {
+            foreach (ObjectId id in ids)
             {
-                List<ObjectId> newAppendedIds = new List<ObjectId>();
+                if (id.IsNull || !id.IsValid || id.IsErased) continue;
+                Entity ent = tr.GetObject(id, OpenMode.ForRead) as Entity;
+                if (ent != null && !ent.IsErased)
+                {
+                    UpdateMinMaxZ(ent, ref minZ, ref maxZ);
+                }
+            }
+        }
+
+        #region Process Targets (Solid, Surface, Body)
+        private static void ProcessSolidIds(
+            List<ObjectId> solidIds,
+            List<CutterInfo> cutters,
+            Clip3dSolidForm form,
+            Transaction tr,
+            Editor ed,
+            Dictionary<ObjectId, BlockTableRecord> spaceCache,
+            HashSet<ObjectId> unlockedLayers,
+            ClipStatistics stats)
+        {
+            foreach (ObjectId solidId in solidIds)
+            {
+                Solid3d origSolid = tr.GetObject(solidId, OpenMode.ForRead) as Solid3d;
+                if (origSolid == null || origSolid.IsErased) continue;
+
+                List<CutterInfo> activeCutters = GetIntersectingCutters(origSolid, cutters);
+                if (activeCutters.Count == 0)
+                {
+                    stats.UnaffectedCount++;
+                    continue;
+                }
+
+                BlockTableRecord space = GetSpace(tr, origSolid.BlockId, spaceCache);
+                ClipSolidEntity(
+                    origSolid, origSolid, activeCutters, form, space, tr, ed, stats,
+                    out bool shouldErase, out bool isCompletelyInside, out bool hadFailure);
+
+                if (hadFailure) stats.FailedCount++;
+
+                if (shouldErase && form.DeleteOriginal)
+                {
+                    EraseOriginalEntity(origSolid, tr, unlockedLayers);
+                    stats.ErasedOriginalSolid++;
+                    if (isCompletelyInside) stats.CompletelyInsideErased++;
+                }
+            }
+        }
+
+        private static void ProcessSurfaceIds(
+            List<ObjectId> surfaceIds,
+            List<CutterInfo> cutters,
+            Clip3dSolidForm form,
+            Transaction tr,
+            Editor ed,
+            Dictionary<ObjectId, BlockTableRecord> spaceCache,
+            HashSet<ObjectId> unlockedLayers,
+            ClipStatistics stats)
+        {
+            foreach (ObjectId surfId in surfaceIds)
+            {
+                AcDbSurface origSurf = tr.GetObject(surfId, OpenMode.ForRead) as AcDbSurface;
+                if (origSurf == null || origSurf.IsErased) continue;
+
+                List<CutterInfo> activeCutters = GetIntersectingCutters(origSurf, cutters);
+                if (activeCutters.Count == 0)
+                {
+                    stats.UnaffectedCount++;
+                    continue;
+                }
+
+                BlockTableRecord space = GetSpace(tr, origSurf.BlockId, spaceCache);
+                ClipSurfaceEntity(
+                    origSurf, origSurf, activeCutters, form, space, tr, ed, stats,
+                    out bool shouldErase, out bool isCompletelyInside, out bool hadFailure);
+
+                if (hadFailure) stats.FailedCount++;
+
+                if (shouldErase && form.DeleteOriginal)
+                {
+                    EraseOriginalEntity(origSurf, tr, unlockedLayers);
+                    stats.ErasedOriginalSurface++;
+                    if (isCompletelyInside) stats.CompletelyInsideErased++;
+                }
+            }
+        }
+
+        private static void ProcessNativeBodies(
+            List<ObjectId> bodyIds,
+            List<CutterInfo> cutters,
+            Clip3dSolidForm form,
+            Transaction tr,
+            Editor ed,
+            Dictionary<ObjectId, BlockTableRecord> spaceCache,
+            HashSet<ObjectId> unlockedLayers,
+            List<ObjectId> fallbackBodyIds,
+            ClipStatistics stats)
+        {
+            foreach (ObjectId bodyId in bodyIds)
+            {
+                Body origBody = tr.GetObject(bodyId, OpenMode.ForRead) as Body;
+                if (origBody == null || origBody.IsErased) continue;
+
+                List<CutterInfo> activeCutters = GetIntersectingCutters(origBody, cutters);
+                if (activeCutters.Count == 0)
+                {
+                    stats.UnaffectedCount++;
+                    continue;
+                }
+
+                BlockTableRecord space = GetSpace(tr, origBody.BlockId, spaceCache);
+                bool converted = false;
+                bool shouldErase = false;
+                bool isCompletelyInside = false;
+                bool hadFailure = false;
+
+                using (Solid3d convertedSolid = new Solid3d())
+                {
+                    try
+                    {
+                        convertedSolid.CreateFrom(origBody);
+                        convertedSolid.SetPropertiesFrom(origBody);
+                        converted = true;
+                        stats.BodyConvertedCount++;
+
+                        ClipSolidEntity(
+                            convertedSolid, origBody, activeCutters, form, space, tr, ed, stats,
+                            out shouldErase, out isCompletelyInside, out hadFailure);
+                    }
+                    catch { }
+                }
+
+                if (!converted)
+                {
+                    AcDbSurface convertedSurf = null;
+                    try
+                    {
+                        convertedSurf = AcDbSurface.CreateFrom(origBody);
+                        if (convertedSurf != null)
+                        {
+                            convertedSurf.SetPropertiesFrom(origBody);
+                            converted = true;
+                            stats.BodyConvertedCount++;
+
+                            ClipSurfaceEntity(
+                                convertedSurf, origBody, activeCutters, form, space, tr, ed, stats,
+                                out shouldErase, out isCompletelyInside, out hadFailure);
+                        }
+                    }
+                    catch { }
+                    finally
+                    {
+                        if (convertedSurf != null && !convertedSurf.IsDisposed)
+                            convertedSurf.Dispose();
+                    }
+                }
+
+                if (!converted)
+                {
+                    fallbackBodyIds.Add(bodyId);
+                    continue;
+                }
+
+                if (hadFailure) stats.FailedCount++;
+
+                if (shouldErase && form.DeleteOriginal)
+                {
+                    EraseOriginalEntity(origBody, tr, unlockedLayers);
+                    stats.ErasedOriginalBody++;
+                    if (isCompletelyInside) stats.CompletelyInsideErased++;
+                }
+            }
+        }
+
+        private static void ProcessFallbackBodies(
+            Document doc,
+            List<ObjectId> fallbackBodyIds,
+            List<CutterInfo> cutters,
+            Clip3dSolidForm form,
+            ClipStatistics stats)
+        {
+            Database db = doc.Database;
+            Editor ed = doc.Editor;
+            RXClass solidClass = RXClass.GetClass(typeof(Solid3d));
+            RXClass surfClass = RXClass.GetClass(typeof(AcDbSurface));
+
+            ed.WriteMessage($"\n[Chuyển đổi Body nâng cao]: Đang xử lý {fallbackBodyIds.Count} Body bằng CONVTOSURFACE...");
+
+            foreach (ObjectId origBodyId in fallbackBodyIds)
+            {
+                if (origBodyId.IsNull || !origBodyId.IsValid || origBodyId.IsErased) continue;
+
+                ObjectId cloneId = ObjectId.Null;
+                var unlockedLayers = new HashSet<ObjectId>();
+
+                using (DocumentLock docLock = doc.LockDocument())
+                using (Transaction trClone = db.TransactionManager.StartTransaction())
+                {
+                    Body origBody = trClone.GetObject(origBodyId, OpenMode.ForRead) as Body;
+                    if (origBody != null && !origBody.IsErased)
+                    {
+                        UnlockLayerIfLocked(trClone, origBody.LayerId, unlockedLayers);
+                        BlockTableRecord space = (BlockTableRecord)trClone.GetObject(origBody.BlockId, OpenMode.ForWrite);
+                        Body clone = (Body)origBody.Clone();
+                        cloneId = space.AppendEntity(clone);
+                        trClone.AddNewlyCreatedDBObject(clone, true);
+                    }
+                    trClone.Commit();
+                }
+
+                if (cloneId.IsNull)
+                {
+                    using (DocumentLock relockLock = doc.LockDocument())
+                        RelockLayers(db, unlockedLayers);
+                    continue;
+                }
+
+                var newAppendedIds = new List<ObjectId>();
                 void OnAppended(object sender, ObjectEventArgs args)
                 {
                     if (args.DBObject is AcDbSurface || args.DBObject is Solid3d)
-                    {
                         newAppendedIds.Add(args.DBObject.ObjectId);
-                    }
                 }
 
                 db.ObjectAppended += OnAppended;
                 try
                 {
-                    SelectionSet ss = SelectionSet.FromObjectIds(remainingBodies.ToArray());
+                    SelectionSet ss = SelectionSet.FromObjectIds(new[] { cloneId });
                     ed.Command("._CONVTOSURFACE", ss, "");
                 }
                 catch (Exception ex)
@@ -743,45 +511,906 @@ namespace Civil3DCsharp
                     db.ObjectAppended -= OnAppended;
                 }
 
-                foreach (ObjectId newId in newAppendedIds)
+                using (DocumentLock docLock = doc.LockDocument())
                 {
-                    if (newId.ObjectClass.IsDerivedFrom(solidClass))
+                    try
                     {
-                        outSolidIds.Add(newId);
-                        convertedBodyCount++;
-                    }
-                    else if (newId.ObjectClass.IsDerivedFrom(surfClass))
-                    {
-                        outSurfaceIds.Add(newId);
-                        convertedBodyCount++;
-                    }
-                }
-
-                // Xóa các Body gốc nếu chưa bị xóa
-                using (DocumentLock cleanLock = doc.LockDocument())
-                {
-                    using (Transaction trClean = db.TransactionManager.StartTransaction())
-                    {
-                        foreach (ObjectId bId in remainingBodies)
+                        using (Transaction trClip = db.TransactionManager.StartTransaction())
                         {
-                            if (bId.IsNull || !bId.IsValid || bId.IsErased) continue;
-                            try
+                            var spaceCache = new Dictionary<ObjectId, BlockTableRecord>();
+
+                            if (cloneId.IsValid && !cloneId.IsErased)
                             {
-                                DBObject obj = trClean.GetObject(bId, OpenMode.ForWrite);
-                                if (obj != null && !obj.IsErased)
+                                DBObject cloneObj = trClip.GetObject(cloneId, OpenMode.ForWrite);
+                                if (cloneObj != null && !cloneObj.IsErased) cloneObj.Erase(true);
+                            }
+
+                            Body origBody = trClip.GetObject(origBodyId, OpenMode.ForRead) as Body;
+                            if (origBody == null || origBody.IsErased || newAppendedIds.Count == 0)
+                            {
+                                stats.FailedCount++;
+                                ed.WriteMessage("\n[Cảnh báo]: Không chuyển đổi được Body, giữ nguyên đối tượng gốc.");
+                                EraseIds(trClip, newAppendedIds);
+                                trClip.Commit();
+                                continue;
+                            }
+
+                            List<CutterInfo> activeCutters = GetIntersectingCutters(origBody, cutters);
+                            BlockTableRecord space = GetSpace(trClip, origBody.BlockId, spaceCache);
+                            bool anyShouldErase = false;
+                            bool anyCompletelyInside = false;
+                            bool hadFailure = false;
+                            bool convertedValid = false;
+
+                            foreach (ObjectId newId in newAppendedIds)
+                            {
+                                if (newId.IsNull || !newId.IsValid || newId.IsErased) continue;
+
+                                if (newId.ObjectClass.IsDerivedFrom(solidClass))
                                 {
-                                    UnlockLayerIfLocked(db, trClean, ((Entity)obj).LayerId);
-                                    obj.Erase(true);
+                                    Solid3d tempSolid = trClip.GetObject(newId, OpenMode.ForWrite) as Solid3d;
+                                    if (tempSolid != null && !tempSolid.IsErased)
+                                    {
+                                        convertedValid = true;
+                                        ClipSolidEntity(
+                                            tempSolid, origBody, activeCutters, form, space, trClip, ed, stats,
+                                            out bool erasePiece, out bool insidePiece, out bool failPiece);
+                                        anyShouldErase |= erasePiece;
+                                        anyCompletelyInside |= insidePiece;
+                                        hadFailure |= failPiece;
+                                        tempSolid.Erase(true);
+                                    }
+                                }
+                                else if (newId.ObjectClass.IsDerivedFrom(surfClass))
+                                {
+                                    AcDbSurface tempSurf = trClip.GetObject(newId, OpenMode.ForWrite) as AcDbSurface;
+                                    if (tempSurf != null && !tempSurf.IsErased)
+                                    {
+                                        convertedValid = true;
+                                        ClipSurfaceEntity(
+                                            tempSurf, origBody, activeCutters, form, space, trClip, ed, stats,
+                                            out bool erasePiece, out bool insidePiece, out bool failPiece);
+                                        anyShouldErase |= erasePiece;
+                                        anyCompletelyInside |= insidePiece;
+                                        hadFailure |= failPiece;
+                                        tempSurf.Erase(true);
+                                    }
                                 }
                             }
-                            catch { }
+
+                            if (convertedValid) stats.BodyConvertedCount++;
+                            if (hadFailure) stats.FailedCount++;
+
+                            if (anyShouldErase && form.DeleteOriginal)
+                            {
+                                EraseOriginalEntity(origBody, trClip, unlockedLayers);
+                                stats.ErasedOriginalBody++;
+                                if (anyCompletelyInside) stats.CompletelyInsideErased++;
+                            }
+
+                            trClip.Commit();
                         }
-                        trClean.Commit();
+                    }
+                    finally
+                    {
+                        RelockLayers(db, unlockedLayers);
                     }
                 }
             }
+        }
+        #endregion
 
-            ed.WriteMessage($"\n[Chuyển đổi Body hoàn tất]: {convertedBodyCount}/{bodyIds.Count} Body đã được chuyển đổi thành công.");
+        #region Core Boolean Clipping (In-Memory Safe)
+        private static void ClipSolidEntity(
+            Solid3d solidToClip,
+            Entity propertySource,
+            List<CutterInfo> activeCutters,
+            Clip3dSolidForm form,
+            BlockTableRecord space,
+            Transaction tr,
+            Editor ed,
+            ClipStatistics stats,
+            out bool shouldEraseOriginal,
+            out bool isCompletelyInside,
+            out bool hadFailure)
+        {
+            shouldEraseOriginal = false;
+            isCompletelyInside = false;
+            hadFailure = false;
+
+            if (form.ClipMode == ClipSolidMode.KeepInside)
+            {
+                int created = ClipSolidInside(solidToClip, propertySource, activeCutters, form, space, tr, ed, ref hadFailure);
+                stats.CreatedSolidInside += created;
+                if (created > 0) shouldEraseOriginal = true;
+                else if (!hadFailure) stats.UnaffectedCount++;
+                return;
+            }
+
+            if (form.ClipMode == ClipSolidMode.KeepOutside)
+            {
+                ClipSolidOutside(
+                    solidToClip, propertySource, activeCutters, form, space, tr, ed, stats,
+                    out shouldEraseOriginal, out isCompletelyInside, ref hadFailure);
+                return;
+            }
+
+            // SplitBoth: chạy Inside trước; chỉ khi có phần giao bên trong mới tạo Outside và xóa gốc
+            int createdInside = ClipSolidInside(solidToClip, propertySource, activeCutters, form, space, tr, ed, ref hadFailure);
+            if (createdInside == 0)
+            {
+                if (!hadFailure) stats.UnaffectedCount++;
+                return;
+            }
+
+            stats.CreatedSolidInside += createdInside;
+            shouldEraseOriginal = true;
+            CreateSolidOutsideRemainder(solidToClip, propertySource, activeCutters, form, space, tr, ed, stats, ref hadFailure);
+        }
+
+        private static int ClipSolidInside(
+            Solid3d solidToClip,
+            Entity propertySource,
+            List<CutterInfo> activeCutters,
+            Clip3dSolidForm form,
+            BlockTableRecord space,
+            Transaction tr,
+            Editor ed,
+            ref bool hadFailure)
+        {
+            int created = 0;
+
+            foreach (CutterInfo cutter in activeCutters)
+            {
+                Solid3d insideClone = (Solid3d)solidToClip.Clone();
+                insideClone.RecordHistory = false;
+                bool appended = false;
+
+                try
+                {
+                    using (Solid3d cutterClone = (Solid3d)cutter.Solid.Clone())
+                    {
+                        cutterClone.RecordHistory = false;
+                        insideClone.BooleanOperation(BooleanOperationType.BoolIntersect, cutterClone);
+                    }
+
+                    if (IsValidSolid(insideClone))
+                    {
+                        insideClone.SetPropertiesFrom(propertySource);
+                        if (form.AssignLayer) insideClone.Layer = form.LayerInside;
+                        space.AppendEntity(insideClone);
+                        tr.AddNewlyCreatedDBObject(insideClone, true);
+                        appended = true;
+                        created++;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    hadFailure = true;
+                    ed.WriteMessage($"\n[Cảnh báo Intersect Solid]: {ex.Message}");
+                }
+                finally
+                {
+                    if (!appended && !insideClone.IsDisposed) insideClone.Dispose();
+                }
+            }
+
+            return created;
+        }
+
+        private static void ClipSolidOutside(
+            Solid3d solidToClip,
+            Entity propertySource,
+            List<CutterInfo> activeCutters,
+            Clip3dSolidForm form,
+            BlockTableRecord space,
+            Transaction tr,
+            Editor ed,
+            ClipStatistics stats,
+            out bool shouldEraseOriginal,
+            out bool isCompletelyInside,
+            ref bool hadFailure)
+        {
+            shouldEraseOriginal = false;
+            isCompletelyInside = false;
+
+            double origVolume = GetSolidVolume(solidToClip);
+            Solid3d outsideClone = (Solid3d)solidToClip.Clone();
+            outsideClone.RecordHistory = false;
+            bool appended = false;
+
+            try
+            {
+                SubtractCuttersFromSolid(outsideClone, activeCutters, ed, ref hadFailure);
+
+                if (IsValidSolid(outsideClone))
+                {
+                    double remainingVol = GetSolidVolume(outsideClone);
+                    double tolSame = Math.Max(1e-5, origVolume * 1e-7);
+
+                    if (origVolume > 1e-6 && remainingVol <= 1e-6)
+                    {
+                        isCompletelyInside = true;
+                        shouldEraseOriginal = true;
+                    }
+                    else if (origVolume > 1e-6 && Math.Abs(remainingVol - origVolume) <= tolSame)
+                    {
+                        stats.UnaffectedCount++;
+                    }
+                    else
+                    {
+                        outsideClone.SetPropertiesFrom(propertySource);
+                        if (form.AssignLayer) outsideClone.Layer = form.LayerOutside;
+                        space.AppendEntity(outsideClone);
+                        tr.AddNewlyCreatedDBObject(outsideClone, true);
+                        appended = true;
+                        stats.CreatedSolidOutside++;
+                        shouldEraseOriginal = true;
+                    }
+                }
+                else
+                {
+                    isCompletelyInside = CheckIfSolidIntersectsCutters(solidToClip, activeCutters);
+                    if (isCompletelyInside) shouldEraseOriginal = true;
+                    else if (!hadFailure) stats.UnaffectedCount++;
+                }
+            }
+            finally
+            {
+                if (!appended && !outsideClone.IsDisposed) outsideClone.Dispose();
+            }
+        }
+
+        private static void CreateSolidOutsideRemainder(
+            Solid3d solidToClip,
+            Entity propertySource,
+            List<CutterInfo> activeCutters,
+            Clip3dSolidForm form,
+            BlockTableRecord space,
+            Transaction tr,
+            Editor ed,
+            ClipStatistics stats,
+            ref bool hadFailure)
+        {
+            Solid3d outsideClone = (Solid3d)solidToClip.Clone();
+            outsideClone.RecordHistory = false;
+            bool appended = false;
+
+            try
+            {
+                SubtractCuttersFromSolid(outsideClone, activeCutters, ed, ref hadFailure);
+
+                if (IsValidSolid(outsideClone))
+                {
+                    outsideClone.SetPropertiesFrom(propertySource);
+                    if (form.AssignLayer) outsideClone.Layer = form.LayerOutside;
+                    space.AppendEntity(outsideClone);
+                    tr.AddNewlyCreatedDBObject(outsideClone, true);
+                    appended = true;
+                    stats.CreatedSolidOutside++;
+                }
+            }
+            finally
+            {
+                if (!appended && !outsideClone.IsDisposed) outsideClone.Dispose();
+            }
+        }
+
+        private static void SubtractCuttersFromSolid(
+            Solid3d targetSolid,
+            List<CutterInfo> activeCutters,
+            Editor ed,
+            ref bool hadFailure)
+        {
+            foreach (CutterInfo cutter in activeCutters)
+            {
+                if (!IsValidSolid(targetSolid)) break;
+
+                try
+                {
+                    using (Solid3d cutterClone = (Solid3d)cutter.Solid.Clone())
+                    {
+                        cutterClone.RecordHistory = false;
+                        targetSolid.BooleanOperation(BooleanOperationType.BoolSubtract, cutterClone);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    hadFailure = true;
+                    ed.WriteMessage($"\n[Cảnh báo Subtract Solid]: {ex.Message}");
+                }
+            }
+        }
+
+        private static void ClipSurfaceEntity(
+            AcDbSurface surfToClip,
+            Entity propertySource,
+            List<CutterInfo> activeCutters,
+            Clip3dSolidForm form,
+            BlockTableRecord space,
+            Transaction tr,
+            Editor ed,
+            ClipStatistics stats,
+            out bool shouldEraseOriginal,
+            out bool isCompletelyInside,
+            out bool hadFailure)
+        {
+            shouldEraseOriginal = false;
+            isCompletelyInside = false;
+            hadFailure = false;
+
+            if (form.ClipMode == ClipSolidMode.KeepInside)
+            {
+                int created = ClipSurfaceInside(surfToClip, propertySource, activeCutters, form, space, tr, ed, ref hadFailure);
+                stats.CreatedSurfaceInside += created;
+                if (created > 0) shouldEraseOriginal = true;
+                else if (!hadFailure) stats.UnaffectedCount++;
+                return;
+            }
+
+            if (form.ClipMode == ClipSolidMode.KeepOutside)
+            {
+                ClipSurfaceOutside(
+                    surfToClip, propertySource, activeCutters, form, space, tr, ed, stats,
+                    out shouldEraseOriginal, out isCompletelyInside, ref hadFailure);
+                return;
+            }
+
+            int createdInside = ClipSurfaceInside(surfToClip, propertySource, activeCutters, form, space, tr, ed, ref hadFailure);
+            if (createdInside == 0)
+            {
+                if (!hadFailure) stats.UnaffectedCount++;
+                return;
+            }
+
+            stats.CreatedSurfaceInside += createdInside;
+            shouldEraseOriginal = true;
+            CreateSurfaceOutsideRemainder(surfToClip, propertySource, activeCutters, form, space, tr, ed, stats, ref hadFailure);
+        }
+
+        private static int ClipSurfaceInside(
+            AcDbSurface surfToClip,
+            Entity propertySource,
+            List<CutterInfo> activeCutters,
+            Clip3dSolidForm form,
+            BlockTableRecord space,
+            Transaction tr,
+            Editor ed,
+            ref bool hadFailure)
+        {
+            int created = 0;
+
+            foreach (CutterInfo cutter in activeCutters)
+            {
+                try
+                {
+                    using (Solid3d cutterClone = (Solid3d)cutter.Solid.Clone())
+                    {
+                        cutterClone.RecordHistory = false;
+                        Entity[] insideEntities = surfToClip.BooleanIntersect(cutterClone);
+                        if (insideEntities == null) continue;
+
+                        foreach (Entity ent in insideEntities)
+                        {
+                            if (ent == null || ent.IsDisposed) continue;
+                            if (ent is AcDbSurface sf && !IsValidSurface(sf))
+                            {
+                                sf.Dispose();
+                                continue;
+                            }
+
+                            ent.SetPropertiesFrom(propertySource);
+                            if (form.AssignLayer) ent.Layer = form.LayerInside;
+                            space.AppendEntity(ent);
+                            tr.AddNewlyCreatedDBObject(ent, true);
+                            created++;
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    hadFailure = true;
+                    ed.WriteMessage($"\n[Cảnh báo Intersect Surface]: {ex.Message}");
+                }
+            }
+
+            return created;
+        }
+
+        private static void ClipSurfaceOutside(
+            AcDbSurface surfToClip,
+            Entity propertySource,
+            List<CutterInfo> activeCutters,
+            Clip3dSolidForm form,
+            BlockTableRecord space,
+            Transaction tr,
+            Editor ed,
+            ClipStatistics stats,
+            out bool shouldEraseOriginal,
+            out bool isCompletelyInside,
+            ref bool hadFailure)
+        {
+            shouldEraseOriginal = false;
+            isCompletelyInside = false;
+
+            double origArea = GetSurfaceArea(surfToClip);
+            AcDbSurface outsideClone = (AcDbSurface)surfToClip.Clone();
+            bool appended = false;
+
+            try
+            {
+                outsideClone = SubtractCuttersFromSurface(outsideClone, activeCutters, ed, ref hadFailure);
+
+                if (outsideClone != null && !outsideClone.IsDisposed && IsValidSurface(outsideClone))
+                {
+                    double remainingArea = GetSurfaceArea(outsideClone);
+                    double tolSame = Math.Max(1e-5, origArea * 1e-7);
+
+                    if (origArea > 1e-6 && remainingArea <= 1e-6)
+                    {
+                        isCompletelyInside = true;
+                        shouldEraseOriginal = true;
+                    }
+                    else if (origArea > 1e-6 && Math.Abs(remainingArea - origArea) <= tolSame)
+                    {
+                        stats.UnaffectedCount++;
+                    }
+                    else
+                    {
+                        outsideClone.SetPropertiesFrom(propertySource);
+                        if (form.AssignLayer) outsideClone.Layer = form.LayerOutside;
+                        space.AppendEntity(outsideClone);
+                        tr.AddNewlyCreatedDBObject(outsideClone, true);
+                        appended = true;
+                        stats.CreatedSurfaceOutside++;
+                        shouldEraseOriginal = true;
+                    }
+                }
+                else
+                {
+                    isCompletelyInside = CheckIfSurfaceIntersectsCutters(surfToClip, activeCutters);
+                    if (isCompletelyInside) shouldEraseOriginal = true;
+                    else if (!hadFailure) stats.UnaffectedCount++;
+                }
+            }
+            finally
+            {
+                if (!appended && outsideClone != null && !outsideClone.IsDisposed)
+                    outsideClone.Dispose();
+            }
+        }
+
+        private static void CreateSurfaceOutsideRemainder(
+            AcDbSurface surfToClip,
+            Entity propertySource,
+            List<CutterInfo> activeCutters,
+            Clip3dSolidForm form,
+            BlockTableRecord space,
+            Transaction tr,
+            Editor ed,
+            ClipStatistics stats,
+            ref bool hadFailure)
+        {
+            AcDbSurface outsideClone = (AcDbSurface)surfToClip.Clone();
+            bool appended = false;
+
+            try
+            {
+                outsideClone = SubtractCuttersFromSurface(outsideClone, activeCutters, ed, ref hadFailure);
+
+                if (outsideClone != null && !outsideClone.IsDisposed && IsValidSurface(outsideClone))
+                {
+                    outsideClone.SetPropertiesFrom(propertySource);
+                    if (form.AssignLayer) outsideClone.Layer = form.LayerOutside;
+                    space.AppendEntity(outsideClone);
+                    tr.AddNewlyCreatedDBObject(outsideClone, true);
+                    appended = true;
+                    stats.CreatedSurfaceOutside++;
+                }
+            }
+            finally
+            {
+                if (!appended && outsideClone != null && !outsideClone.IsDisposed)
+                    outsideClone.Dispose();
+            }
+        }
+
+        private static AcDbSurface SubtractCuttersFromSurface(
+            AcDbSurface targetSurf,
+            List<CutterInfo> activeCutters,
+            Editor ed,
+            ref bool hadFailure)
+        {
+            foreach (CutterInfo cutter in activeCutters)
+            {
+                if (targetSurf == null || targetSurf.IsDisposed) break;
+
+                try
+                {
+                    using (Solid3d cutterClone = (Solid3d)cutter.Solid.Clone())
+                    {
+                        cutterClone.RecordHistory = false;
+                        AcDbSurface res = targetSurf.BooleanSubtract(cutterClone);
+                        if (res != null && res != targetSurf)
+                        {
+                            targetSurf.Dispose();
+                            targetSurf = res;
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    hadFailure = true;
+                    ed.WriteMessage($"\n[Cảnh báo Subtract Surface]: {ex.Message}");
+                }
+            }
+            return targetSurf;
+        }
+        #endregion
+
+        #region Boundary Region Builders
+        private static Region CreateRegionFromEntity(Entity ent, Transaction tr, Editor ed)
+        {
+            if (ent == null) return null;
+
+            ed.WriteMessage($"\n[Kiểm tra ranh giới]: Loại đối tượng = {ent.GetType().Name}, Layer = {ent.Layer}");
+
+            // Chiến lược 0: Đối tượng là Region sẵn có
+            if (ent is Region srcRegion)
+            {
+                Region reg = TryCreateRegionFromRegion(srcRegion, ed);
+                if (reg != null) return reg;
+            }
+
+            // Chiến lược 1: Polyline chuẩn hóa phẳng (Normal = ZAxis, Elevation = 0)
+            if (ent is Polyline pl)
+            {
+                Region reg = TryCreateRegionFromPolyline(pl, ed);
+                if (reg != null) return reg;
+            }
+
+            // Chiến lược 2: Rã Curve thành Line & Arc phẳng tại Z = 0
+            if (ent is Curve curve)
+            {
+                Region reg = TryCreateRegionFromCurveExplode(curve, ed);
+                if (reg != null) return reg;
+            }
+
+            // Chiến lược 3: Tái tạo đa giác phẳng / Circle / Ellipse trong WCS
+            Region regWcs = TryCreateRegionFromWcsGeometry(ent, tr, ed);
+            if (regWcs != null) return regWcs;
+
+            // Chiến lược 4: Trực tiếp từ bản sao Curve
+            if (ent is Curve directCurve)
+            {
+                return TryCreateRegionFromDirectClone(directCurve, ed);
+            }
+
+            return null;
+        }
+
+        private static Region TryCreateRegionFromRegion(Region srcRegion, Editor ed)
+        {
+            try
+            {
+                if (Math.Abs(srcRegion.Normal.Z) > 0.9999)
+                {
+                    return (Region)srcRegion.Clone();
+                }
+
+                DBObjectCollection exploded = new DBObjectCollection();
+                try
+                {
+                    srcRegion.Explode(exploded);
+                    if (exploded.Count > 0)
+                    {
+                        return CreateRegionFromExplodedCurves(exploded, null, ed);
+                    }
+                }
+                finally
+                {
+                    DisposeCollection(exploded);
+                }
+            }
+            catch (Exception ex)
+            {
+                ed.WriteMessage($"\n  • Chiến lược 0 (Region): {ex.Message}");
+            }
+            return null;
+        }
+
+        private static Region TryCreateRegionFromPolyline(Polyline pl, Editor ed)
+        {
+            Polyline plClone = null;
+            try
+            {
+                if (pl.Normal.IsEqualTo(Vector3d.ZAxis, new Tolerance(1e-6, 1e-6)))
+                {
+                    plClone = (Polyline)pl.Clone();
+                    plClone.Elevation = 0.0;
+                    if (!plClone.Closed) plClone.Closed = true;
+                }
+                else if (pl.Normal.Z < -0.9999)
+                {
+                    // Polyline bị Mirror (Normal = -Z): dựng lại theo WCS +Z và đảo dấu bulge
+                    plClone = new Polyline { Elevation = 0.0, Normal = Vector3d.ZAxis, Closed = true };
+                    for (int i = 0; i < pl.NumberOfVertices; i++)
+                    {
+                        Point3d p = pl.GetPoint3dAt(i);
+                        plClone.AddVertexAt(i, new Point2d(p.X, p.Y), -pl.GetBulgeAt(i), 0.0, 0.0);
+                    }
+                }
+
+                if (plClone != null)
+                {
+                    int n = plClone.NumberOfVertices;
+                    if (n > 2 && plClone.GetPoint2dAt(0).GetDistanceTo(plClone.GetPoint2dAt(n - 1)) < 1e-4)
+                    {
+                        plClone.RemoveVertexAt(n - 1);
+                    }
+                    return CreateSingleRegion(plClone);
+                }
+            }
+            catch (Exception ex)
+            {
+                ed.WriteMessage($"\n  • Chiến lược 1 (Polyline chuẩn hóa): {ex.Message}");
+            }
+            finally
+            {
+                if (plClone != null && !plClone.IsDisposed) plClone.Dispose();
+            }
+            return null;
+        }
+
+        private static Region TryCreateRegionFromCurveExplode(Curve curve, Editor ed)
+        {
+            DBObjectCollection exploded = new DBObjectCollection();
+            try
+            {
+                curve.Explode(exploded);
+                if (exploded.Count > 0)
+                {
+                    return CreateRegionFromExplodedCurves(exploded, curve, ed);
+                }
+            }
+            catch (Exception ex)
+            {
+                ed.WriteMessage($"\n  • Chiến lược 2 (Explode phân đoạn 2D): {ex.Message}");
+            }
+            finally
+            {
+                DisposeCollection(exploded);
+            }
+            return null;
+        }
+
+        private static Region CreateRegionFromExplodedCurves(DBObjectCollection exploded, Curve sourceCurve, Editor ed)
+        {
+            DBObjectCollection flatCurves = new DBObjectCollection();
+            try
+            {
+                foreach (DBObject obj in exploded)
+                {
+                    if (obj is Line line)
+                    {
+                        Line flatLine = new Line(
+                            new Point3d(line.StartPoint.X, line.StartPoint.Y, 0.0),
+                            new Point3d(line.EndPoint.X, line.EndPoint.Y, 0.0));
+                        if (flatLine.Length > 1e-5) flatCurves.Add(flatLine);
+                        else flatLine.Dispose();
+                    }
+                    else if (obj is Arc arc)
+                    {
+                        if (Math.Abs(arc.Normal.Z) > 0.9999)
+                        {
+                            Point3d center = new Point3d(arc.Center.X, arc.Center.Y, 0.0);
+                            double startAng = arc.StartAngle;
+                            double endAng = arc.EndAngle;
+                            if (arc.Normal.Z < 0)
+                            {
+                                startAng = Math.Atan2(arc.EndPoint.Y - arc.Center.Y, arc.EndPoint.X - arc.Center.X);
+                                endAng = Math.Atan2(arc.StartPoint.Y - arc.Center.Y, arc.StartPoint.X - arc.Center.X);
+                            }
+                            flatCurves.Add(new Arc(center, Vector3d.ZAxis, arc.Radius, startAng, endAng));
+                        }
+                    }
+                    else if (obj is Curve otherCurve)
+                    {
+                        flatCurves.Add((Curve)otherCurve.Clone());
+                    }
+                }
+
+                if (sourceCurve != null)
+                {
+                    Point3d flatStart = new Point3d(sourceCurve.StartPoint.X, sourceCurve.StartPoint.Y, 0.0);
+                    Point3d flatEnd = new Point3d(sourceCurve.EndPoint.X, sourceCurve.EndPoint.Y, 0.0);
+                    if (flatStart.DistanceTo(flatEnd) > 1e-4)
+                    {
+                        flatCurves.Add(new Line(flatEnd, flatStart));
+                    }
+                }
+
+                if (flatCurves.Count == 0) return null;
+
+                using (DBObjectCollection regions = Region.CreateFromCurves(flatCurves))
+                {
+                    if (regions != null && regions.Count > 0)
+                    {
+                        Region reg = (Region)regions[0];
+                        for (int i = 1; i < regions.Count; i++) regions[i].Dispose();
+                        return reg;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                ed.WriteMessage($"\n  • Chiến lược 2b (Region từ phân đoạn): {ex.Message}");
+            }
+            finally
+            {
+                DisposeCollection(flatCurves);
+            }
+            return null;
+        }
+
+        private static Region TryCreateRegionFromWcsGeometry(Entity ent, Transaction tr, Editor ed)
+        {
+            try
+            {
+                if (ent is Circle c)
+                {
+                    using (Circle flatC = new Circle(new Point3d(c.Center.X, c.Center.Y, 0.0), Vector3d.ZAxis, c.Radius))
+                        return CreateSingleRegion(flatC);
+                }
+
+                if (ent is Ellipse el && el.Closed)
+                {
+                    Vector3d major2d = new Vector3d(el.MajorAxis.X, el.MajorAxis.Y, 0.0);
+                    if (major2d.Length > 1e-6)
+                    {
+                        using (Ellipse flatEl = new Ellipse(
+                            new Point3d(el.Center.X, el.Center.Y, 0.0),
+                            Vector3d.ZAxis, major2d, el.RadiusRatio, 0.0, 2.0 * Math.PI))
+                        {
+                            return CreateSingleRegion(flatEl);
+                        }
+                    }
+                }
+
+                List<Point2d> wcsPoints = ExtractWcsPoints2d(ent, tr);
+                if (wcsPoints.Count > 2 && wcsPoints[wcsPoints.Count - 1].GetDistanceTo(wcsPoints[0]) < 1e-4)
+                {
+                    wcsPoints.RemoveAt(wcsPoints.Count - 1);
+                }
+
+                if (wcsPoints.Count >= 3)
+                {
+                    using (Polyline polyWcs = new Polyline { Closed = true, Elevation = 0.0, Normal = Vector3d.ZAxis })
+                    {
+                        for (int i = 0; i < wcsPoints.Count; i++)
+                            polyWcs.AddVertexAt(i, wcsPoints[i], 0.0, 0.0, 0.0);
+                        return CreateSingleRegion(polyWcs);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                ed.WriteMessage($"\n  • Chiến lược 3 (Tái tạo đa giác WCS): {ex.Message}");
+            }
+            return null;
+        }
+
+        private static Region TryCreateRegionFromDirectClone(Curve directCurve, Editor ed)
+        {
+            Curve cloned = null;
+            try
+            {
+                cloned = (Curve)directCurve.Clone();
+                if (cloned is Polyline cPl && !cPl.Closed) cPl.Closed = true;
+                return CreateSingleRegion(cloned);
+            }
+            catch (Exception ex)
+            {
+                ed.WriteMessage($"\n  • Chiến lược 4 (Trực tiếp từ clone): {ex.Message}");
+                return null;
+            }
+            finally
+            {
+                if (cloned != null && !cloned.IsDisposed) cloned.Dispose();
+            }
+        }
+
+        private static Region CreateSingleRegion(DBObject curve)
+        {
+            using (DBObjectCollection curves = new DBObjectCollection())
+            {
+                curves.Add(curve);
+                using (DBObjectCollection regions = Region.CreateFromCurves(curves))
+                {
+                    if (regions != null && regions.Count > 0)
+                    {
+                        Region reg = (Region)regions[0];
+                        for (int i = 1; i < regions.Count; i++) regions[i].Dispose();
+                        return reg;
+                    }
+                }
+            }
+            return null;
+        }
+
+        private static List<Point2d> ExtractWcsPoints2d(Entity ent, Transaction tr)
+        {
+            var pts = new List<Point2d>();
+
+            if (ent is Polyline pl)
+            {
+                for (int i = 0; i < pl.NumberOfVertices; i++)
+                    AppendDistinct2d(pts, pl.GetPoint3dAt(i));
+            }
+            else if (ent is Polyline2d p2d)
+            {
+                foreach (ObjectId vId in p2d)
+                {
+                    if (tr.GetObject(vId, OpenMode.ForRead) is Vertex2d v)
+                        AppendDistinct2d(pts, v.Position);
+                }
+            }
+            else if (ent is Polyline3d p3d)
+            {
+                foreach (ObjectId vId in p3d)
+                {
+                    if (tr.GetObject(vId, OpenMode.ForRead) is PolylineVertex3d v)
+                        AppendDistinct2d(pts, v.Position);
+                }
+            }
+
+            return pts;
+        }
+
+        private static void AppendDistinct2d(List<Point2d> pts, Point3d p)
+        {
+            Point2d pt2 = new Point2d(p.X, p.Y);
+            if (pts.Count == 0 || pts[pts.Count - 1].GetDistanceTo(pt2) > 1e-4)
+                pts.Add(pt2);
+        }
+
+        private static void DisposeCollection(DBObjectCollection items)
+        {
+            foreach (DBObject obj in items)
+            {
+                if (obj != null && !obj.IsDisposed) obj.Dispose();
+            }
+        }
+        #endregion
+
+        #region Geometry, Caching & Layer Helpers
+        private static List<CutterInfo> GetIntersectingCutters(Entity ent, List<CutterInfo> cutters)
+        {
+            Extents3d entExt;
+            try
+            {
+                entExt = ent.GeometricExtents;
+            }
+            catch
+            {
+                return cutters;
+            }
+
+            var matching = new List<CutterInfo>();
+            foreach (CutterInfo cutter in cutters)
+            {
+                if (BoundsOverlap2D(entExt, cutter.Extents))
+                {
+                    matching.Add(cutter);
+                }
+            }
+            return matching;
+        }
+
+        private static bool BoundsOverlap2D(Extents3d a, Extents3d b, double tol = 1e-4)
+        {
+            return a.MaxPoint.X >= b.MinPoint.X - tol && a.MinPoint.X <= b.MaxPoint.X + tol &&
+                   a.MaxPoint.Y >= b.MinPoint.Y - tol && a.MinPoint.Y <= b.MaxPoint.Y + tol;
         }
 
         private static void UpdateMinMaxZ(Entity ent, ref double minZ, ref double maxZ)
@@ -799,361 +1428,131 @@ namespace Civil3DCsharp
             catch { }
         }
 
-        private static bool IsValidSurface(AcDbSurface surf)
-        {
-            if (surf == null || surf.IsDisposed) return false;
-            try
-            {
-                double area = surf.GetArea();
-                if (area > 1e-6) return true;
-            }
-            catch { }
-            try
-            {
-                Extents3d ext = surf.GeometricExtents;
-                if (ext.MaxPoint.DistanceTo(ext.MinPoint) > 1e-4) return true;
-            }
-            catch { }
-            return false;
-        }
-        #endregion
-
-        #region Helper Geometry Methods
-        private static Region CreateRegionFromEntity(Entity ent, Transaction tr, Editor ed)
-        {
-            if (ent == null) return null;
-
-            ed.WriteMessage($"\n[Kiểm tra ranh giới]: Loại đối tượng = {ent.GetType().Name}, Layer = {ent.Layer}");
-
-            // ---------------------------------------------------------------
-            // CHIẾN LƯỢC 1: Polyline chuẩn hóa phẳng (Elevation = 0, Normal = ZAxis)
-            // ---------------------------------------------------------------
-            if (ent is Polyline pl)
-            {
-                try
-                {
-                    Polyline plClone = (Polyline)pl.Clone();
-                    plClone.Elevation = 0.0;
-                    if (!plClone.Closed) plClone.Closed = true;
-
-                    // Loại bỏ đỉnh cuối nếu trùng với đỉnh đầu
-                    int n = plClone.NumberOfVertices;
-                    if (n > 2)
-                    {
-                        Point2d pFirst = plClone.GetPoint2dAt(0);
-                        Point2d pLast = plClone.GetPoint2dAt(n - 1);
-                        if (pFirst.GetDistanceTo(pLast) < 1e-4)
-                        {
-                            plClone.RemoveVertexAt(n - 1);
-                        }
-                    }
-
-                    using (DBObjectCollection curves = new DBObjectCollection())
-                    {
-                        curves.Add(plClone);
-                        using (DBObjectCollection regions = Region.CreateFromCurves(curves))
-                        {
-                            if (regions != null && regions.Count > 0)
-                            {
-                                Region reg = (Region)regions[0];
-                                for (int i = 1; i < regions.Count; i++) regions[i].Dispose();
-                                plClone.Dispose();
-                                return reg;
-                            }
-                        }
-                    }
-                    plClone.Dispose();
-                }
-                catch (Exception ex)
-                {
-                    ed.WriteMessage($"\n  • Chiến lược 1 (Polyline chuẩn hóa): {ex.Message}");
-                }
-            }
-
-            // ---------------------------------------------------------------
-            // CHIẾN LƯỢC 2: Rã thành các đoạn Line & Arc phẳng (Explode to 2D)
-            // ---------------------------------------------------------------
-            if (ent is Curve curve)
-            {
-                try
-                {
-                    DBObjectCollection exploded = new DBObjectCollection();
-                    curve.Explode(exploded);
-
-                    if (exploded.Count > 0)
-                    {
-                        DBObjectCollection flatCurves = new DBObjectCollection();
-                        foreach (DBObject obj in exploded)
-                        {
-                            if (obj is Line line)
-                            {
-                                Line flatLine = new Line(
-                                    new Point3d(line.StartPoint.X, line.StartPoint.Y, 0.0),
-                                    new Point3d(line.EndPoint.X, line.EndPoint.Y, 0.0)
-                                );
-                                if (flatLine.Length > 1e-5) flatCurves.Add(flatLine);
-                                line.Dispose();
-                            }
-                            else if (obj is Arc arc)
-                            {
-                                Arc flatArc = new Arc(
-                                    new Point3d(arc.Center.X, arc.Center.Y, 0.0),
-                                    Vector3d.ZAxis,
-                                    arc.Radius,
-                                    arc.StartAngle,
-                                    arc.EndAngle
-                                );
-                                flatCurves.Add(flatArc);
-                                arc.Dispose();
-                            }
-                            else if (obj is Curve otherCurve)
-                            {
-                                flatCurves.Add(otherCurve);
-                            }
-                            else
-                            {
-                                obj.Dispose();
-                            }
-                        }
-
-                        // Nếu 2 đầu chưa khép kín, bổ sung đoạn thẳng nối
-                        Point3d startPt = curve.StartPoint;
-                        Point3d endPt = curve.EndPoint;
-                        Point3d flatStart = new Point3d(startPt.X, startPt.Y, 0.0);
-                        Point3d flatEnd = new Point3d(endPt.X, endPt.Y, 0.0);
-                        if (flatStart.DistanceTo(flatEnd) > 1e-4)
-                        {
-                            flatCurves.Add(new Line(flatEnd, flatStart));
-                        }
-
-                        using (DBObjectCollection regions = Region.CreateFromCurves(flatCurves))
-                        {
-                            foreach (DBObject c in flatCurves) c.Dispose();
-
-                            if (regions != null && regions.Count > 0)
-                            {
-                                Region reg = (Region)regions[0];
-                                for (int i = 1; i < regions.Count; i++) regions[i].Dispose();
-                                return reg;
-                            }
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    ed.WriteMessage($"\n  • Chiến lược 2 (Explode phân đoạn 2D): {ex.Message}");
-                }
-            }
-
-            // ---------------------------------------------------------------
-            // CHIẾN LƯỢC 3: Tái tạo đa giác phẳng WCS (WCS Planar Polygon)
-            // ---------------------------------------------------------------
-            try
-            {
-                List<Point2d> wcsPoints = new List<Point2d>();
-
-                if (ent is Polyline plEnt)
-                {
-                    for (int i = 0; i < plEnt.NumberOfVertices; i++)
-                    {
-                        Point3d p = plEnt.GetPoint3dAt(i);
-                        Point2d pt2 = new Point2d(p.X, p.Y);
-                        if (wcsPoints.Count == 0 || wcsPoints[wcsPoints.Count - 1].GetDistanceTo(pt2) > 1e-4)
-                            wcsPoints.Add(pt2);
-                    }
-                }
-                else if (ent is Polyline2d p2d)
-                {
-                    foreach (ObjectId vId in p2d)
-                    {
-                        Vertex2d v = tr.GetObject(vId, OpenMode.ForRead) as Vertex2d;
-                        if (v != null)
-                        {
-                            Point2d pt2 = new Point2d(v.Position.X, v.Position.Y);
-                            if (wcsPoints.Count == 0 || wcsPoints[wcsPoints.Count - 1].GetDistanceTo(pt2) > 1e-4)
-                                wcsPoints.Add(pt2);
-                        }
-                    }
-                }
-                else if (ent is Polyline3d p3d)
-                {
-                    foreach (ObjectId vId in p3d)
-                    {
-                        PolylineVertex3d v = tr.GetObject(vId, OpenMode.ForRead) as PolylineVertex3d;
-                        if (v != null)
-                        {
-                            Point2d pt2 = new Point2d(v.Position.X, v.Position.Y);
-                            if (wcsPoints.Count == 0 || wcsPoints[wcsPoints.Count - 1].GetDistanceTo(pt2) > 1e-4)
-                                wcsPoints.Add(pt2);
-                        }
-                    }
-                }
-                else if (ent is Circle c)
-                {
-                    Circle flatC = new Circle(new Point3d(c.Center.X, c.Center.Y, 0.0), Vector3d.ZAxis, c.Radius);
-                    using (DBObjectCollection curves = new DBObjectCollection())
-                    {
-                        curves.Add(flatC);
-                        using (DBObjectCollection regions = Region.CreateFromCurves(curves))
-                        {
-                            if (regions != null && regions.Count > 0)
-                            {
-                                Region reg = (Region)regions[0];
-                                for (int i = 1; i < regions.Count; i++) regions[i].Dispose();
-                                flatC.Dispose();
-                                return reg;
-                            }
-                        }
-                    }
-                    flatC.Dispose();
-                }
-
-                // Loại bỏ điểm cuối nếu trùng điểm đầu
-                if (wcsPoints.Count > 2 && wcsPoints[wcsPoints.Count - 1].GetDistanceTo(wcsPoints[0]) < 1e-4)
-                {
-                    wcsPoints.RemoveAt(wcsPoints.Count - 1);
-                }
-
-                if (wcsPoints.Count >= 3)
-                {
-                    Polyline polyWcs = new Polyline();
-                    for (int i = 0; i < wcsPoints.Count; i++)
-                    {
-                        polyWcs.AddVertexAt(i, wcsPoints[i], 0.0, 0.0, 0.0);
-                    }
-                    polyWcs.Closed = true;
-                    polyWcs.Elevation = 0.0;
-                    polyWcs.Normal = Vector3d.ZAxis;
-
-                    using (DBObjectCollection curves = new DBObjectCollection())
-                    {
-                        curves.Add(polyWcs);
-                        using (DBObjectCollection regions = Region.CreateFromCurves(curves))
-                        {
-                            if (regions != null && regions.Count > 0)
-                            {
-                                Region reg = (Region)regions[0];
-                                for (int i = 1; i < regions.Count; i++) regions[i].Dispose();
-                                polyWcs.Dispose();
-                                return reg;
-                            }
-                        }
-                    }
-                    polyWcs.Dispose();
-                }
-            }
-            catch (Exception ex)
-            {
-                ed.WriteMessage($"\n  • Chiến lược 3 (Tái tạo đa giác WCS): {ex.Message}");
-            }
-
-            // ---------------------------------------------------------------
-            // CHIẾN LƯỢC 4: Trực tiếp từ bản sao ent (Direct Clone)
-            // ---------------------------------------------------------------
-            if (ent is Curve directCurve)
-            {
-                try
-                {
-                    using (DBObjectCollection curves = new DBObjectCollection())
-                    {
-                        Curve cloned = (Curve)directCurve.Clone();
-                        if (cloned is Polyline cPl && !cPl.Closed) cPl.Closed = true;
-                        curves.Add(cloned);
-                        using (DBObjectCollection regions = Region.CreateFromCurves(curves))
-                        {
-                            if (regions != null && regions.Count > 0)
-                            {
-                                Region reg = (Region)regions[0];
-                                for (int i = 1; i < regions.Count; i++) regions[i].Dispose();
-                                cloned.Dispose();
-                                return reg;
-                            }
-                        }
-                        cloned.Dispose();
-                    }
-                }
-                catch (Exception ex)
-                {
-                    ed.WriteMessage($"\n  • Chiến lược 4 (Trực tiếp từ clone): {ex.Message}");
-                }
-            }
-
-            return null;
-        }
-
-
         private static bool IsValidSolid(Solid3d solid)
         {
             if (solid == null || solid.IsDisposed) return false;
             try
             {
-                var mp = solid.MassProperties;
-                if (mp.Volume > 1e-7) return true;
-            }
-            catch { }
-            return false;
-        }
-
-        private static bool CheckIfSolidIntersectsCutter(Solid3d solid, Solid3d cutter, BlockTableRecord space, Transaction tr, out double intersectVolume)
-        {
-            intersectVolume = 0.0;
-            Solid3d testInside = null;
-            Solid3d testCutter = null;
-            try
-            {
-                testInside = (Solid3d)solid.Clone();
-                testInside.RecordHistory = false;
-                testCutter = (Solid3d)cutter.Clone();
-                testCutter.RecordHistory = false;
-
-                space.AppendEntity(testInside);
-                tr.AddNewlyCreatedDBObject(testInside, true);
-
-                space.AppendEntity(testCutter);
-                tr.AddNewlyCreatedDBObject(testCutter, true);
-
-                testInside.BooleanOperation(BooleanOperationType.BoolIntersect, testCutter);
-                if (IsValidSolid(testInside))
-                {
-                    try
-                    {
-                        intersectVolume = testInside.MassProperties.Volume;
-                    }
-                    catch { }
-                    return intersectVolume > 1e-6;
-                }
+                return solid.MassProperties.Volume > 1e-7;
             }
             catch
             {
                 return false;
             }
-            finally
-            {
-                if (testInside != null && !testInside.IsDisposed && !testInside.IsErased)
-                {
-                    try { testInside.Erase(true); } catch { }
-                }
-                if (testCutter != null && !testCutter.IsDisposed && !testCutter.IsErased)
-                {
-                    try { testCutter.Erase(true); } catch { }
-                }
-            }
-            return false;
         }
 
-        private static bool CheckIfSolidIntersectsCutters(Solid3d solid, List<Solid3d> cutters, BlockTableRecord space, Transaction tr)
+        private static double GetSolidVolume(Solid3d solid)
         {
-            foreach (Solid3d cutter in cutters)
+            try { return solid.MassProperties.Volume; }
+            catch { return 0.0; }
+        }
+
+        private static bool IsValidSurface(AcDbSurface surf)
+        {
+            if (surf == null || surf.IsDisposed) return false;
+            if (GetSurfaceArea(surf) > 1e-6) return true;
+            try
             {
-                if (CheckIfSolidIntersectsCutter(solid, cutter, space, tr, out double intersectVolume) && intersectVolume > 1e-6)
+                Extents3d ext = surf.GeometricExtents;
+                return ext.MaxPoint.DistanceTo(ext.MinPoint) > 1e-4;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static double GetSurfaceArea(AcDbSurface surf)
+        {
+            try { return surf.GetArea(); }
+            catch { return 0.0; }
+        }
+
+        private static bool CheckIfSolidIntersectsCutters(Solid3d solid, List<CutterInfo> cutters)
+        {
+            foreach (CutterInfo cutter in cutters)
+            {
+                try
                 {
-                    return true;
+                    using (Solid3d testInside = (Solid3d)solid.Clone())
+                    using (Solid3d testCutter = (Solid3d)cutter.Solid.Clone())
+                    {
+                        testInside.RecordHistory = false;
+                        testCutter.RecordHistory = false;
+                        testInside.BooleanOperation(BooleanOperationType.BoolIntersect, testCutter);
+                        if (IsValidSolid(testInside) && GetSolidVolume(testInside) > 1e-6)
+                            return true;
+                    }
                 }
+                catch { }
             }
             return false;
         }
 
-        private static void UnlockLayerIfLocked(Database db, Transaction tr, ObjectId layerId)
+        private static bool CheckIfSurfaceIntersectsCutters(AcDbSurface surf, List<CutterInfo> cutters)
+        {
+            foreach (CutterInfo cutter in cutters)
+            {
+                try
+                {
+                    using (Solid3d testCutter = (Solid3d)cutter.Solid.Clone())
+                    {
+                        testCutter.RecordHistory = false;
+                        Entity[] hits = surf.BooleanIntersect(testCutter);
+                        if (hits == null) continue;
+
+                        bool hasHit = false;
+                        foreach (Entity ent in hits)
+                        {
+                            if (ent == null || ent.IsDisposed) continue;
+                            if (!(ent is AcDbSurface sf) || IsValidSurface(sf))
+                                hasHit = true;
+                            ent.Dispose();
+                        }
+                        if (hasHit) return true;
+                    }
+                }
+                catch { }
+            }
+            return false;
+        }
+
+        private static BlockTableRecord GetSpace(
+            Transaction tr,
+            ObjectId blockId,
+            Dictionary<ObjectId, BlockTableRecord> spaceCache)
+        {
+            if (!spaceCache.TryGetValue(blockId, out BlockTableRecord space))
+            {
+                space = (BlockTableRecord)tr.GetObject(blockId, OpenMode.ForWrite);
+                spaceCache[blockId] = space;
+            }
+            return space;
+        }
+
+        private static void EraseOriginalEntity(Entity origEntity, Transaction tr, HashSet<ObjectId> unlockedLayers)
+        {
+            if (origEntity == null || origEntity.IsErased) return;
+            UnlockLayerIfLocked(tr, origEntity.LayerId, unlockedLayers);
+            origEntity.UpgradeOpen();
+            origEntity.Erase(true);
+        }
+
+        private static void EraseIds(Transaction tr, List<ObjectId> ids)
+        {
+            foreach (ObjectId id in ids)
+            {
+                if (id.IsNull || !id.IsValid || id.IsErased) continue;
+                try
+                {
+                    DBObject obj = tr.GetObject(id, OpenMode.ForWrite);
+                    if (obj != null && !obj.IsErased) obj.Erase(true);
+                }
+                catch { }
+            }
+        }
+
+        private static void UnlockLayerIfLocked(Transaction tr, ObjectId layerId, HashSet<ObjectId> unlockedLayers)
         {
             try
             {
@@ -1162,6 +1561,30 @@ namespace Civil3DCsharp
                 {
                     ltr.UpgradeOpen();
                     ltr.IsLocked = false;
+                    unlockedLayers.Add(layerId);
+                }
+            }
+            catch { }
+        }
+
+        private static void RelockLayers(Database db, HashSet<ObjectId> unlockedLayers)
+        {
+            if (unlockedLayers == null || unlockedLayers.Count == 0) return;
+
+            try
+            {
+                using (Transaction tr = db.TransactionManager.StartOpenCloseTransaction())
+                {
+                    foreach (ObjectId layerId in unlockedLayers)
+                    {
+                        if (layerId.IsNull || !layerId.IsValid || layerId.IsErased) continue;
+                        LayerTableRecord ltr = tr.GetObject(layerId, OpenMode.ForWrite) as LayerTableRecord;
+                        if (ltr != null && !ltr.IsLocked)
+                        {
+                            ltr.IsLocked = true;
+                        }
+                    }
+                    tr.Commit();
                 }
             }
             catch { }
@@ -1183,6 +1606,36 @@ namespace Civil3DCsharp
                 lt.Add(ltr);
                 tr.AddNewlyCreatedDBObject(ltr, true);
             }
+        }
+
+        private static void PrintReport(Editor ed, Clip3dSolidForm form, ClipStatistics stats)
+        {
+            ed.WriteMessage("\n=======================================================");
+            ed.WriteMessage("\n🎉 HOÀN THÀNH CẮT / CLIP 3D SOLID & BODY THEO POLYLINE MẶT BẰNG!");
+            ed.WriteMessage($"\n  • Số đường ranh giới áp dụng:               {stats.BoundaryCount}");
+            ed.WriteMessage($"\n  • Tổng 3D Solid đầu vào:                   {stats.SolidInputCount}");
+            if (stats.BodyConvertedCount > 0)
+                ed.WriteMessage($"\n  • Số Body đã chuyển đổi & xử lý:           {stats.BodyConvertedCount}");
+            if (stats.SurfaceInputCount > 0)
+                ed.WriteMessage($"\n  • Tổng Surface đầu vào:                    {stats.SurfaceInputCount}");
+
+            int totalInside = stats.CreatedSolidInside + stats.CreatedSurfaceInside;
+            int totalOutside = stats.CreatedSolidOutside + stats.CreatedSurfaceOutside;
+            if (totalInside > 0)
+                ed.WriteMessage($"\n  • Số phần tạo ra bên trong:                {totalInside} ({stats.CreatedSolidInside} Solid, {stats.CreatedSurfaceInside} Surface)" + (form.AssignLayer ? $" (Layer: {form.LayerInside})" : ""));
+            if (totalOutside > 0)
+                ed.WriteMessage($"\n  • Số phần cắt còn lại bên ngoài:           {totalOutside} ({stats.CreatedSolidOutside} Solid, {stats.CreatedSurfaceOutside} Surface)" + (form.AssignLayer ? $" (Layer: {form.LayerOutside})" : ""));
+
+            int totalErased = stats.ErasedOriginalSolid + stats.ErasedOriginalBody + stats.ErasedOriginalSurface;
+            if (totalErased > 0)
+                ed.WriteMessage($"\n  • Tổng đối tượng gốc đã xóa:               {totalErased} ({stats.ErasedOriginalSolid} Solid, {stats.ErasedOriginalBody} Body, {stats.ErasedOriginalSurface} Surface)");
+            if (stats.CompletelyInsideErased > 0)
+                ed.WriteMessage($"\n  • Đối tượng nằm trọn bên trong đã xóa:     {stats.CompletelyInsideErased}");
+            if (stats.UnaffectedCount > 0)
+                ed.WriteMessage($"\n  • Đối tượng không giao cắt (giữ nguyên):   {stats.UnaffectedCount}");
+            if (stats.FailedCount > 0)
+                ed.WriteMessage($"\n  • Số đối tượng lỗi kỹ thuật:               {stats.FailedCount}");
+            ed.WriteMessage("\n=======================================================\n");
         }
         #endregion
     }
