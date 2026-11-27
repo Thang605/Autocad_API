@@ -101,6 +101,31 @@ try
     Check(McpBridgePolicy.ClassifyRequest("/civil", "test_fl_dynamic_sync") == McpOperationRisk.Destructive, "Classify /civil test_fl_dynamic_sync -> Destructive");
     Check(McpBridgePolicy.ClassifyRequest("/unknown", null) == McpOperationRisk.Destructive, "Classify route lạ -> fail-closed Destructive");
 
+    // ClassifyRequest & EvaluateAccess cho Gói 2: POST /bulk
+    Check(McpBridgePolicy.ClassifyRequest("/bulk", "summary") == McpOperationRisk.Read, "Classify /bulk summary -> Read");
+    Check(McpBridgePolicy.ClassifyRequest("/bulk", "select_where") == McpOperationRisk.Read, "Classify /bulk select_where -> Read");
+    Check(McpBridgePolicy.ClassifyRequest("/bulk", "dimension_truth") == McpOperationRisk.Read, "Classify /bulk dimension_truth -> Read");
+    Check(McpBridgePolicy.ClassifyRequest("/bulk", "modify_where", dryRun: true) == McpOperationRisk.Read, "Classify /bulk modify_where (dry_run=true) -> Read");
+    Check(McpBridgePolicy.ClassifyRequest("/bulk", "layer_rename", dryRun: true) == McpOperationRisk.Read, "Classify /bulk layer_rename (dry_run=true) -> Read");
+    Check(McpBridgePolicy.ClassifyRequest("/bulk", "layer_merge", dryRun: true) == McpOperationRisk.Read, "Classify /bulk layer_merge (dry_run=true) -> Read");
+    Check(McpBridgePolicy.ClassifyRequest("/bulk", "modify_where", dryRun: false) == McpOperationRisk.SafeWrite, "Classify /bulk modify_where (dry_run=false) -> SafeWrite");
+    Check(McpBridgePolicy.ClassifyRequest("/bulk", "layer_rename", dryRun: false) == McpOperationRisk.SafeWrite, "Classify /bulk layer_rename (dry_run=false) -> SafeWrite");
+    Check(McpBridgePolicy.ClassifyRequest("/bulk", "layer_merge", dryRun: false) == McpOperationRisk.SafeWrite, "Classify /bulk layer_merge (dry_run=false) -> SafeWrite");
+    Check(McpBridgePolicy.ClassifyRequest("/bulk", "unknown_bulk_action", dryRun: false) == McpOperationRisk.SafeWrite, "Classify /bulk action lạ -> SafeWrite");
+
+    foreach (string writeAct in new[] { "modify_where", "layer_rename", "layer_merge" })
+    {
+        var dryRisk = McpBridgePolicy.ClassifyRequest("/bulk", writeAct, dryRun: true);
+        var applyRisk = McpBridgePolicy.ClassifyRequest("/bulk", writeAct, dryRun: false);
+        Check(McpBridgePolicy.EvaluateAccess(McpAccessMode.ReadOnly, dryRisk, $"/bulk:{writeAct}").Allowed,
+            $"ReadOnly cho phép /bulk:{writeAct} khi dry_run=true");
+        var roApply = McpBridgePolicy.EvaluateAccess(McpAccessMode.ReadOnly, applyRisk, $"/bulk:{writeAct}");
+        Check(!roApply.Allowed && roApply.HttpStatus == 403 && roApply.ErrorCode == "policy_read_only",
+            $"ReadOnly chặn 403 /bulk:{writeAct} khi dry_run=false");
+        Check(McpBridgePolicy.EvaluateAccess(McpAccessMode.SafeWrite, applyRisk, $"/bulk:{writeAct}").Allowed,
+            $"SafeWrite cho phép /bulk:{writeAct} khi dry_run=false");
+    }
+
     // Matrix EvaluateAccess: ReadOnly / SafeWrite / FullAccess x 5 risks
     McpOperationRisk[] allRisks = { McpOperationRisk.Read, McpOperationRisk.SafeWrite, McpOperationRisk.Destructive, McpOperationRisk.CodeExecution, McpOperationRisk.Reload };
     foreach (var risk in allRisks)
@@ -489,6 +514,238 @@ try
     var rEmptyDefault = McpNameResolver.Resolve(docs, d => d.Name, d => d.FullPath, "", strictExactOnly: true, allowDefaultFirstWhenEmpty: true);
     Check(rEmptyDefault.Ok && rEmptyDefault.Status == McpResolveStatus.DefaultFirst && rEmptyDefault.Value == docs[0],
         "NameResolver rỗng + allowDefaultFirstWhenEmpty=true -> DefaultFirst");
+
+    // =========================================================================
+    // 6. McpQueryAndFilterCore (Gói 2)
+    // =========================================================================
+    Console.WriteLine("\n--- [6] McpQueryAndFilterCore ---");
+    static JsonElement ParseJson(string json) => JsonDocument.Parse(json).RootElement.Clone();
+
+    // Parse where: từ chối khóa lạ, từ chối rỗng khi !allowEmpty, cho phép rỗng khi allowEmpty=true
+    Throws<ArgumentException>(() => McpEntityFilterSpec.Parse(ParseJson("{\"bogus_key\":[\"A\"]}"), null, allowEmpty: true),
+        "FilterSpec.Parse từ chối khóa lạ trong where");
+    Throws<ArgumentException>(() => McpEntityFilterSpec.Parse(ParseJson("{}"), null, allowEmpty: false),
+        "FilterSpec.Parse từ chối object rỗng khi allowEmpty=false");
+    Throws<ArgumentException>(() => McpEntityFilterSpec.Parse(default, null, allowEmpty: false),
+        "FilterSpec.Parse từ chối undefined khi allowEmpty=false");
+    Throws<ArgumentException>(() => McpEntityFilterSpec.Parse(ParseJson("[1,2,3]"), null, allowEmpty: true),
+        "FilterSpec.Parse từ chối where không phải JSON object");
+    var emptyAllowed = McpEntityFilterSpec.Parse(ParseJson("{}"), null, allowEmpty: true);
+    Check(emptyAllowed.IsEmpty && emptyAllowed.Space == "model", "FilterSpec.Parse cho phép rỗng khi allowEmpty=true và mặc định space=model");
+
+    // Validate space và spaceOverride
+    var spPaper = McpEntityFilterSpec.Parse(ParseJson("{\"space\":\"paper\",\"layers\":[\"01_TEXT\"]}"), null, allowEmpty: false);
+    Check(spPaper.Space == "paper" && !spPaper.IsEmpty, "FilterSpec.Parse đọc space='paper' từ where");
+    var spOverride = McpEntityFilterSpec.Parse(ParseJson("{\"space\":\"paper\",\"layers\":[\"01_TEXT\"]}"), "all", allowEmpty: false);
+    Check(spOverride.Space == "all", "FilterSpec.Parse ưu tiên spaceOverride='all'");
+    Throws<ArgumentException>(() => McpEntityFilterSpec.Parse(ParseJson("{\"space\":\"world\"}"), null, allowEmpty: true),
+        "FilterSpec.Parse từ chối space lạ");
+
+    // Validate bbox hợp lệ / lệch / sai độ dài / NaN
+    var okBbox = McpEntityFilterSpec.Parse(ParseJson("{\"bbox\":[0, -10.5, 100, 50.25]}"), null, allowEmpty: false);
+    Check(okBbox.Bbox != null && okBbox.Bbox.Length == 4 && okBbox.Bbox[0] == 0 && okBbox.Bbox[3] == 50.25,
+        "FilterSpec.Parse nhận bbox 4 số hữu hạn hợp lệ");
+    Throws<ArgumentException>(() => McpEntityFilterSpec.Parse(ParseJson("{\"bbox\":[100, 0, 50, 50]}"), null, allowEmpty: false),
+        "FilterSpec.Parse từ chối bbox lệch minX > maxX");
+    Throws<ArgumentException>(() => McpEntityFilterSpec.Parse(ParseJson("{\"bbox\":[0, 60, 50, 10]}"), null, allowEmpty: false),
+        "FilterSpec.Parse từ chối bbox lệch minY > maxY");
+    Throws<ArgumentException>(() => McpEntityFilterSpec.Parse(ParseJson("{\"bbox\":[0, 0, 10]}"), null, allowEmpty: false),
+        "FilterSpec.Parse từ chối bbox sai độ dài (!=4)");
+    Throws<ArgumentException>(() => McpEntityFilterSpec.Parse(ParseJson("{\"bbox\":[0, \"NaN\", 10, 10]}"), null, allowEmpty: false),
+        "FilterSpec.Parse từ chối bbox chứa giá trị không phải số hữu hạn (NaN)");
+    Throws<ArgumentException>(() => McpEntityFilterSpec.Parse(ParseJson("{\"colors\":[257]}"), null, allowEmpty: false),
+        "FilterSpec.Parse từ chối color ngoài phạm vi 0..256");
+
+    // Matches theo đủ tiêu chí: type, layer, color, linetype, block, text, bbox, space
+    var sampleEnt = new McpEntitySummaryItem
+    {
+        Handle = "A10",
+        Type = "INSERT",
+        Layer = "12_KY_HIEU_BLOCK",
+        Color = 4,
+        Linetype = "ByLayer",
+        Lineweight = -1,
+        Space = "model",
+        BlockName = "COC_GPMB",
+        TextContent = "Coc Km0+100 Trai",
+        MinX = 10,
+        MinY = 20,
+        MaxX = 30,
+        MaxY = 40,
+        HasExtents = true,
+        IsOnLockedLayer = false
+    };
+    var fullFilter = McpEntityFilterSpec.Parse(ParseJson(
+        "{\"types\":[\"insert\"],\"layers\":[\"12_ky_hieu_block\"],\"colors\":[4],\"linetypes\":[\"bylayer\"],\"block_names\":[\"coc_gpmb\"],\"text_contains\":\"km0+100\",\"bbox\":[25,35,50,60]}"),
+        "model", allowEmpty: false);
+    Check(fullFilter.Matches(sampleEnt), "FilterSpec.Matches khớp chính xác tổ hợp type/layer/color/linetype/block/text/bbox/space (case-insensitive)");
+
+    var missType = McpEntityFilterSpec.Parse(ParseJson("{\"types\":[\"LINE\"]}"), "model", allowEmpty: false);
+    Check(!missType.Matches(sampleEnt), "FilterSpec.Matches loại đúng khi khác type");
+    var missLayer = McpEntityFilterSpec.Parse(ParseJson("{\"layers\":[\"01_TEXT\"]}"), "model", allowEmpty: false);
+    Check(!missLayer.Matches(sampleEnt), "FilterSpec.Matches loại đúng khi khác layer");
+    var missColor = McpEntityFilterSpec.Parse(ParseJson("{\"colors\":[1,2]}"), "model", allowEmpty: false);
+    Check(!missColor.Matches(sampleEnt), "FilterSpec.Matches loại đúng khi khác color");
+    var missLt = McpEntityFilterSpec.Parse(ParseJson("{\"linetypes\":[\"DASHED\"]}"), "model", allowEmpty: false);
+    Check(!missLt.Matches(sampleEnt), "FilterSpec.Matches loại đúng khi khác linetype");
+    var missBlk = McpEntityFilterSpec.Parse(ParseJson("{\"block_names\":[\"OTHER_BLK\"]}"), "model", allowEmpty: false);
+    Check(!missBlk.Matches(sampleEnt), "FilterSpec.Matches loại đúng khi khác block_name");
+    var missTxt = McpEntityFilterSpec.Parse(ParseJson("{\"text_contains\":\"Km9+999\"}"), "model", allowEmpty: false);
+    Check(!missTxt.Matches(sampleEnt), "FilterSpec.Matches loại đúng khi không chứa text");
+    var missBbox = McpEntityFilterSpec.Parse(ParseJson("{\"bbox\":[31, 41, 100, 100]}"), "model", allowEmpty: false);
+    Check(!missBbox.Matches(sampleEnt), "FilterSpec.Matches loại đúng khi ngoài bbox");
+    var missSpace = McpEntityFilterSpec.Parse(ParseJson("{\"types\":[\"INSERT\"]}"), "paper", allowEmpty: false);
+    Check(!missSpace.Matches(sampleEnt), "FilterSpec.Matches loại đúng khi khác space (model vs paper)");
+    var allSpace = McpEntityFilterSpec.Parse(ParseJson("{\"types\":[\"INSERT\"]}"), "all", allowEmpty: false);
+    Check(allSpace.Matches(sampleEnt), "FilterSpec.Matches cho phép cả model & paper khi space='all'");
+
+    var nanEnt = new McpEntitySummaryItem { Handle = "NAN1", Type = "LINE", Layer = "0", Space = "model", MinX = double.NaN, MinY = 0, MaxX = 10, MaxY = 10, HasExtents = true };
+    Check(!okBbox.Matches(nanEnt), "FilterSpec.Matches không crash và loại entity có tọa độ extents NaN");
+    var noExtEnt = new McpEntitySummaryItem { Handle = "NOEXT", Type = "LINE", Layer = "0", Space = "model", HasExtents = false };
+    Check(!okBbox.Matches(noExtEnt), "FilterSpec.Matches loại entity không có extents khi lọc theo bbox");
+
+    // McpEntityPatchSpec: khóa lạ, ConstantWidth/GlobalWidth, lineweight hợp lệ/sai, WouldChange
+    Throws<ArgumentException>(() => McpEntityPatchSpec.Parse(ParseJson("{}")), "PatchSpec.Parse từ chối object rỗng");
+    Throws<ArgumentException>(() => McpEntityPatchSpec.Parse(ParseJson("{\"unknown_prop\":1}")), "PatchSpec.Parse từ chối khóa lạ");
+    Throws<ArgumentException>(() => McpEntityPatchSpec.Parse(ParseJson("{\"ConstantWidth\":0.5}")), "PatchSpec.Parse chặn ConstantWidth");
+    Throws<ArgumentException>(() => McpEntityPatchSpec.Parse(ParseJson("{\"constant_width\":0.5}")), "PatchSpec.Parse chặn constant_width");
+    Throws<ArgumentException>(() => McpEntityPatchSpec.Parse(ParseJson("{\"GlobalWidth\":0.35}")), "PatchSpec.Parse chặn GlobalWidth");
+    Throws<ArgumentException>(() => McpEntityPatchSpec.Parse(ParseJson("{\"global_width\":0.35}")), "PatchSpec.Parse chặn global_width");
+    Throws<ArgumentException>(() => McpEntityPatchSpec.Parse(ParseJson("{\"lineweight\":-4}")), "PatchSpec.Parse chặn lineweight=-4");
+    Throws<ArgumentException>(() => McpEntityPatchSpec.Parse(ParseJson("{\"lineweight\":12}")), "PatchSpec.Parse chặn lineweight=12 không thuộc chuẩn AutoCAD");
+    Throws<ArgumentException>(() => McpEntityPatchSpec.Parse(ParseJson("{\"lineweight\":250}")), "PatchSpec.Parse chặn lineweight=250 > 211");
+    Throws<ArgumentException>(() => McpEntityPatchSpec.Parse(ParseJson("{\"color\":257}")), "PatchSpec.Parse chặn color=257");
+    Throws<ArgumentException>(() => McpEntityPatchSpec.Parse(ParseJson("{\"color\":-1}")), "PatchSpec.Parse chặn color=-1");
+
+    foreach (int validLw in new[] { -1, -2, -3, 0, 13, 18, 25, 35, 70, 100, 211 })
+    {
+        var pLw = McpEntityPatchSpec.Parse(ParseJson($"{{\"lineweight\":{validLw}}}"));
+        Check(pLw.Lineweight == validLw, $"PatchSpec.Parse chấp nhận lineweight hợp lệ {validLw}");
+    }
+    var pStrVals = McpEntityPatchSpec.Parse(ParseJson("{\"layer\":\"06_THEP\",\"color\":\"ByLayer\",\"linetype\":\"Continuous\",\"lineweight\":\"ByLayer\"}"));
+    Check(pStrVals.Layer == "06_THEP" && pStrVals.Color == 256 && pStrVals.Linetype == "Continuous" && pStrVals.Lineweight == -1,
+        "PatchSpec.Parse hỗ trợ chuỗi ByLayer cho color & lineweight");
+
+    var noChangePatch = McpEntityPatchSpec.Parse(ParseJson("{\"layer\":\"12_ky_hieu_block\",\"color\":4,\"linetype\":\"bylayer\",\"lineweight\":-1}"));
+    Check(!noChangePatch.WouldChange(sampleEnt), "PatchSpec.WouldChange trả false khi thuộc tính giữ nguyên");
+    var changePatch = McpEntityPatchSpec.Parse(ParseJson("{\"layer\":\"01_TEXT\"}"));
+    Check(changePatch.WouldChange(sampleEnt), "PatchSpec.WouldChange trả true khi khác layer");
+
+    // McpSpatialSummaryBuilder: grid, extents, top layers + other_layers_count, clamp
+    var summaryItems = new List<McpEntitySummaryItem>
+    {
+        new() { Handle = "1", Type = "LINE", Layer = "L1", MinX = 0, MinY = 0, MaxX = 10, MaxY = 10, HasExtents = true },
+        new() { Handle = "2", Type = "LINE", Layer = "L1", MinX = 2, MinY = 2, MaxX = 8, MaxY = 8, HasExtents = true },
+        new() { Handle = "3", Type = "CIRCLE", Layer = "L2", MinX = 90, MinY = 90, MaxX = 100, MaxY = 100, HasExtents = true },
+        new() { Handle = "4", Type = "TEXT", Layer = "L3", MinX = 90, MinY = 0, MaxX = 100, MaxY = 10, HasExtents = true },
+        new() { Handle = "5", Type = "TEXT", Layer = "L4", HasExtents = false }
+    };
+    var sum = McpSpatialSummaryBuilder.Build(summaryItems, gridRows: 2, gridCols: 2, topN: 2);
+    Check(sum.TotalEntities == 5 && sum.EntitiesWithExtents == 4, "SpatialSummaryBuilder đếm đúng tổng & số có extents");
+    Check(sum.Extents != null && sum.Extents.MinX == 0 && sum.Extents.MinY == 0 && sum.Extents.MaxX == 100 && sum.Extents.MaxY == 100,
+        "SpatialSummaryBuilder tính đúng extents [0,0,100,100]");
+    Check(sum.CountsByType["LINE"] == 2 && sum.CountsByType["TEXT"] == 2 && sum.CountsByType["CIRCLE"] == 1,
+        "SpatialSummaryBuilder thống kê đúng counts_by_type");
+    Check(sum.CountsByLayer.Count == 2 && sum.CountsByLayer["L1"] == 2 && sum.OtherLayersCount == 2 && sum.OtherLayersEntityCount == 2,
+        "SpatialSummaryBuilder cắt đúng topN=2 và gom other_layers_count");
+    Check(sum.SpatialGrid.Count == 3 && sum.SpatialGrid.Sum(c => c.Count) == 4 &&
+          sum.SpatialGrid.Any(c => c.Row == 0 && c.Col == 0 && c.Count == 2) &&
+          sum.SpatialGrid.Any(c => c.Row == 0 && c.Col == 1 && c.Count == 1) &&
+          sum.SpatialGrid.Any(c => c.Row == 1 && c.Col == 1 && c.Count == 1) &&
+          sum.SpatialGrid.All(c => c.Count > 0),
+        "SpatialSummaryBuilder chia lưới 2x2 chính xác và chỉ trả ô count > 0");
+    var clampedSum = McpSpatialSummaryBuilder.Build(summaryItems, gridRows: 99, gridCols: 0, topN: 500);
+    Check(clampedSum.GridRows == 20 && clampedSum.GridCols == 1, "SpatialSummaryBuilder clamp gridRows/gridCols vào [1,20]");
+
+    // McpPagingHelper: truncated & next_offset
+    var pgSrc = new[] { "e0", "e1", "e2", "e3", "e4" };
+    var p0 = McpPagingHelper.Slice(pgSrc, offset: 0, limit: 2);
+    Check(p0.Total == 5 && p0.Items.Count == 2 && p0.Items[0] == "e0" && p0.Truncated && p0.NextOffset == 2,
+        "PagingHelper trang đầu tính đúng truncated=true & next_offset=2");
+    var p1 = McpPagingHelper.Slice(pgSrc, offset: 2, limit: 2);
+    Check(p1.Items.Count == 2 && p1.Items[0] == "e2" && p1.Truncated && p1.NextOffset == 4,
+        "PagingHelper trang giữa tính đúng truncated=true & next_offset=4");
+    var p2 = McpPagingHelper.Slice(pgSrc, offset: 4, limit: 2);
+    Check(p2.Items.Count == 1 && p2.Items[0] == "e4" && !p2.Truncated && p2.NextOffset == null,
+        "PagingHelper trang cuối tính đúng truncated=false & next_offset=null");
+    var pPast = McpPagingHelper.Slice(pgSrc, offset: 10, limit: 2);
+    Check(pPast.Items.Count == 0 && !pPast.Truncated && pPast.NextOffset == null && pPast.Total == 5,
+        "PagingHelper offset vượt tổng trả rỗng không lỗi");
+    var pClamped = McpPagingHelper.Slice(pgSrc, offset: -5, limit: 9999, maxLimit: 500);
+    Check(pClamped.Offset == 0 && pClamped.Limit == 500 && pClamped.Items.Count == 5 && !pClamped.Truncated,
+        "PagingHelper chuẩn hóa offset âm -> 0 và clamp limit <= maxLimit");
+
+    // =========================================================================
+    // 7. McpDimensionTruthCore (Gói 2)
+    // =========================================================================
+    Console.WriteLine("\n--- [7] McpDimensionTruthCore ---");
+    var dimCases = new List<McpDimensionSnapshot>
+    {
+        // 1. Sạch với <> (KHÔNG được báo lỗi giả!)
+        new() { Handle = "D01", DimType = "Aligned", Space = "model", Layer = "03_DIM", Measurement = 7.50, GeometricValue = 7.50, Dimlfac = 1.0, RawTextOverride = "<>m", EffectiveText = "7.50m", IsLinearKind = true },
+        // 2. Sạch không override
+        new() { Handle = "D02", DimType = "Rotated", Space = "model", Layer = "03_DIM", Measurement = 12.00, GeometricValue = 12.00, Dimlfac = 1.0, RawTextOverride = "", EffectiveText = "12.00", IsLinearKind = true },
+        // 3. Sạch override VN khớp số thật ("7,50m" == 7.50) -> KHÔNG báo lying_override
+        new() { Handle = "D03", DimType = "Aligned", Space = "model", Layer = "03_DIM", Measurement = 7.50, GeometricValue = 7.50, Dimlfac = 1.0, RawTextOverride = "7,50m", EffectiveText = "7,50m", IsLinearKind = true },
+        // 4. lying_override với dấu phẩy thập phân VN ("7,50m" vs thực 5.00)
+        new() { Handle = "D04", DimType = "Aligned", Space = "model", Layer = "03_DIM", Measurement = 5.00, GeometricValue = 5.00, Dimlfac = 1.0, RawTextOverride = "7,50m", EffectiveText = "7,50m", IsLinearKind = true },
+        // 5. lying_override bên trong MText formatting ("{\H2.5;9,25m}" vs thực 7.50)
+        new() { Handle = "D05", DimType = "Aligned", Space = "model", Layer = "03_DIM", Measurement = 7.50, GeometricValue = 7.50, Dimlfac = 1.0, RawTextOverride = "{\\H2.5;9,25m}", EffectiveText = "9,25m", IsLinearKind = true },
+        // 6. non_numeric_override
+        new() { Handle = "D06", DimType = "Aligned", Space = "model", Layer = "03_DIM", Measurement = 4.00, GeometricValue = 4.00, Dimlfac = 1.0, RawTextOverride = "TYP.", EffectiveText = "TYP.", IsLinearKind = true },
+        // 7. dimlfac_mismatch
+        new() { Handle = "D07", DimType = "Rotated", Space = "model", Layer = "03_DIM", Measurement = 10.0, GeometricValue = 10.0, Dimlfac = 0.5, RawTextOverride = "", EffectiveText = "5.00", IsLinearKind = true },
+        // 8. duplicate_prefix: %%c%%c
+        new() { Handle = "D08", DimType = "Diametric", Space = "model", Layer = "03_DIM", Measurement = 100.0, GeometricValue = 100.0, Dimlfac = 1.0, RawTextOverride = "%%c%%c<>", EffectiveText = "ØØ100", IsLinearKind = true },
+        // 9. duplicate_prefix: ØØ
+        new() { Handle = "D09", DimType = "Diametric", Space = "model", Layer = "03_DIM", Measurement = 80.0, GeometricValue = 80.0, Dimlfac = 1.0, RawTextOverride = "", EffectiveText = "ØØ80", IsLinearKind = true },
+        // 10. suppressed_text (chỉ khoảng trắng)
+        new() { Handle = "D10", DimType = "Aligned", Space = "model", Layer = "03_DIM", Measurement = 6.0, GeometricValue = 6.0, Dimlfac = 1.0, RawTextOverride = "   ", EffectiveText = "   ", IsLinearKind = true },
+        // 11. hidden_layer (LayerOff / Frozen / NotPlottable)
+        new() { Handle = "D11", DimType = "Aligned", Space = "model", Layer = "11_VIEWPORT", LayerNotPlottable = true, Measurement = 3.0, GeometricValue = 3.0, Dimlfac = 1.0, RawTextOverride = "", EffectiveText = "3.00", IsLinearKind = true },
+        // 12. zero_or_degenerate
+        new() { Handle = "D12", DimType = "Aligned", Space = "model", Layer = "03_DIM", Measurement = 0.0, GeometricValue = 0.0, Dimlfac = 1.0, RawTextOverride = "", EffectiveText = "0.00", IsLinearKind = true },
+        // 13. geometry_measurement_drift
+        new() { Handle = "D13", DimType = "Aligned", Space = "model", Layer = "03_DIM", Measurement = 10.0, GeometricValue = 10.50, Dimlfac = 1.0, RawTextOverride = "<>", EffectiveText = "10.00", IsLinearKind = true },
+        // 14. Skipped: DimType="Other"
+        new() { Handle = "D14", DimType = "Other", Space = "model", Layer = "03_DIM", Measurement = 5.0, Dimlfac = 1.0, IsLinearKind = false },
+        // 15. Skipped: Ordinate thiếu measurement hữu hạn & không có geometric value
+        new() { Handle = "D15", DimType = "Ordinate", Space = "model", Layer = "03_DIM", Measurement = double.NaN, GeometricValue = null, Dimlfac = 1.0, IsLinearKind = true }
+    };
+
+    var dimReport = McpDimensionTruthCore.Evaluate(dimCases, tolerance: 0.01, maxIssues: 200);
+    Check(dimReport.TotalDimensions == 15 && dimReport.CheckedCount == 13 && dimReport.SkippedCount == 2,
+        $"DimensionTruthCore tách đúng Total=15, Checked=13, Skipped=2 (thực tế: {dimReport.TotalDimensions}/{dimReport.CheckedCount}/{dimReport.SkippedCount})");
+    Check(!dimReport.Issues.Any(i => i.Handle is "D01" or "D02" or "D03"),
+        "DimensionTruthCore KHÔNG báo lỗi giả cho dim sạch (<>, không override, và 7,50m đúng số)");
+    Check(dimReport.Issues.Any(i => i.Handle == "D04" && i.Code == "lying_override" && i.Severity == "error"),
+        "DimensionTruthCore bắt lying_override với số dấu phẩy thập phân VN '7,50m'");
+    Check(dimReport.Issues.Any(i => i.Handle == "D05" && i.Code == "lying_override" && i.Severity == "error"),
+        "DimensionTruthCore bắt lying_override trong MText formatting '{\\H2.5;9,25m}'");
+    Check(dimReport.Issues.Any(i => i.Handle == "D06" && i.Code == "non_numeric_override" && i.Severity == "warning"),
+        "DimensionTruthCore bắt non_numeric_override ('TYP.')");
+    Check(dimReport.Issues.Any(i => i.Handle == "D07" && i.Code == "dimlfac_mismatch" && i.Severity == "warning"),
+        "DimensionTruthCore bắt dimlfac_mismatch (DIMLFAC=0.5)");
+    Check(dimReport.Issues.Any(i => i.Handle == "D08" && i.Code == "duplicate_prefix" && i.Severity == "warning"),
+        "DimensionTruthCore bắt duplicate_prefix '%%c%%c'");
+    Check(dimReport.Issues.Any(i => i.Handle == "D09" && i.Code == "duplicate_prefix" && i.Severity == "warning"),
+        "DimensionTruthCore bắt duplicate_prefix 'ØØ'");
+    Check(dimReport.Issues.Any(i => i.Handle == "D10" && i.Code == "suppressed_text" && i.Severity == "warning") &&
+          !dimReport.Issues.Any(i => i.Handle == "D10" && i.Code == "non_numeric_override"),
+        "DimensionTruthCore bắt suppressed_text (khoảng trắng) và không gắn nhầm non_numeric_override");
+    Check(dimReport.Issues.Any(i => i.Handle == "D11" && i.Code == "hidden_layer" && i.Severity == "warning"),
+        "DimensionTruthCore bắt hidden_layer (LayerNotPlottable)");
+    Check(dimReport.Issues.Any(i => i.Handle == "D12" && i.Code == "zero_or_degenerate" && i.Severity == "error"),
+        "DimensionTruthCore bắt zero_or_degenerate (Measurement=0)");
+    Check(dimReport.Issues.Any(i => i.Handle == "D13" && i.Code == "geometry_measurement_drift" && i.Severity == "error"),
+        "DimensionTruthCore bắt geometry_measurement_drift (10.50 vs 10.00)");
+    Check(McpDimensionTruthCore.HasDuplicatePrefix("RR50") && McpDimensionTruthCore.HasDuplicatePrefix("±±0.5") &&
+          !McpDimensionTruthCore.HasDuplicatePrefix("%%c<>") && !McpDimensionTruthCore.HasDuplicatePrefix("R50"),
+        "DimensionTruthCore.HasDuplicatePrefix khớp đúng RR/±± và không báo giả %%c<>/R50");
+
+    var truncDimReport = McpDimensionTruthCore.Evaluate(dimCases, tolerance: 0.01, maxIssues: 3);
+    Check(truncDimReport.Truncated && truncDimReport.Issues.Count == 3 && truncDimReport.IssueCount > 3,
+        "DimensionTruthCore tôn trọng maxIssues và bật cờ Truncated");
 }
 finally
 {

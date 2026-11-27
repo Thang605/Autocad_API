@@ -140,7 +140,8 @@ namespace MyFirstProject.Shared.Mcp
             string path,
             string? action,
             bool clearBeforeDraw = false,
-            bool hasWriteSideEffect = false)
+            bool hasWriteSideEffect = false,
+            bool dryRun = false)
         {
             string p = (path ?? "/").Trim().ToLowerInvariant();
             string act = (action ?? "").Trim().ToLowerInvariant();
@@ -196,6 +197,15 @@ namespace MyFirstProject.Shared.Mcp
                             hasWriteSideEffect ? McpOperationRisk.SafeWrite : McpOperationRisk.Read,
                         "check_surfaces" => hasWriteSideEffect ? McpOperationRisk.SafeWrite : McpOperationRisk.Read,
                         "test_fl_dynamic_sync" => McpOperationRisk.Destructive,
+                        _ => McpOperationRisk.SafeWrite
+                    };
+
+                case "/bulk":
+                    return act switch
+                    {
+                        "summary" or "select_where" or "dimension_truth" => McpOperationRisk.Read,
+                        "modify_where" or "layer_rename" or "layer_merge" =>
+                            dryRun ? McpOperationRisk.Read : McpOperationRisk.SafeWrite,
                         _ => McpOperationRisk.SafeWrite
                     };
 

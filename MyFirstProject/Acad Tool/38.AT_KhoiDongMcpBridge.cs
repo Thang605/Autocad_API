@@ -333,15 +333,16 @@ namespace Civil3DCsharp
                 if (string.IsNullOrWhiteSpace(callerOpId) && root.ValueKind == JsonValueKind.Object)
                     callerOpId = GetStr(root, "operation_id", GetStr(root, "idempotency_key", "")).Trim();
 
-                bool dryRun = root.ValueKind == JsonValueKind.Object && GetBool(root, "dry_run", false);
                 string confirmToken = root.ValueKind == JsonValueKind.Object ? GetStr(root, "confirmation_token", "").Trim() : "";
 
                 // 6. Phân loại risk và kiểm quyền theo McpAccessMode
                 string effectiveAction = ResolveEffectiveAction(path, root, queryAction);
+                bool defaultDryRun = path == "/bulk" && (effectiveAction == "modify_where" || effectiveAction == "layer_merge");
+                bool dryRun = root.ValueKind == JsonValueKind.Object ? GetBool(root, "dry_run", defaultDryRun) : defaultDryRun;
                 bool clearBeforeDraw = path == "/draw" && root.ValueKind == JsonValueKind.Object && GetBool(root, "clear_before_draw", false);
                 bool hasWriteSideEffect = DetectWriteSideEffect(path, effectiveAction, root);
 
-                McpOperationRisk risk = McpBridgePolicy.ClassifyRequest(path, effectiveAction, clearBeforeDraw, hasWriteSideEffect);
+                McpOperationRisk risk = McpBridgePolicy.ClassifyRequest(path, effectiveAction, clearBeforeDraw, hasWriteSideEffect, dryRun);
                 string routeLabel = string.IsNullOrWhiteSpace(effectiveAction) ? path : $"{path}:{effectiveAction}";
                 McpAccessDecision accessDecision = McpBridgePolicy.EvaluateAccess(CurrentAccessMode, risk, routeLabel);
                 if (!accessDecision.Allowed)
@@ -542,6 +543,10 @@ namespace Civil3DCsharp
                 {
                     dispatched = await ExecuteViaGateAsync(dispatchOpt, doc => ExecutePropertySetRequest(doc, body), bridgeCt).ConfigureAwait(false);
                 }
+                else if (path == "/bulk" && method == "POST")
+                {
+                    dispatched = await ExecuteViaGateAsync(dispatchOpt, doc => ExecuteBulkRequest(doc, body, queryAction, dryRun, confirmToken), bridgeCt).ConfigureAwait(false);
+                }
                 else
                 {
                     await WriteErrorResponseAsync(ctx.Response, 404, "not_found", $"Không hỗ trợ tuyến {method} {path}.").ConfigureAwait(false);
@@ -587,7 +592,8 @@ namespace Civil3DCsharp
                    (path == "/lisp" && method == "POST") ||
                    (path == "/manage" && method == "POST") ||
                    (path == "/table" && method == "POST") ||
-                   (path == "/propsets" && method == "POST");
+                   (path == "/propsets" && method == "POST") ||
+                   (path == "/bulk" && method == "POST");
         }
 
         private static string ResolveEffectiveAction(string path, JsonElement root, string queryAction)
@@ -603,6 +609,8 @@ namespace Civil3DCsharp
                 return GetStr(root, "action", "").Trim().ToLowerInvariant();
             if (path == "/propsets")
                 return GetStr(root, "action", "list_definitions").Trim().ToLowerInvariant();
+            if (path == "/bulk")
+                return GetStr(root, "action", queryAction).Trim().ToLowerInvariant();
             return "";
         }
 
