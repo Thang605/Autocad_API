@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc.Core
 {
@@ -188,8 +189,23 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc.Core
 
             if (propIds.Count == 0) return;
 
-            int psetId = WriteEntity($"IFCPROPERTYSET({Q(IfcGuid.NewGuid())},#{_ownerHistoryId},{Q(pset.Name)},$,({IdList(propIds)}))");
+            string psetName = FormatPropertySetName(pset.Name, _options.PsetDotMode);
+            int psetId = WriteEntity($"IFCPROPERTYSET({Q(IfcGuid.NewGuid())},#{_ownerHistoryId},{Q(psetName)},$,({IdList(propIds)}))");
             WriteEntity($"IFCRELDEFINESBYPROPERTIES({Q(IfcGuid.NewGuid())},#{_ownerHistoryId},$,$,(#{productId}),#{psetId})");
+        }
+
+        private static string FormatPropertySetName(string name, IfcPsetDotMode mode)
+        {
+            if (string.IsNullOrEmpty(name) || mode == IfcPsetDotMode.KeepOriginal || !name.Contains('.'))
+                return name;
+
+            return mode switch
+            {
+                IfcPsetDotMode.ReplaceDotWithDash => Regex.Replace(name, @"\s*\.\s*", " - ").Trim(),
+                IfcPsetDotMode.ReplaceDotWithParen => Regex.Replace(name, @"\.\s*", ") ").Trim(),
+                IfcPsetDotMode.ReplaceDotWithMiddleDot => name.Replace('.', '\u00B7'),
+                _ => name
+            };
         }
 
         private static string FormatNominalValue(IfcPropertyEntry entry)

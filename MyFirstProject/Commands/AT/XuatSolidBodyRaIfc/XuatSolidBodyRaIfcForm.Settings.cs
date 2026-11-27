@@ -36,6 +36,7 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
                 ExportAecPropertySets = chkAecPropertySets.Checked,
                 ExportCadMetadataPset = chkCadMetadataPset.Checked,
                 ExportColors = chkExportColors.Checked,
+                PsetDotMode = (IfcPsetDotMode)Math.Max(0, cboPsetDotMode.SelectedIndex),
                 ProjectName = txtProjectName.Text.Trim(),
                 BuildingName = string.IsNullOrWhiteSpace(txtBuildingName.Text) ? "Model" : txtBuildingName.Text.Trim(),
                 OutputFilePath = txtOutputPath.Text.Trim(),
@@ -74,6 +75,7 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
             chkAecPropertySets.Checked = _last.ExportAecPropertySets;
             chkCadMetadataPset.Checked = _last.ExportCadMetadataPset;
             chkExportColors.Checked = _last.ExportColors;
+            cboPsetDotMode.SelectedIndex = ClampIndex((int)_last.PsetDotMode, cboPsetDotMode.Items.Count);
 
             if (!string.IsNullOrWhiteSpace(_last.ProjectName)
                 && string.Equals(_lastDrawingKey, _drawingKey, StringComparison.OrdinalIgnoreCase))

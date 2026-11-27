@@ -34,6 +34,7 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
         private CheckBox chkAecPropertySets = null!;
         private CheckBox chkCadMetadataPset = null!;
         private CheckBox chkExportColors = null!;
+        private WinFormsComboBox cboPsetDotMode = null!;
         private WinFormsTextBox txtProjectName = null!;
         private WinFormsTextBox txtBuildingName = null!;
 
@@ -46,7 +47,7 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
 
         private void BuildLayout()
         {
-            FormBuilder.ApplyStandardStyle(this, "Xuất 3D Solid / Body ra file IFC", new Size(780, 660));
+            FormBuilder.ApplyStandardStyle(this, "Xuất 3D Solid / Body ra file IFC", new Size(780, 700));
             ToolTip toolTip = FormBuilder.CreateToolTip(this);
 
             FieldGroup grpSource = BuildSourceGroup(toolTip);
@@ -160,6 +161,12 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
             FlowLayoutPanel propsFlow = CreateHorizontalFlow(
                 chkAecPropertySets, chkCadMetadataPset, chkExportColors);
 
+            cboPsetDotMode = CreateDropDown(
+                "Thay '.' thành '-' (VD: '1 - Thông tin dự án' — Sửa lỗi Navisworks, Khuyến nghị)",
+                "Thay '.' thành ')' (VD: '1) Thông tin dự án' — Sửa lỗi Navisworks)",
+                "Thay '.' thành '·' (VD: '1· Thông tin dự án' — Sửa lỗi Navisworks)",
+                "Giữ nguyên dấu '.' gốc (Có thể bị lặp tên PSet trên Navisworks ATF)");
+
             txtProjectName = new WinFormsTextBox { Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 3, 12, 3) };
             txtBuildingName = new WinFormsTextBox { Text = "Model", Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 3, 0, 3) };
 
@@ -169,6 +176,7 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
 
             return new FieldGroup("3. Thuộc tính BIM & Dự án", toolTip)
                 .AddFullRow(propsFlow)
+                .AddRow("Tên PSet (Navisworks):", cboPsetDotMode, null, "Navisworks 2027 cắt tên thuộc tính ở dấu '.' trong tên nhóm PropertySet; đổi '.' sang '-' giúp hiển thị sạch tên thuộc tính")
                 .AddFullRow(nameGrid);
         }
 

@@ -47,6 +47,14 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
         StoreyPerLayer
     }
 
+    public enum IfcPsetDotMode
+    {
+        ReplaceDotWithDash,
+        ReplaceDotWithParen,
+        ReplaceDotWithMiddleDot,
+        KeepOriginal
+    }
+
     /// <summary>
     /// Thông số người dùng chọn trên Form, truyền từ Form sang Service.
     /// Dùng luôn làm mô hình GHI NHỚ giữa các lần chạy (xem XuatSolidBodyRaIfcForm.Settings.cs).
@@ -90,6 +98,7 @@ namespace MyFirstProject.Commands.AT.XuatSolidBodyRaIfc
         public bool ExportAecPropertySets { get; set; } = true;
         public bool ExportCadMetadataPset { get; set; } = true;
         public bool ExportColors { get; set; } = true;
+        public IfcPsetDotMode PsetDotMode { get; set; } = IfcPsetDotMode.ReplaceDotWithDash;
 
         public string OutputFilePath { get; set; } = "";
         public string ProjectName { get; set; } = "";
