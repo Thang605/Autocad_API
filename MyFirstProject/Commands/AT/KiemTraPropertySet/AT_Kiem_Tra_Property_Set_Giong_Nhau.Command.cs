@@ -21,7 +21,9 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
     /// </summary>
     public class AT_Kiem_Tra_Property_Set_Giong_Nhau_Command
     {
-        [CommandMethod("AT_Kiem_Tra_Property_Set_Giong_Nhau", CommandFlags.UsePickSet)]
+        // UsePickSet alone clears the output selection when the command ends.
+        // Redraw preserves the selected objects and their grips after the form closes.
+        [CommandMethod("AT_Kiem_Tra_Property_Set_Giong_Nhau", CommandFlags.UsePickSet | CommandFlags.Redraw)]
         public static void Execute()
         {
             CommandGuard.Run("AT_Kiem_Tra_Property_Set_Giong_Nhau", (doc, db, ed) =>
