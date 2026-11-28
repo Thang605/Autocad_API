@@ -16,6 +16,9 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
     /// </summary>
     public partial class KiemTraPropertySetForm
     {
+        private const int MainPanelMinWidth = 480;
+        private const int ResultsPanelMinWidth = 480;
+
         private SplitContainer splitMain = null!;
         private SplitContainer splitResults = null!;
 
@@ -57,7 +60,7 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
 
         private void BuildLayout()
         {
-            FormBuilder.ApplyStandardStyle(this, "Kiểm tra đối tượng có Property Set giống nhau", new Size(980, 660));
+            FormBuilder.ApplyStandardStyle(this, "Kiểm tra đối tượng có Property Set giống nhau", new Size(1040, 660));
             Size = new Size(1160, 740);
             ToolTip toolTip = FormBuilder.CreateToolTip(this);
 
@@ -65,6 +68,7 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
             {
                 Dock = DockStyle.Fill,
                 Orientation = Orientation.Vertical,
+                FixedPanel = FixedPanel.Panel1,
                 SplitterWidth = 6,
                 Panel1MinSize = 0,
                 Panel2MinSize = 0
@@ -125,8 +129,10 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
 
         private void ApplyPendingSplitters()
         {
-            ConfigureSplitterSafe(splitMain, 330, 520, _pendingMainSplitter);
-            ConfigureSplitterSafe(splitResults, 130, 150, _pendingResultSplitter);
+            ConfigureSplitterSafe(splitMain, LogicalToDeviceUnits(MainPanelMinWidth),
+                LogicalToDeviceUnits(ResultsPanelMinWidth), LogicalToDeviceUnits(_pendingMainSplitter));
+            ConfigureSplitterSafe(splitResults, LogicalToDeviceUnits(130),
+                LogicalToDeviceUnits(150), LogicalToDeviceUnits(_pendingResultSplitter));
         }
 
         private static void ConfigureSplitterSafe(SplitContainer splitter, int panel1Min, int panel2Min, int desiredDistance)
@@ -135,15 +141,17 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
             int usable = total - splitter.SplitterWidth;
             if (usable <= 40) return;
 
-            int safeMin1 = Math.Min(panel1Min, usable / 3);
-            int safeMin2 = Math.Min(panel2Min, usable / 3);
-            int maxDistance = usable - safeMin2;
-            if (maxDistance <= safeMin1)
+            int safeMin1 = panel1Min;
+            int safeMin2 = panel2Min;
+            int minimumTotal = panel1Min + panel2Min;
+            // Keep the requested minimums whenever the laid-out container can fit them.
+            // Only relax them proportionally during a genuinely smaller layout pass.
+            if (usable < minimumTotal)
             {
-                safeMin1 = 0;
-                safeMin2 = 0;
-                maxDistance = usable;
+                safeMin1 = (int)((long)usable * panel1Min / minimumTotal);
+                safeMin2 = usable - safeMin1;
             }
+            int maxDistance = usable - safeMin2;
 
             splitter.Panel1MinSize = 0;
             splitter.Panel2MinSize = 0;

@@ -16,10 +16,10 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
     {
         private static KiemTraPropertySetOptions _last = new();
         private static Size _lastFormSize = Size.Empty;
-        private static int _lastMainSplitter = 385;
+        private static int _lastMainSplitter = MainPanelMinWidth;
         private static int _lastResultSplitter = 250;
 
-        private int _pendingMainSplitter = 385;
+        private int _pendingMainSplitter = MainPanelMinWidth;
         private int _pendingResultSplitter = 250;
 
         private KiemTraPropertySetOptions ReadOptionsFromControls()
@@ -155,8 +155,9 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
             _lastFormSize = PersistentState.CaptureFormSize(this, _lastFormSize);
             if (WindowState == FormWindowState.Normal && IsHandleCreated && splitMain.Width > 100 && splitResults.Height > 100)
             {
-                _lastMainSplitter = splitMain.SplitterDistance;
-                _lastResultSplitter = splitResults.SplitterDistance;
+                // Persist logical pixels so a different monitor DPI cannot crush either panel.
+                _lastMainSplitter = (int)Math.Round(splitMain.SplitterDistance * 96d / DeviceDpi);
+                _lastResultSplitter = (int)Math.Round(splitResults.SplitterDistance * 96d / DeviceDpi);
             }
         }
     }
