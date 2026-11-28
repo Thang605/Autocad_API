@@ -168,6 +168,7 @@ namespace Civil3DCsharp
             {
                 _listener = null;
                 _cts = null;
+                McpDocumentTracker.DetachAll();
                 lock (_policyLock) { _sessionToken = ""; }
                 McpBridgePolicy.DeleteSessionFileSafe(portToClean);
             }

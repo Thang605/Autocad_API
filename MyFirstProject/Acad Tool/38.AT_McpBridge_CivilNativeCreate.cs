@@ -124,7 +124,11 @@ public partial class AT_McpBridgeServer
                 createdId = Profile.CreateByLayout(name, al.ObjectId, layerId, styleId, labelSetId);
                 if (tr.GetObject(createdId, OpenMode.ForWrite) is not Profile prof) throw new InvalidOperationException($"Không mở được Profile vừa tạo '{name}'.");
                 var added = new List<(ProfilePVI Pvi, double CurveLength)>(pviInputs!.Count);
-                foreach (McpProfilePviInput inp in pviInputs) added.Add((prof.PVIs.AddPVI(inp.Station, inp.Elevation), inp.CurveLength));
+                foreach (McpProfilePviInput inp in pviInputs)
+                {
+                    double clampedStation = Math.Clamp(inp.Station, al.StartingStation, al.EndingStation);
+                    added.Add((prof.PVIs.AddPVI(clampedStation, inp.Elevation), inp.CurveLength));
+                }
                 for (int i = 1; i < added.Count - 1; i++)
                     if (added[i].CurveLength > 0.0) prof.Entities.AddFreeSymmetricParabolaByPVIAndCurveLength(added[i].Pvi, added[i].CurveLength);
             }

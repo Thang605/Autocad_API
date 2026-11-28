@@ -35,34 +35,73 @@ namespace Civil3DCsharp
         public string DocumentId { get; } = Guid.NewGuid().ToString("N");
         private long _revision;
         private int _eventsAttached;
+        private Database? _attachedDb;
         public long Revision => Interlocked.Read(ref _revision);
 
         public void AttachOnce(Database db)
         {
             if (Interlocked.Exchange(ref _eventsAttached, 1) != 0) return;
-            try { db.ObjectAppended += OnObjectEvent; db.ObjectModified += OnObjectEvent; db.ObjectErased += OnObjectErased; db.Disposed += OnDatabaseDisposed; }
+            _attachedDb = db;
+            try { db.ObjectAppended += OnObjectEvent; db.ObjectModified += OnObjectEvent; db.ObjectErased += OnObjectErased; }
+            catch { }
+        }
+
+        public void Detach()
+        {
+            Database? db = Interlocked.Exchange(ref _attachedDb, null);
+            if (db == null) return;
+            try { db.ObjectAppended -= OnObjectEvent; db.ObjectModified -= OnObjectEvent; db.ObjectErased -= OnObjectErased; }
             catch { }
         }
 
         private void OnObjectEvent(object sender, ObjectEventArgs e) => Interlocked.Increment(ref _revision);
         private void OnObjectErased(object sender, ObjectErasedEventArgs e) => Interlocked.Increment(ref _revision);
-        private void OnDatabaseDisposed(object? sender, EventArgs e)
-        {
-            if (sender is not Database db) return;
-            try { db.ObjectAppended -= OnObjectEvent; db.ObjectModified -= OnObjectEvent; db.ObjectErased -= OnObjectErased; db.Disposed -= OnDatabaseDisposed; }
-            catch { }
-        }
     }
 
     internal sealed record McpDocumentMeta(string DocumentId, long Revision, string Name, string FullPath, bool IsActive);
 
     internal static class McpDocumentTracker
     {
-        private static readonly ConditionalWeakTable<Database, McpDocumentState> States = new();
+        private static readonly ConcurrentDictionary<IntPtr, McpDocumentState> NativeStates = new();
+        private static readonly ConditionalWeakTable<Database, McpDocumentState> FallbackStates = new();
+        private static int _docEventsAttached;
+
+        private static void OnDocumentToBeDestroyed(object sender, DocumentCollectionEventArgs e)
+        {
+            try
+            {
+                IntPtr ptr = e.Document?.Database?.UnmanagedObject ?? IntPtr.Zero;
+                if (ptr != IntPtr.Zero && NativeStates.TryRemove(ptr, out McpDocumentState? st)) st.Detach();
+            }
+            catch { }
+        }
+
+        private static void EnsureDocEventsAttached()
+        {
+            if (Interlocked.Exchange(ref _docEventsAttached, 1) != 0) return;
+            try { Application.DocumentManager.DocumentToBeDestroyed += OnDocumentToBeDestroyed; }
+            catch { Interlocked.Exchange(ref _docEventsAttached, 0); }
+        }
+
+        public static void DetachAll()
+        {
+            if (Interlocked.Exchange(ref _docEventsAttached, 0) != 0)
+            {
+                try { Application.DocumentManager.DocumentToBeDestroyed -= OnDocumentToBeDestroyed; }
+                catch { }
+            }
+            foreach (var kvp in NativeStates)
+                if (NativeStates.TryRemove(kvp.Key, out McpDocumentState? st)) st.Detach();
+        }
 
         public static McpDocumentState GetState(Database db)
         {
-            McpDocumentState state = States.GetValue(db, _ => new McpDocumentState());
+            EnsureDocEventsAttached();
+            IntPtr ptr = IntPtr.Zero;
+            try { ptr = db.UnmanagedObject; } catch { }
+            McpDocumentState state = ptr != IntPtr.Zero
+                ? NativeStates.GetOrAdd(ptr, _ => new McpDocumentState())
+                : FallbackStates.GetValue(db, _ => new McpDocumentState());
             state.AttachOnce(db);
             return state;
         }
@@ -74,9 +113,11 @@ namespace Civil3DCsharp
         {
             Database db = doc.Database;
             McpDocumentState st = GetState(db);
+            Document? active = Application.DocumentManager.MdiActiveDocument;
+            bool isActive = ReferenceEquals(doc, active) ||
+                (active != null && doc.UnmanagedObject != IntPtr.Zero && doc.UnmanagedObject == active.UnmanagedObject);
             return new McpDocumentMeta(st.DocumentId, st.Revision, Path.GetFileName(doc.Name),
-                string.IsNullOrWhiteSpace(db.Filename) ? doc.Name : db.Filename,
-                ReferenceEquals(doc, Application.DocumentManager.MdiActiveDocument));
+                string.IsNullOrWhiteSpace(db.Filename) ? doc.Name : db.Filename, isActive);
         }
 
         public static McpDocumentMeta ValidateExpectations(Document doc, string? expectedDocId, long? expectedRevision)
