@@ -71,13 +71,14 @@ namespace Civil3DCsharp
         public static void CopyNoiDung()
         {
             Document doc = Application.DocumentManager.MdiActiveDocument;
+            if (doc == null) return;
             Editor ed = doc.Editor;
             Database db = doc.Database;
 
             try
             {
                 // === Bước 1: Hiện form tuỳ chọn ===
-                var form = new MyFirstProject.Acad_Tool.CopyNoiDungForm();
+                using var form = new MyFirstProject.Acad_Tool.CopyNoiDungForm();
                 var dlgResult = Application.ShowModalDialog(form);
 
                 if (dlgResult != System.Windows.Forms.DialogResult.OK || !form.FormAccepted)
@@ -107,7 +108,7 @@ namespace Civil3DCsharp
                 // Lấy nội dung text nguồn
                 using (Transaction tr = db.TransactionManager.StartTransaction())
                 {
-                    Entity sourceEntity = tr.GetObject(sourceId, OpenMode.ForWrite) as Entity;
+                    Entity sourceEntity = tr.GetObject(sourceId, OpenMode.ForRead) as Entity;
 
                     if (sourceEntity is DBText dbText)
                     {
@@ -156,19 +157,24 @@ namespace Civil3DCsharp
                     return;
                 }
 
-                SelectionSet selSet = selResult.Value;
+                ObjectId[] selectedIds = selResult.Value.GetObjectIds().Distinct().ToArray();
+                ObjectId[] targetIds = TextContentTargets.Filter(selectedIds, sourceId);
+                int skippedSource = selectedIds.Length - targetIds.Length;
+                if (targetIds.Length == 0)
+                {
+                    ed.WriteMessage("\nKhông có đích khác nguồn; không thay đổi bản vẽ.");
+                    return;
+                }
                 int successCount = 0;
-                int totalCount = selSet.Count;
+                int totalCount = targetIds.Length;
 
                 // === Bước 4: Cập nhật text đích ===
                 using (Transaction tr = db.TransactionManager.StartTransaction())
                 {
-                    foreach (SelectedObject selObj in selSet)
+                    foreach (ObjectId targetId in targetIds)
                     {
-                        if (selObj == null) continue;
-
-                        Entity entity = tr.GetObject(selObj.ObjectId, OpenMode.ForWrite) as Entity;
-                        if (entity == null) continue;
+                        Entity entity = tr.GetObject(targetId, OpenMode.ForWrite) as Entity;
+                        if (entity is not DBText && entity is not MText) continue;
 
                         if (isLinked)
                         {
@@ -197,7 +203,7 @@ namespace Civil3DCsharp
 
                 // Thông báo kết quả
                 ed.WriteMessage("\n" + new string('=', 50));
-                ed.WriteMessage($"\nHoàn thành: {successCount}/{totalCount} text đã được cập nhật.");
+                ed.WriteMessage($"\nHoàn thành: {successCount}/{totalCount} đích hợp lệ đã được cập nhật. Đã chọn {selectedIds.Length}; bỏ qua nguồn: {skippedSource}.");
                 ed.WriteMessage($"\nChế độ: {modeText}");
                 ed.WriteMessage($"\nNội dung: \"{textContent}\"");
                 if (isLinked)
@@ -220,8 +226,10 @@ namespace Civil3DCsharp
         /// </summary>
         private static void ApplyFieldLink(Entity targetEntity, ObjectId sourceId, Transaction tr)
         {
+            if (targetEntity.ObjectId == sourceId)
+                throw new InvalidOperationException("Không được tạo Field tự tham chiếu vào nguồn.");
             Database db = targetEntity.Database;
-            DBObject sourceObj = tr.GetObject(sourceId, OpenMode.ForWrite);
+            DBObject sourceObj = tr.GetObject(sourceId, OpenMode.ForRead);
 
             // Lấy ObjectId dạng decimal (AutoCAD Field _ObjId yêu cầu ObjectId pointer, không phải Handle)
             long objIdValue = sourceId.OldIdPtr.ToInt64();
