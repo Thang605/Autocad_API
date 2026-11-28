@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -466,9 +466,7 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
             List<ObjectId> ids = GetCurrentlySelectedEntityIds();
             if (ids.Count == 0) return;
 
-            ZoomHelper.ZoomToEntities(_ed, ids);
-            _ed.SetImpliedSelection(ids.ToArray());
-            _ed.UpdateScreen();
+            SelectionHelper.SelectAndOptionallyZoom(_db, _ed, ids, zoom: true);
         }
 
         private void BtnSelectAndClose_Click(object? sender, EventArgs e)

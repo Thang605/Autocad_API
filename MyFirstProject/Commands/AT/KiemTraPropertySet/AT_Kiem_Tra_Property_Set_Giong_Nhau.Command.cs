@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Windows.Forms;
 
@@ -7,7 +7,6 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Runtime;
 
 using MyFirstProject.Shared.Cad;
-using MyFirstProject.Shared.UI;
 
 using Application = Autodesk.AutoCAD.ApplicationServices.Application;
 
@@ -21,7 +20,7 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
     /// </summary>
     public class AT_Kiem_Tra_Property_Set_Giong_Nhau_Command
     {
-        [CommandMethod("AT_Kiem_Tra_Property_Set_Giong_Nhau", CommandFlags.UsePickSet)]
+        [CommandMethod("AT_Kiem_Tra_Property_Set_Giong_Nhau", CommandFlags.Modal | CommandFlags.UsePickSet | CommandFlags.Redraw)]
         public static void Execute()
         {
             CommandGuard.Run("AT_Kiem_Tra_Property_Set_Giong_Nhau", (doc, db, ed) =>
@@ -55,17 +54,8 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
 
                 if (dialogResult == DialogResult.OK && selectedIds.Count > 0)
                 {
-                    List<ObjectId> aliveIds = PersistentState.FilterAlive(selectedIds, db);
-                    if (aliveIds.Count > 0)
-                    {
-                        ed.SetImpliedSelection(aliveIds.ToArray());
-                        if (zoomAfterClose)
-                        {
-                            ZoomHelper.ZoomToEntities(ed, aliveIds);
-                        }
-                        ed.UpdateScreen();
-                        ed.WriteMessage($"\n[AT_Kiem_Tra_Property_Set_Giong_Nhau] Đã chọn {aliveIds.Count} đối tượng trên bản vẽ.");
-                    }
+                    SelectionApplyResult sel = SelectionHelper.SelectAndOptionallyZoom(db, ed, selectedIds, zoomAfterClose);
+                    sel.WriteSummary(ed, "AT_Kiem_Tra_Property_Set_Giong_Nhau");
                 }
             });
         }
