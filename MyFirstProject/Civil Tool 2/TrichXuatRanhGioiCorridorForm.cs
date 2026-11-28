@@ -30,6 +30,9 @@ namespace MyFirstProject.Civil_Tool_2
         public string BaselineName { get; set; } = string.Empty;
         public ObjectId AlignmentId { get; set; } = ObjectId.Null;
         public string AlignmentName { get; set; } = string.Empty;
+        public bool IsFeatureLineBased { get; set; }
+        public ObjectId FeatureLineId { get; set; } = ObjectId.Null;
+        public string FeatureLineName { get; set; } = string.Empty;
         public int RegionIndex { get; set; }
         public string RegionName { get; set; } = string.Empty;
         public double StartStation { get; set; }
@@ -799,7 +802,7 @@ namespace MyFirstProject.Civil_Tool_2
             try
             {
                 using var tr = _db.TransactionManager.StartTransaction();
-                var c3dDoc = CivilApplication.ActiveDocument;
+                var c3dDoc = CivilDocument.GetCivilDocument(_db) ?? CivilApplication.ActiveDocument;
                 if (c3dDoc == null)
                 {
                     tr.Commit();
@@ -885,10 +888,11 @@ namespace MyFirstProject.Civil_Tool_2
             try
             {
                 using var tr = _db.TransactionManager.StartTransaction();
-                var c3dDoc = CivilApplication.ActiveDocument;
+                var c3dDoc = CivilDocument.GetCivilDocument(_db) ?? CivilApplication.ActiveDocument;
                 if (c3dDoc == null)
                 {
                     tr.Commit();
+                    PopulateGrid();
                     UpdateSummaryCount();
                     return;
                 }
@@ -909,33 +913,68 @@ namespace MyFirstProject.Civil_Tool_2
 
                 foreach (var corrId in corridorsToScan)
                 {
+                    if (corrId.IsNull || !corrId.IsValid || corrId.IsErased) continue;
                     if (tr.GetObject(corrId, OpenMode.ForRead) is not Corridor corr) continue;
 
                     for (int bIdx = 0; bIdx < corr.Baselines.Count; bIdx++)
                     {
                         var baseline = corr.Baselines[bIdx];
-                        string alignName = string.Empty;
+                        bool isFeatureLine = false;
+                        try { isFeatureLine = baseline.IsFeatureLineBased(); } catch { }
 
-                        if (!baseline.AlignmentId.IsNull && baseline.AlignmentId.IsValid)
+                        ObjectId alignId = ObjectId.Null;
+                        ObjectId flId = ObjectId.Null;
+                        string alignName = string.Empty;
+                        string flName = string.Empty;
+
+                        if (!isFeatureLine)
                         {
-                            if (tr.GetObject(baseline.AlignmentId, OpenMode.ForRead) is Alignment align)
+                            try { alignId = baseline.AlignmentId; } catch { alignId = ObjectId.Null; }
+                            if (!alignId.IsNull && alignId.IsValid && !alignId.IsErased)
                             {
-                                alignName = align.Name;
+                                if (tr.GetObject(alignId, OpenMode.ForRead) is Alignment align)
+                                {
+                                    alignName = align.Name ?? string.Empty;
+                                }
                             }
                         }
+                        else
+                        {
+                            try { flId = baseline.FeatureLineId; } catch { flId = ObjectId.Null; }
+                            if (!flId.IsNull && flId.IsValid && !flId.IsErased)
+                            {
+                                if (tr.GetObject(flId, OpenMode.ForRead) is FeatureLine fl)
+                                {
+                                    flName = fl.Name ?? string.Empty;
+                                }
+                            }
+                        }
+
+                        string baselineDisplay = isFeatureLine
+                            ? (string.IsNullOrWhiteSpace(flName) ? $"{baseline.Name} [FeatureLine]" : $"{baseline.Name} [FL: {flName}]")
+                            : (string.IsNullOrWhiteSpace(alignName) ? baseline.Name : $"{baseline.Name} ({alignName})");
 
                         for (int rIdx = 0; rIdx < baseline.BaselineRegions.Count; rIdx++)
                         {
                             var region = baseline.BaselineRegions[rIdx];
 
                             string asmName = string.Empty;
-                            if (!region.AssemblyId.IsNull && region.AssemblyId.IsValid)
+                            try
                             {
-                                if (tr.GetObject(region.AssemblyId, OpenMode.ForRead) is Assembly asm)
+                                if (!region.AssemblyId.IsNull && region.AssemblyId.IsValid && !region.AssemblyId.IsErased)
                                 {
-                                    asmName = asm.Name;
+                                    if (tr.GetObject(region.AssemblyId, OpenMode.ForRead) is Assembly asm)
+                                    {
+                                        asmName = asm.Name ?? string.Empty;
+                                    }
                                 }
                             }
+                            catch { }
+
+                            double startStation = 0.0;
+                            double endStation = 0.0;
+                            try { startStation = region.StartStation; } catch { }
+                            try { endStation = region.EndStation; } catch { }
 
                             int stCount = 0;
                             try { stCount = region.AppliedAssemblies.Count; } catch { }
@@ -945,13 +984,16 @@ namespace MyFirstProject.Civil_Tool_2
                                 CorridorId = corrId,
                                 CorridorName = corr.Name,
                                 BaselineIndex = bIdx,
-                                BaselineName = string.IsNullOrEmpty(alignName) ? baseline.Name : $"{baseline.Name} ({alignName})",
-                                AlignmentId = baseline.AlignmentId,
+                                BaselineName = baselineDisplay,
+                                AlignmentId = alignId,
                                 AlignmentName = alignName,
+                                IsFeatureLineBased = isFeatureLine,
+                                FeatureLineId = flId,
+                                FeatureLineName = flName,
                                 RegionIndex = rIdx,
                                 RegionName = region.Name,
-                                StartStation = region.StartStation,
-                                EndStation = region.EndStation,
+                                StartStation = startStation,
+                                EndStation = endStation,
                                 StationCount = stCount,
                                 AssemblyName = asmName,
                                 IsSelected = true
@@ -969,6 +1011,8 @@ namespace MyFirstProject.Civil_Tool_2
             catch (System.Exception ex)
             {
                 _ed.WriteMessage($"\n[Lỗi phân tích Region]: {ex.Message}");
+                PopulateGrid();
+                UpdateSummaryCount();
             }
         }
 
@@ -1081,27 +1125,104 @@ namespace MyFirstProject.Civil_Tool_2
                 using var interaction = _ed.StartUserInteraction(this);
                 using var tr = _db.TransactionManager.StartTransaction();
 
-                if (!item.AlignmentId.IsNull && item.AlignmentId.IsValid)
+                var pts = new List<Point3d>();
+
+                if (!item.IsFeatureLineBased && !item.AlignmentId.IsNull && item.AlignmentId.IsValid && !item.AlignmentId.IsErased)
                 {
                     if (tr.GetObject(item.AlignmentId, OpenMode.ForRead) is Alignment align)
                     {
                         double stStart = Math.Max(align.StartingStation, item.StartStation);
                         double stEnd = Math.Min(align.EndingStation, item.EndStation);
-                        double midStation = (stStart + stEnd) / 2.0;
+                        if (stEnd < stStart) (stStart, stEnd) = (stEnd, stStart);
 
-                        double eStart = 0, nStart = 0, eEnd = 0, nEnd = 0, eMid = 0, nMid = 0;
-                        align.PointLocation(stStart, 0, ref eStart, ref nStart);
-                        align.PointLocation(stEnd, 0, ref eEnd, ref nEnd);
-                        align.PointLocation(midStation, 0, ref eMid, ref nMid);
-
-                        Extents3d ext = new Extents3d();
-                        ext.AddPoint(new Point3d(eStart, nStart, 0));
-                        ext.AddPoint(new Point3d(eEnd, nEnd, 0));
-                        ext.AddPoint(new Point3d(eMid, nMid, 0));
-
-                        ZoomToExtents(_ed, ext);
+                        for (int k = 0; k < 5; k++)
+                        {
+                            double st = stStart + (stEnd - stStart) * k / 4.0;
+                            try
+                            {
+                                double eCoord = 0, nCoord = 0;
+                                align.PointLocation(st, 0, ref eCoord, ref nCoord);
+                                pts.Add(new Point3d(eCoord, nCoord, 0));
+                            }
+                            catch { }
+                        }
                     }
                 }
+
+                if (pts.Count == 0 && !item.CorridorId.IsNull && item.CorridorId.IsValid && !item.CorridorId.IsErased)
+                {
+                    if (tr.GetObject(item.CorridorId, OpenMode.ForRead) is Corridor corr &&
+                        item.BaselineIndex >= 0 && item.BaselineIndex < corr.Baselines.Count)
+                    {
+                        var baseline = corr.Baselines[item.BaselineIndex];
+                        double blStart = item.StartStation;
+                        double blEnd = item.EndStation;
+                        try
+                        {
+                            blStart = Math.Max(baseline.StartStation, item.StartStation);
+                            blEnd = Math.Min(baseline.EndStation, item.EndStation);
+                        }
+                        catch { }
+                        if (blEnd < blStart) (blStart, blEnd) = (blEnd, blStart);
+
+                        for (int k = 0; k < 5; k++)
+                        {
+                            double st = blStart + (blEnd - blStart) * k / 4.0;
+                            try
+                            {
+                                pts.Add(baseline.StationOffsetElevationToXYZ(new Point3d(st, 0.0, 0.0)));
+                            }
+                            catch { }
+                        }
+
+                        if (pts.Count == 0 && item.RegionIndex >= 0 && item.RegionIndex < baseline.BaselineRegions.Count)
+                        {
+                            try
+                            {
+                                var aas = baseline.BaselineRegions[item.RegionIndex].AppliedAssemblies;
+                                if (aas != null && aas.Count > 0)
+                                {
+                                    int[] idxs = aas.Count <= 2 ? new[] { 0, aas.Count - 1 } : new[] { 0, aas.Count / 2, aas.Count - 1 };
+                                    foreach (int idx in idxs.Distinct())
+                                    {
+                                        foreach (AppliedSubassembly sub in aas[idx].GetAppliedSubassemblies())
+                                        {
+                                            if (sub.Points == null || sub.Points.Count == 0) continue;
+                                            pts.Add(sub.Points[0].XYZ);
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                            catch { }
+                        }
+                    }
+                }
+
+                if (pts.Count == 0 && !item.FeatureLineId.IsNull && item.FeatureLineId.IsValid && !item.FeatureLineId.IsErased)
+                {
+                    try
+                    {
+                        if (tr.GetObject(item.FeatureLineId, OpenMode.ForRead) is FeatureLine fl)
+                        {
+                            Extents3d flExt = fl.GeometricExtents;
+                            pts.Add(flExt.MinPoint);
+                            pts.Add(flExt.MaxPoint);
+                        }
+                    }
+                    catch { }
+                }
+
+                if (pts.Count > 0)
+                {
+                    Extents3d ext = new Extents3d(pts[0], pts[0]);
+                    for (int k = 1; k < pts.Count; k++)
+                    {
+                        ext.AddPoint(pts[k]);
+                    }
+                    ZoomToExtents(_ed, ext);
+                }
+
                 tr.Commit();
                 interaction.End();
             }

@@ -95,10 +95,21 @@ namespace Civil3DCsharp
                             if (group.Key.BaselineIndex < 0 || group.Key.BaselineIndex >= corridor.Baselines.Count) continue;
                             var baseline = corridor.Baselines[group.Key.BaselineIndex];
 
+                            bool isFeatureLine = false;
+                            try { isFeatureLine = baseline.IsFeatureLineBased(); } catch { }
+
                             Alignment? alignment = null;
-                            if (!baseline.IsFeatureLineBased() && !baseline.AlignmentId.IsNull && baseline.AlignmentId.IsValid)
+                            if (!isFeatureLine)
                             {
-                                alignment = tr.GetObject(baseline.AlignmentId, OpenMode.ForRead) as Alignment;
+                                try
+                                {
+                                    ObjectId alignId = baseline.AlignmentId;
+                                    if (!alignId.IsNull && alignId.IsValid && !alignId.IsErased)
+                                    {
+                                        alignment = tr.GetObject(alignId, OpenMode.ForRead) as Alignment;
+                                    }
+                                }
+                                catch { alignment = null; }
                             }
 
                             foreach (var regItem in group)
@@ -107,7 +118,7 @@ namespace Civil3DCsharp
                                 var baselineRegion = baseline.BaselineRegions[regItem.RegionIndex];
 
                                 // Trích xuất các điểm mép trái và mép phải của Region
-                                var boundaryPoints = ExtractRegionBoundaryPoints(baselineRegion, alignment);
+                                var boundaryPoints = ExtractRegionBoundaryPoints(baseline, baselineRegion, alignment, is2D);
                                 if (boundaryPoints == null || boundaryPoints.LeftPoints.Count < 2 || boundaryPoints.RightPoints.Count < 2)
                                 {
                                     ed.WriteMessage($"\n  ⚠️ Bỏ qua Region '{regItem.RegionName}': Không đủ điểm mặt cắt.");
@@ -195,15 +206,34 @@ namespace Civil3DCsharp
 
                             foreach (var pl in created2DPolylinesForUnion)
                             {
-                                var curves = new DBObjectCollection { pl };
-                                var regions = AcRegion.CreateFromCurves(curves);
-                                foreach (DBObject obj in regions)
+                                if (pl.NumberOfVertices < 3) continue;
+                                try
                                 {
-                                    if (obj is AcRegion reg)
+                                    using var curves = new DBObjectCollection();
+                                    curves.Add(pl);
+                                    using var regions = AcRegion.CreateFromCurves(curves);
+                                    bool tookFirst = false;
+                                    foreach (DBObject obj in regions)
                                     {
-                                        acRegions.Add(reg);
+                                        if (obj is AcRegion reg)
+                                        {
+                                            if (!tookFirst)
+                                            {
+                                                acRegions.Add(reg);
+                                                tookFirst = true;
+                                            }
+                                            else
+                                            {
+                                                reg.Dispose();
+                                            }
+                                        }
+                                        else
+                                        {
+                                            obj.Dispose();
+                                        }
                                     }
                                 }
+                                catch { }
                             }
 
                             if (acRegions.Count > 0)
@@ -221,45 +251,60 @@ namespace Civil3DCsharp
                                     }
                                 }
 
-                                var explodedCurves = new DBObjectCollection();
-                                unionReg.Explode(explodedCurves);
-
-                                if (explodedCurves.Count > 0)
+                                List<CadEntity> outerEntities = ExtractPolylinesFromRegion(unionReg, layerName, colorIdx);
+                                if (outerEntities.Count > 0)
                                 {
                                     unionSuccess = true;
                                     double unionArea = 0.0;
                                     try { unionArea = unionReg.Area; } catch { }
                                     totalCalculatedArea = unionArea;
 
-                                    foreach (DBObject obj in explodedCurves)
+                                    Extents3d? combinedExtents = null;
+
+                                    foreach (CadEntity expEnt in outerEntities)
                                     {
-                                        if (obj is CadEntity expEnt)
+                                        expEnt.Layer = layerName;
+                                        if (colorIdx == 256) expEnt.ColorIndex = 256;
+                                        else expEnt.Color = CadColor.FromColorIndex(ColorMethod.ByAci, colorIdx);
+
+                                        btr.AppendEntity(expEnt);
+                                        tr.AddNewlyCreatedDBObject(expEnt, true);
+                                        totalEntitiesCreated++;
+
+                                        try
                                         {
-                                            expEnt.Layer = layerName;
-                                            if (colorIdx == 256) expEnt.ColorIndex = 256;
-                                            else expEnt.Color = CadColor.FromColorIndex(ColorMethod.ByAci, colorIdx);
-
-                                            btr.AppendEntity(expEnt);
-                                            tr.AddNewlyCreatedDBObject(expEnt, true);
-                                            totalEntitiesCreated++;
-
-                                            // Tạo Hatch cho đối tượng hợp nhất nếu là Polyline kín
-                                            if (form.CreateHatch && expEnt is Polyline expPl && expPl.Closed)
+                                            Extents3d entExt = expEnt.GeometricExtents;
+                                            if (!combinedExtents.HasValue)
                                             {
-                                                ObjectId hId = CreateHatchForPolyline(btr, tr, expEnt.ObjectId, form.HatchPattern, form.HatchScale, layerName, colorIdx);
-                                                if (hId.IsValid) totalHatchCreated++;
+                                                combinedExtents = entExt;
                                             }
+                                            else
+                                            {
+                                                Extents3d merged = combinedExtents.Value;
+                                                merged.AddExtents(entExt);
+                                                combinedExtents = merged;
+                                            }
+                                        }
+                                        catch { }
+
+                                        // Tạo Hatch cho đối tượng hợp nhất nếu là Polyline kín
+                                        if (form.CreateHatch && expEnt is Polyline expPl && expPl.Closed)
+                                        {
+                                            ObjectId hId = CreateHatchForPolyline(btr, tr, expEnt.ObjectId, form.HatchPattern, form.HatchScale, layerName, colorIdx);
+                                            if (hId.IsValid) totalHatchCreated++;
                                         }
                                     }
 
-                                    // Tạo nhãn tổng thể
-                                    if (form.CreateAnnotation && explodedCurves[0] is CadEntity firstEnt)
+                                    // Tạo nhãn tổng thể tại tâm Extents tổng hợp
+                                    if (form.CreateAnnotation)
                                     {
-                                        CreateAnnotationText(btr, tr, firstEnt, "Corridor Boundary", unionArea, form.TextHeight, layerName, colorIdx);
-                                        totalLabelsCreated++;
+                                        ObjectId textId = combinedExtents.HasValue
+                                            ? CreateAnnotationTextAtPoint(btr, tr, combinedExtents.Value, "Corridor Boundary", unionArea, form.TextHeight, layerName, colorIdx)
+                                            : CreateAnnotationText(btr, tr, outerEntities[0], "Corridor Boundary", unionArea, form.TextHeight, layerName, colorIdx);
+                                        if (textId.IsValid) totalLabelsCreated++;
                                     }
 
-                                    ed.WriteMessage($"\n  ✅ Hợp nhất thành công: Tạo được {explodedCurves.Count} đối tượng đường bao ngoài (S = {unionArea:N2} m²).");
+                                    ed.WriteMessage($"\n  ✅ Hợp nhất thành công: Tạo được {outerEntities.Count} đối tượng đường bao ngoài (S = {unionArea:N2} m²).");
                                 }
 
                                 // Dọn dẹp Region tạm
@@ -272,12 +317,18 @@ namespace Civil3DCsharp
                             // Fallback nếu Boolean Union không thành công (ví dụ Region bị hở)
                             if (!unionSuccess)
                             {
-                                ed.WriteMessage("\n  ⚠️ Các Region không tiếp giáp hoặc có khe hở, tự động chuyển sang vẽ từng đường ranh riêng biệt.");
+                                ed.WriteMessage("\n  ⚠️ Không hợp nhất được Region thành đường bao, tự động chuyển sang vẽ từng đường ranh riêng biệt.");
                                 foreach (var pl in created2DPolylinesForUnion)
                                 {
                                     btr.AppendEntity(pl);
                                     tr.AddNewlyCreatedDBObject(pl, true);
                                     totalEntitiesCreated++;
+
+                                    if (form.CreateHatch && pl.Closed)
+                                    {
+                                        ObjectId hId = CreateHatchForPolyline(btr, tr, pl.ObjectId, form.HatchPattern, form.HatchScale, layerName, colorIdx);
+                                        if (hId.IsValid) totalHatchCreated++;
+                                    }
                                 }
                             }
                             else
@@ -323,12 +374,25 @@ namespace Civil3DCsharp
             public List<Point3d> RightPoints { get; set; } = new List<Point3d>();
         }
 
-        private static ExtractedRegionBoundary? ExtractRegionBoundaryPoints(BaselineRegion region, Alignment? alignment)
+        private static ExtractedRegionBoundary? ExtractRegionBoundaryPoints(
+            Baseline baseline,
+            BaselineRegion region,
+            Alignment? alignment,
+            bool is2D)
         {
             var appliedAssemblies = region.AppliedAssemblies;
-            int count = appliedAssemblies.Count;
-            if (count < 2) return null;
+            if (appliedAssemblies == null || appliedAssemblies.Count < 2) return null;
 
+            int count = appliedAssemblies.Count;
+            IReadOnlyList<double>? sortedStations = null;
+            try { sortedStations = region.SortedStations(); } catch { }
+            bool hasSortedStations = sortedStations != null && sortedStations.Count == count;
+
+            double regionStart = 0.0;
+            double regionEnd = 0.0;
+            try { regionStart = region.StartStation; regionEnd = region.EndStation; } catch { }
+
+            const double offsetTol = 1e-6;
             var result = new ExtractedRegionBoundary();
 
             for (int i = 0; i < count; i++)
@@ -341,6 +405,11 @@ namespace Civil3DCsharp
                 double minOffset = double.MaxValue;
                 double maxOffset = double.MinValue;
 
+                bool hasFrame = false;
+                bool frameTried = false;
+                Point3d frameCenter = Point3d.Origin;
+                Vector2d frameRightNormal = Vector2d.XAxis;
+
                 foreach (AppliedSubassembly sub in subs)
                 {
                     var pts = sub.Points;
@@ -349,33 +418,75 @@ namespace Civil3DCsharp
                     foreach (CalculatedPoint cp in pts)
                     {
                         Point3d wPt = cp.XYZ;
-                        double off = 0.0;
+                        double off = double.NaN;
 
                         try
                         {
                             // Điểm tọa độ tương đối với tim tuyến (X = Station, Y = Offset, Z = Elev)
                             Point3d bPt = cp.StationOffsetElevationToBaseline;
-                            off = bPt.Y;
+                            if (double.IsFinite(bPt.Y))
+                            {
+                                off = bPt.Y;
+                            }
                         }
-                        catch
+                        catch { }
+
+                        if (!double.IsFinite(off) && alignment != null)
                         {
-                            if (alignment != null)
+                            try
                             {
                                 double st = 0.0;
-                                alignment.StationOffset(wPt.X, wPt.Y, ref st, ref off);
+                                double alOff = 0.0;
+                                alignment.StationOffset(wPt.X, wPt.Y, ref st, ref alOff);
+                                if (double.IsFinite(alOff)) off = alOff;
                             }
-                            else
+                            catch { }
+                        }
+
+                        if (!double.IsFinite(off))
+                        {
+                            if (!frameTried)
                             {
-                                off = 0.0;
+                                frameTried = true;
+                                double st = hasSortedStations
+                                    ? sortedStations![i]
+                                    : (count > 1 ? regionStart + (regionEnd - regionStart) * i / (double)(count - 1) : regionStart);
+                                hasFrame = TryGetBaselineRightFrame(baseline, st, out frameCenter, out frameRightNormal);
+                            }
+
+                            if (hasFrame)
+                            {
+                                off = (wPt.X - frameCenter.X) * frameRightNormal.X +
+                                      (wPt.Y - frameCenter.Y) * frameRightNormal.Y;
                             }
                         }
 
-                        if (off < minOffset)
+                        if (!double.IsFinite(off))
+                        {
+                            try
+                            {
+                                double subOff = cp.StationOffsetElevationToSubassembly.Y;
+                                if (double.IsFinite(subOff)) off = subOff;
+                            }
+                            catch { }
+                        }
+
+                        if (!double.IsFinite(off))
+                        {
+                            off = 0.0;
+                        }
+
+                        if (!minPt.HasValue ||
+                            off < minOffset - offsetTol ||
+                            (Math.Abs(off - minOffset) <= offsetTol && wPt.Z > minPt.Value.Z))
                         {
                             minOffset = off;
                             minPt = wPt;
                         }
-                        if (off > maxOffset)
+
+                        if (!maxPt.HasValue ||
+                            off > maxOffset + offsetTol ||
+                            (Math.Abs(off - maxOffset) <= offsetTol && wPt.Z > maxPt.Value.Z))
                         {
                             maxOffset = off;
                             maxPt = wPt;
@@ -386,12 +497,12 @@ namespace Civil3DCsharp
                 if (minPt.HasValue && maxPt.HasValue)
                 {
                     // Lọc bớt các điểm trùng lặp liên tiếp sát nhau (< 1mm)
-                    if (result.LeftPoints.Count == 0 || result.LeftPoints.Last().DistanceTo(minPt.Value) > 0.001)
+                    if (result.LeftPoints.Count == 0 || PointDistance(result.LeftPoints[result.LeftPoints.Count - 1], minPt.Value, is2D) > 0.001)
                     {
                         result.LeftPoints.Add(minPt.Value);
                     }
 
-                    if (result.RightPoints.Count == 0 || result.RightPoints.Last().DistanceTo(maxPt.Value) > 0.001)
+                    if (result.RightPoints.Count == 0 || PointDistance(result.RightPoints[result.RightPoints.Count - 1], maxPt.Value, is2D) > 0.001)
                     {
                         result.RightPoints.Add(maxPt.Value);
                     }
@@ -399,6 +510,65 @@ namespace Civil3DCsharp
             }
 
             return result;
+        }
+
+        private static double PointDistance(Point3d a, Point3d b, bool is2D)
+        {
+            if (is2D)
+            {
+                double dx = a.X - b.X;
+                double dy = a.Y - b.Y;
+                return Math.Sqrt(dx * dx + dy * dy);
+            }
+            return a.DistanceTo(b);
+        }
+
+        private static bool TryGetBaselineRightFrame(Baseline baseline, double station, out Point3d centerPt, out Vector2d rightNormal)
+        {
+            centerPt = Point3d.Origin;
+            rightNormal = Vector2d.XAxis;
+
+            try
+            {
+                double minSt = station;
+                double maxSt = station;
+                try
+                {
+                    minSt = baseline.StartStation;
+                    maxSt = baseline.EndStation;
+                }
+                catch { }
+
+                double stClamped = Math.Clamp(station, Math.Min(minSt, maxSt), Math.Max(minSt, maxSt));
+                centerPt = baseline.StationOffsetElevationToXYZ(new Point3d(stClamped, 0.0, 0.0));
+
+                const double delta = 0.05;
+                double s0 = Math.Max(Math.Min(minSt, maxSt), stClamped - delta);
+                double s1 = Math.Min(Math.Max(minSt, maxSt), stClamped + delta);
+                if (s1 - s0 < 1e-4)
+                {
+                    return false;
+                }
+
+                Point3d p0 = baseline.StationOffsetElevationToXYZ(new Point3d(s0, 0.0, 0.0));
+                Point3d p1 = baseline.StationOffsetElevationToXYZ(new Point3d(s1, 0.0, 0.0));
+
+                double tx = p1.X - p0.X;
+                double ty = p1.Y - p0.Y;
+                double len = Math.Sqrt(tx * tx + ty * ty);
+                if (len < 1e-6)
+                {
+                    return false;
+                }
+
+                // Vector pháp tuyến sang phải theo chiều tăng lý trình
+                rightNormal = new Vector2d(ty / len, -tx / len);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         // ═══════════════════════════════════════════════════════════════
@@ -436,10 +606,25 @@ namespace Civil3DCsharp
 
         private static Polyline Build2DPolyline(List<Point3d> points, bool isClosed, string layerName, short colorIdx)
         {
-            var pl2d = new Polyline();
-            for (int i = 0; i < points.Count; i++)
+            var cleanPts = new List<Point2d>(points.Count);
+            foreach (var pt in points)
             {
-                pl2d.AddVertexAt(i, new Point2d(points[i].X, points[i].Y), 0, 0, 0);
+                var p2 = new Point2d(pt.X, pt.Y);
+                if (cleanPts.Count == 0 || cleanPts[cleanPts.Count - 1].GetDistanceTo(p2) > 1e-4)
+                {
+                    cleanPts.Add(p2);
+                }
+            }
+
+            if (isClosed && cleanPts.Count > 2 && cleanPts[0].GetDistanceTo(cleanPts[cleanPts.Count - 1]) <= 1e-4)
+            {
+                cleanPts.RemoveAt(cleanPts.Count - 1);
+            }
+
+            var pl2d = new Polyline();
+            for (int i = 0; i < cleanPts.Count; i++)
+            {
+                pl2d.AddVertexAt(i, cleanPts[i], 0, 0, 0);
             }
             pl2d.Closed = isClosed;
             pl2d.Layer = layerName;
@@ -449,11 +634,164 @@ namespace Civil3DCsharp
             return pl2d;
         }
 
+        private static List<CadEntity> ExtractPolylinesFromRegion(AcRegion region, string layerName, short colorIdx)
+        {
+            var results = new List<CadEntity>();
+            using var exploded = new DBObjectCollection();
+            try
+            {
+                region.Explode(exploded);
+            }
+            catch
+            {
+                return results;
+            }
+
+            var subRegions = new List<AcRegion>();
+            var directEntities = new List<CadEntity>();
+
+            foreach (DBObject obj in exploded)
+            {
+                if (obj is AcRegion subReg)
+                {
+                    subRegions.Add(subReg);
+                }
+                else if (obj is CadEntity ent)
+                {
+                    directEntities.Add(ent);
+                }
+                else
+                {
+                    obj.Dispose();
+                }
+            }
+
+            if (subRegions.Count > 0)
+            {
+                foreach (var ent in directEntities)
+                {
+                    ent.Dispose();
+                }
+
+                foreach (var subReg in subRegions)
+                {
+                    using (subReg)
+                    {
+                        results.AddRange(ExtractPolylinesFromRegion(subReg, layerName, colorIdx));
+                    }
+                }
+                return results;
+            }
+
+            if (directEntities.Count == 0)
+            {
+                return results;
+            }
+
+            if (directEntities.All(e => e is Line))
+            {
+                var lines = directEntities.Cast<Line>().ToList();
+                var stitched = TryStitchLinesToClosedPolylines(lines, layerName, colorIdx);
+                if (stitched.Count > 0)
+                {
+                    foreach (var ln in lines)
+                    {
+                        ln.Dispose();
+                    }
+                    results.AddRange(stitched);
+                    return results;
+                }
+            }
+
+            results.AddRange(directEntities);
+            return results;
+        }
+
+        private static List<Polyline> TryStitchLinesToClosedPolylines(List<Line> lines, string layerName, short colorIdx)
+        {
+            var polylines = new List<Polyline>();
+            if (lines.Count < 3) return polylines;
+
+            const double tol = 1e-3;
+            var used = new bool[lines.Count];
+
+            for (int startIdx = 0; startIdx < lines.Count; startIdx++)
+            {
+                if (used[startIdx]) continue;
+                used[startIdx] = true;
+
+                var firstLine = lines[startIdx];
+                var loopPts = new List<Point3d> { firstLine.StartPoint, firstLine.EndPoint };
+                Point3d startPt = firstLine.StartPoint;
+                Point3d curPt = firstLine.EndPoint;
+                bool closed = false;
+
+                while (true)
+                {
+                    if (loopPts.Count >= 3 && PointDistance(curPt, startPt, true) <= tol)
+                    {
+                        closed = true;
+                        break;
+                    }
+
+                    int nextIdx = -1;
+                    bool reverse = false;
+                    double bestDist = tol;
+
+                    for (int i = 0; i < lines.Count; i++)
+                    {
+                        if (used[i]) continue;
+                        double dStart = PointDistance(curPt, lines[i].StartPoint, true);
+                        if (dStart <= bestDist)
+                        {
+                            bestDist = dStart;
+                            nextIdx = i;
+                            reverse = false;
+                        }
+                        double dEnd = PointDistance(curPt, lines[i].EndPoint, true);
+                        if (dEnd <= bestDist)
+                        {
+                            bestDist = dEnd;
+                            nextIdx = i;
+                            reverse = true;
+                        }
+                    }
+
+                    if (nextIdx < 0) break;
+
+                    used[nextIdx] = true;
+                    Point3d nextPt = reverse ? lines[nextIdx].StartPoint : lines[nextIdx].EndPoint;
+                    loopPts.Add(nextPt);
+                    curPt = nextPt;
+                }
+
+                if (!closed || loopPts.Count < 4)
+                {
+                    foreach (var pl in polylines) pl.Dispose();
+                    polylines.Clear();
+                    return polylines;
+                }
+
+                var pl2d = Build2DPolyline(loopPts, true, layerName, colorIdx);
+                if (pl2d.NumberOfVertices >= 3)
+                {
+                    polylines.Add(pl2d);
+                }
+                else
+                {
+                    pl2d.Dispose();
+                }
+            }
+
+            return polylines;
+        }
+
         // ═══════════════════════════════════════════════════════════════
         //  HELPER: TẠO HATCH CHO POLYLINE
         // ═══════════════════════════════════════════════════════════════
         private static ObjectId CreateHatchForPolyline(BlockTableRecord btr, Transaction tr, ObjectId polyId, string patternName, double scale, string layerName, short colorIdx)
         {
+            ObjectId hatchId = ObjectId.Null;
             try
             {
                 using (var hatch = new Hatch())
@@ -466,7 +804,7 @@ namespace Civil3DCsharp
                     hatch.SetHatchPattern(HatchPatternType.PreDefined, string.IsNullOrEmpty(patternName) ? "ANSI31" : patternName);
                     hatch.PatternScale = scale > 0 ? scale : 1.0;
 
-                    ObjectId hatchId = btr.AppendEntity(hatch);
+                    hatchId = btr.AppendEntity(hatch);
                     tr.AddNewlyCreatedDBObject(hatch, true);
 
                     var loopIds = new ObjectIdCollection { polyId };
@@ -478,6 +816,15 @@ namespace Civil3DCsharp
             }
             catch
             {
+                if (!hatchId.IsNull && hatchId.IsValid && !hatchId.IsErased)
+                {
+                    try
+                    {
+                        var badHatch = tr.GetObject(hatchId, OpenMode.ForWrite, false);
+                        badHatch?.Erase();
+                    }
+                    catch { }
+                }
                 return ObjectId.Null;
             }
         }
@@ -489,7 +836,18 @@ namespace Civil3DCsharp
         {
             try
             {
-                Extents3d ext = boundaryEnt.GeometricExtents;
+                return CreateAnnotationTextAtPoint(btr, tr, boundaryEnt.GeometricExtents, regionName, area, textHeight, layerName, colorIdx);
+            }
+            catch
+            {
+                return ObjectId.Null;
+            }
+        }
+
+        private static ObjectId CreateAnnotationTextAtPoint(BlockTableRecord btr, Transaction tr, Extents3d ext, string regionName, double area, double textHeight, string layerName, short colorIdx)
+        {
+            try
+            {
                 Point3d center = new Point3d(
                     (ext.MinPoint.X + ext.MaxPoint.X) / 2.0,
                     (ext.MinPoint.Y + ext.MaxPoint.Y) / 2.0,
