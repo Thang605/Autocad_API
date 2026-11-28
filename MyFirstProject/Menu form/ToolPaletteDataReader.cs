@@ -397,6 +397,7 @@ namespace MyFirstProject
             Add(C10, "Gán PropertySet cho 3D Solid", "AT_Solid_Set_Property_Set", "Khởi tạo bộ thuộc tính BIM Property Set và gán cho các khối 3D Solid");
             Add(C10, "Xem thông tin khối 3D Solid", "AT_Solid_Show_Info", "Đọc và hiển thị thông tin thể tích, diện tích và thuộc tính của 3D Solid");
             Add(C10, "Tra cứu thông tin đối tượng Civil 3D", "CT_Thong_Tin_Doi_Tuong", "Tra cứu nhanh thông số hình học và thuộc tính đối tượng Civil 3D");
+            Add(C10, "Kiểm tra đối tượng có Property Set giống nhau", "AT_Kiem_Tra_Property_Set_Giong_Nhau", "Quét và so sánh Property Set của các đối tượng trong bản vẽ, phân nhóm giống/khác nhau, đối chiếu mẫu và xuất Excel");
 
             // ═══════════════════════════════════════════════════════════════════
             //  PHẦN II: AUTOCAD TOOLS (9 NHÓM)
