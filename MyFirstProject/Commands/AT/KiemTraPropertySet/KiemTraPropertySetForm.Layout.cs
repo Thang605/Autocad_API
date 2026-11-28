@@ -66,8 +66,8 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
                 Dock = DockStyle.Fill,
                 Orientation = Orientation.Vertical,
                 SplitterWidth = 6,
-                Panel1MinSize = 330,
-                Panel2MinSize = 520
+                Panel1MinSize = 0,
+                Panel2MinSize = 0
             };
 
             var leftScroll = new Panel
@@ -121,18 +121,35 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
             AutoScaleMode = AutoScaleMode.Dpi;
             ResumeLayout(false);
             PerformLayout();
-
-            SetSafeSplitterDistance(splitMain, 385);
-            SetSafeSplitterDistance(splitResults, 250);
         }
 
-        private static void SetSafeSplitterDistance(SplitContainer splitter, int desired)
+        private void ApplyPendingSplitters()
+        {
+            ConfigureSplitterSafe(splitMain, 330, 520, _pendingMainSplitter);
+            ConfigureSplitterSafe(splitResults, 130, 150, _pendingResultSplitter);
+        }
+
+        private static void ConfigureSplitterSafe(SplitContainer splitter, int panel1Min, int panel2Min, int desiredDistance)
         {
             int total = splitter.Orientation == Orientation.Vertical ? splitter.Width : splitter.Height;
-            int min = splitter.Panel1MinSize;
-            int max = total - splitter.Panel2MinSize - splitter.SplitterWidth;
-            if (max <= min) return;
-            splitter.SplitterDistance = Math.Max(min, Math.Min(max, desired));
+            int usable = total - splitter.SplitterWidth;
+            if (usable <= 40) return;
+
+            int safeMin1 = Math.Min(panel1Min, usable / 3);
+            int safeMin2 = Math.Min(panel2Min, usable / 3);
+            int maxDistance = usable - safeMin2;
+            if (maxDistance <= safeMin1)
+            {
+                safeMin1 = 0;
+                safeMin2 = 0;
+                maxDistance = usable;
+            }
+
+            splitter.Panel1MinSize = 0;
+            splitter.Panel2MinSize = 0;
+            splitter.SplitterDistance = Math.Max(safeMin1, Math.Min(maxDistance, desiredDistance));
+            splitter.Panel1MinSize = safeMin1;
+            splitter.Panel2MinSize = safeMin2;
         }
     }
 }

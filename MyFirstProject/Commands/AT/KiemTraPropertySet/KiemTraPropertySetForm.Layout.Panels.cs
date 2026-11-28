@@ -187,8 +187,8 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
                 Dock = DockStyle.Fill,
                 Orientation = Orientation.Horizontal,
                 SplitterWidth = 6,
-                Panel1MinSize = 130,
-                Panel2MinSize = 150
+                Panel1MinSize = 0,
+                Panel2MinSize = 0
             };
 
             dgvGroups = CreateReadOnlyGrid();

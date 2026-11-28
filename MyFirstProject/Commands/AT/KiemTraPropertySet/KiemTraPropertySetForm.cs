@@ -61,8 +61,10 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
             LoadDrawingMetadata();
             RestoreLastSettings();
 
+            Load += (_, _) => ApplyPendingSplitters();
             Shown += (_, _) =>
             {
+                ApplyPendingSplitters();
                 if (_autoRunOnShown) RunCheck();
             };
             FormClosing += (_, _) => SaveCurrentSettings();

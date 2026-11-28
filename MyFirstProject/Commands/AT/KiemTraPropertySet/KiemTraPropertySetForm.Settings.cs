@@ -19,6 +19,9 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
         private static int _lastMainSplitter = 385;
         private static int _lastResultSplitter = 250;
 
+        private int _pendingMainSplitter = 385;
+        private int _pendingResultSplitter = 250;
+
         private KiemTraPropertySetOptions ReadOptionsFromControls()
         {
             var selectedPs = new List<string>();
@@ -71,8 +74,8 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
             try
             {
                 PersistentState.RestoreFormSize(this, _lastFormSize);
-                SetSafeSplitterDistance(splitMain, _lastMainSplitter);
-                SetSafeSplitterDistance(splitResults, _lastResultSplitter);
+                _pendingMainSplitter = _lastMainSplitter;
+                _pendingResultSplitter = _lastResultSplitter;
 
                 _sourceIds.Clear();
                 if (_initialPickFirstIds.Count > 0)
@@ -150,7 +153,7 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
         {
             _last = ReadOptionsFromControls();
             _lastFormSize = PersistentState.CaptureFormSize(this, _lastFormSize);
-            if (WindowState == FormWindowState.Normal)
+            if (WindowState == FormWindowState.Normal && IsHandleCreated && splitMain.Width > 100 && splitResults.Height > 100)
             {
                 _lastMainSplitter = splitMain.SplitterDistance;
                 _lastResultSplitter = splitResults.SplitterDistance;
