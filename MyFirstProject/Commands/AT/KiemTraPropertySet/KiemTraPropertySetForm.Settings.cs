@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 
@@ -16,11 +16,11 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
     {
         private static KiemTraPropertySetOptions _last = new();
         private static Size _lastFormSize = Size.Empty;
-        private static int _lastMainSplitter = 385;
-        private static int _lastResultSplitter = 250;
+        private static int _lastMainSplitter;
+        private static int _lastResultSplitter;
 
-        private int _pendingMainSplitter = 385;
-        private int _pendingResultSplitter = 250;
+        private int _pendingMainSplitter;
+        private int _pendingResultSplitter;
 
         private KiemTraPropertySetOptions ReadOptionsFromControls()
         {

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -18,6 +18,7 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
     {
         private SplitContainer splitMain = null!;
         private SplitContainer splitResults = null!;
+        private Panel pnlLeftScroll = null!;
 
         private WinFormsComboBox cboScope = null!;
         private WinFormsLabel lblSourceSummary = null!;
@@ -65,12 +66,13 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
             {
                 Dock = DockStyle.Fill,
                 Orientation = Orientation.Vertical,
+                FixedPanel = FixedPanel.Panel1,
                 SplitterWidth = 6,
                 Panel1MinSize = 0,
                 Panel2MinSize = 0
             };
 
-            var leftScroll = new Panel
+            pnlLeftScroll = new Panel
             {
                 Dock = DockStyle.Fill,
                 AutoScroll = true,
@@ -81,11 +83,15 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
             FieldGroup grpCriteria = BuildCriteriaGroup(toolTip);
             FieldGroup grpOptions = BuildOptionsGroup(toolTip);
 
-            // Dock = Top xếp từ dưới lên theo thứ tự Add nên add ngược để grpScope ở trên cùng.
-            leftScroll.Controls.Add(grpOptions.Box);
-            leftScroll.Controls.Add(grpCriteria.Box);
-            leftScroll.Controls.Add(grpScope.Box);
-            splitMain.Panel1.Controls.Add(leftScroll);
+            // Dock = Top xếp từ dưới lên theo thứ tự Add nên add ngược để grpScope ở trên cùng;
+            // đặt lại TabIndex theo thứ tự hiển thị để khi mở Form không tự focus xuống đáy và cuộn khuất Nhóm 1.
+            pnlLeftScroll.Controls.Add(grpOptions.Box);
+            pnlLeftScroll.Controls.Add(grpCriteria.Box);
+            pnlLeftScroll.Controls.Add(grpScope.Box);
+            grpScope.Box.TabIndex = 0;
+            grpCriteria.Box.TabIndex = 1;
+            grpOptions.Box.TabIndex = 2;
+            splitMain.Panel1.Controls.Add(pnlLeftScroll);
 
             Control rightPanel = BuildResultsArea(toolTip);
             rightPanel.Dock = DockStyle.Fill;
@@ -125,8 +131,11 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
 
         private void ApplyPendingSplitters()
         {
-            ConfigureSplitterSafe(splitMain, 330, 520, _pendingMainSplitter);
-            ConfigureSplitterSafe(splitResults, 130, 150, _pendingResultSplitter);
+            int desiredMain = _pendingMainSplitter > 0 ? _pendingMainSplitter : LogicalToDeviceUnits(420);
+            int desiredResults = _pendingResultSplitter > 0 ? _pendingResultSplitter : LogicalToDeviceUnits(250);
+            ConfigureSplitterSafe(splitMain, LogicalToDeviceUnits(400), LogicalToDeviceUnits(480), desiredMain);
+            ConfigureSplitterSafe(splitResults, LogicalToDeviceUnits(130), LogicalToDeviceUnits(150), desiredResults);
+            pnlLeftScroll.AutoScrollPosition = Point.Empty;
         }
 
         private static void ConfigureSplitterSafe(SplitContainer splitter, int panel1Min, int panel2Min, int desiredDistance)
@@ -135,15 +144,10 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
             int usable = total - splitter.SplitterWidth;
             if (usable <= 40) return;
 
-            int safeMin1 = Math.Min(panel1Min, usable / 3);
-            int safeMin2 = Math.Min(panel2Min, usable / 3);
+            // Chỉ hạ mức tối thiểu khi không còn đủ chỗ cho cả hai panel.
+            int safeMin1 = Math.Min(panel1Min, usable * panel1Min / (panel1Min + panel2Min));
+            int safeMin2 = Math.Min(panel2Min, usable - safeMin1);
             int maxDistance = usable - safeMin2;
-            if (maxDistance <= safeMin1)
-            {
-                safeMin1 = 0;
-                safeMin2 = 0;
-                maxDistance = usable;
-            }
 
             splitter.Panel1MinSize = 0;
             splitter.Panel2MinSize = 0;

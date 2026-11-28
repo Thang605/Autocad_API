@@ -5,7 +5,6 @@ using System.Windows.Forms;
 
 using MyFirstProject.Shared.UI;
 
-using FlowDirection = System.Windows.Forms.FlowDirection;
 using WinFormsTextBox = System.Windows.Forms.TextBox;
 
 namespace MyFirstProject.Commands.AT.KiemTraPropertySet
@@ -27,7 +26,7 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
             cboScope.SelectedIndexChanged += (_, _) => UpdateControlStates();
 
             lblSourceSummary = FormBuilder.Label("Chưa chọn đối tượng");
-            btnPickSource = FormBuilder.ActionButton("Chọn...", ButtonKind.Normal, 95);
+            btnPickSource = FormBuilder.ActionButton("Chọn đối tượng...", ButtonKind.Normal, 110);
             btnPickSource.Click += BtnPickSource_Click;
 
             cboLayerFilter = DrawingComboBoxes.CreateDropDown(180);
@@ -43,17 +42,16 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
             cboCheckMode.SelectedIndexChanged += (_, _) => UpdateControlStates();
 
             lblSampleSummary = FormBuilder.Label("(Chưa chọn đối tượng mẫu)");
-            lblSampleSummary.MaximumSize = new Size(195, 36);
             btnPickSample = FormBuilder.ActionButton("Chọn mẫu...", ButtonKind.Normal, 110);
             btnPickSample.Click += BtnPickSample_Click;
 
             return new FieldGroup("1. Phạm vi & Chế độ kiểm tra", toolTip)
                 .AddRow("Phạm vi:", cboScope, null, "Kiểm tra toàn bộ ModelSpace hoặc chỉ tập đối tượng bạn chọn")
-                .AddRow("Đối tượng:", lblSourceSummary, btnPickSource, "Chọn tập đối tượng trên bản vẽ để kiểm tra")
+                .AddFullRow(BuildPickRow(lblSourceSummary, btnPickSource, toolTip, "Chọn tập đối tượng trên bản vẽ để kiểm tra"))
                 .AddRow("Lọc Layer:", cboLayerFilter, null, "Chỉ kiểm tra các đối tượng thuộc Layer đã chọn")
                 .AddRow("Lọc loại ĐT:", cboEntityTypeFilter, null, "Chỉ kiểm tra một loại đối tượng CAD/Civil 3D (vd: 3DSOLID)")
                 .AddRow("Chế độ:", cboCheckMode, null, "Tự động phân nhóm hoặc đối chiếu mọi đối tượng với 1 đối tượng mẫu")
-                .AddRow("Đối tượng mẫu:", lblSampleSummary, btnPickSample, "Chọn 1 đối tượng mẫu làm chuẩn đối chiếu");
+                .AddFullRow(BuildPickRow(lblSampleSummary, btnPickSample, toolTip, "Chọn 1 đối tượng mẫu làm chuẩn đối chiếu"));
         }
 
         private FieldGroup BuildCriteriaGroup(ToolTip toolTip)
@@ -101,8 +99,8 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
 
             return new FieldGroup("2. Tiêu chí Property Set", toolTip)
                 .AddRow("Mức so sánh:", cboCompareLevel, null, "Chọn so sánh cả giá trị thuộc tính hoặc chỉ so sánh bộ Property Set đang gắn")
-                .AddFullRow(pnlPsPanel, 124, "Chỉ xét các Property Set được đánh dấu")
-                .AddFullRow(pnlPropPanel, 144, "Chỉ so sánh các thuộc tính được đánh dấu");
+                .AddFullRow(pnlPsPanel, "Chỉ xét các Property Set được đánh dấu")
+                .AddFullRow(pnlPropPanel, "Chỉ so sánh các thuộc tính được đánh dấu");
         }
 
         private FieldGroup BuildOptionsGroup(ToolTip toolTip)
@@ -130,7 +128,9 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
             pnlBanner = new Panel
             {
                 Dock = DockStyle.Top,
-                Height = 58,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                MinimumSize = new Size(0, 58),
                 BackColor = Color.FromArgb(242, 246, 252),
                 BorderStyle = BorderStyle.FixedSingle,
                 Padding = new Padding(10, 6, 10, 6)
@@ -146,17 +146,18 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
             var filterBar = new TableLayoutPanel
             {
                 Dock = DockStyle.Top,
-                Height = 36,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
                 ColumnCount = 4,
                 RowCount = 1,
                 Padding = new Padding(0, 6, 0, 4)
             };
             filterBar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            filterBar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 210F));
+            filterBar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 235F));
             filterBar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             filterBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
 
-            cboResultFilter = DrawingComboBoxes.CreateDropDown(200);
+            cboResultFilter = DrawingComboBoxes.CreateDropDown(225);
             cboResultFilter.Items.AddRange(new object[]
             {
                 "Tất cả các nhóm",
@@ -244,41 +245,6 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
             container.Controls.Add(filterBar);
             container.Controls.Add(pnlBanner);
             return container;
-        }
-
-        private static Panel BuildChecklistContainer(
-            string title,
-            CheckedListBox listBox,
-            int listHeight,
-            params (string Text, Action OnClick)[] links)
-        {
-            var panel = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 4, 0, 2) };
-            var header = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Top,
-                Height = 24,
-                FlowDirection = FlowDirection.LeftToRight,
-                WrapContents = false
-            };
-            header.Controls.Add(FormBuilder.Label(title, bold: false));
-
-            foreach (var (text, onClick) in links)
-            {
-                var link = new LinkLabel
-                {
-                    Text = text,
-                    UseMnemonic = false,
-                    AutoSize = true,
-                    Margin = new Padding(6, 5, 2, 0)
-                };
-                link.LinkClicked += (_, _) => onClick();
-                header.Controls.Add(link);
-            }
-
-            listBox.Height = listHeight;
-            panel.Controls.Add(listBox);
-            panel.Controls.Add(header);
-            return panel;
         }
 
         private static DataGridView CreateReadOnlyGrid()
