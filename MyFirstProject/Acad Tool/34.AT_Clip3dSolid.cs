@@ -60,6 +60,7 @@ namespace Civil3DCsharp
             public int CompletelyInsideErased;
             public int UnaffectedCount;
             public int FailedCount;
+            public readonly List<string> FailedHandles = new List<string>();
         }
 
         [CommandMethod("AT_Clip_3d_Solid")]
@@ -315,6 +316,7 @@ namespace Civil3DCsharp
                 if (origSolid.IsNull)
                 {
                     stats.FailedCount++;
+                    stats.FailedHandles.Add(origSolid.Handle.ToString());
                     continue;
                 }
 
@@ -326,12 +328,37 @@ namespace Civil3DCsharp
                 }
 
                 BlockTableRecord space = GetSpace(tr, origSolid.BlockId, spaceCache);
-                ClipSolidEntity(
-                    origSolid, origSolid, activeCutters, form, space, tr, ed, stats,
-                    out bool shouldErase, out bool isCompletelyInside, out bool hadFailure);
+                var createdEntities = new List<Entity>();
+                int prevSolidIn = stats.CreatedSolidInside;
+                int prevSolidOut = stats.CreatedSolidOutside;
+                int prevUnaffected = stats.UnaffectedCount;
+                bool shouldErase = false;
+                bool isCompletelyInside = false;
+                bool hadFailure = false;
+
+                try
+                {
+                    ClipSolidEntity(
+                        origSolid, origSolid, activeCutters, form, space, tr, ed, stats,
+                        out shouldErase, out isCompletelyInside, out hadFailure, createdEntities);
+                }
+                catch (Exception ex)
+                {
+                    hadFailure = true;
+                    ed.WriteMessage($"\n[Cảnh báo cắt Solid H={origSolid.Handle}]: {ex.Message}");
+                }
 
                 if (hadFailure)
-                    throw new InvalidOperationException($"Không xác định được kết quả cắt Solid {origSolid.Handle}; hủy transaction để giữ nguyên nguồn.");
+                {
+                    RollbackCreatedEntities(createdEntities);
+                    stats.CreatedSolidInside = prevSolidIn;
+                    stats.CreatedSolidOutside = prevSolidOut;
+                    stats.UnaffectedCount = prevUnaffected;
+                    stats.FailedCount++;
+                    stats.FailedHandles.Add(origSolid.Handle.ToString());
+                    ed.WriteMessage($"\n[Giữ nguyên nguồn] Solid H={origSolid.Handle} gặp lỗi khi cắt; đã hoàn tác kết quả dở dang và giữ nguyên đối tượng gốc.");
+                    continue;
+                }
 
                 if (shouldErase && form.DeleteOriginal)
                 {
@@ -365,12 +392,37 @@ namespace Civil3DCsharp
                 }
 
                 BlockTableRecord space = GetSpace(tr, origSurf.BlockId, spaceCache);
-                ClipSurfaceEntity(
-                    origSurf, origSurf, activeCutters, form, space, tr, ed, stats,
-                    out bool shouldErase, out bool isCompletelyInside, out bool hadFailure);
+                var createdEntities = new List<Entity>();
+                int prevSurfIn = stats.CreatedSurfaceInside;
+                int prevSurfOut = stats.CreatedSurfaceOutside;
+                int prevUnaffected = stats.UnaffectedCount;
+                bool shouldErase = false;
+                bool isCompletelyInside = false;
+                bool hadFailure = false;
+
+                try
+                {
+                    ClipSurfaceEntity(
+                        origSurf, origSurf, activeCutters, form, space, tr, ed, stats,
+                        out shouldErase, out isCompletelyInside, out hadFailure, createdEntities);
+                }
+                catch (Exception ex)
+                {
+                    hadFailure = true;
+                    ed.WriteMessage($"\n[Cảnh báo cắt Surface H={origSurf.Handle}]: {ex.Message}");
+                }
 
                 if (hadFailure)
-                    throw new InvalidOperationException($"Không xác định được kết quả cắt Surface {origSurf.Handle}; hủy transaction để giữ nguyên nguồn.");
+                {
+                    RollbackCreatedEntities(createdEntities);
+                    stats.CreatedSurfaceInside = prevSurfIn;
+                    stats.CreatedSurfaceOutside = prevSurfOut;
+                    stats.UnaffectedCount = prevUnaffected;
+                    stats.FailedCount++;
+                    stats.FailedHandles.Add(origSurf.Handle.ToString());
+                    ed.WriteMessage($"\n[Giữ nguyên nguồn] Surface H={origSurf.Handle} gặp lỗi khi cắt; đã hoàn tác kết quả dở dang và giữ nguyên đối tượng gốc.");
+                    continue;
+                }
 
                 if (shouldErase && form.DeleteOriginal)
                 {
@@ -405,6 +457,12 @@ namespace Civil3DCsharp
                 }
 
                 BlockTableRecord space = GetSpace(tr, origBody.BlockId, spaceCache);
+                var createdEntities = new List<Entity>();
+                int prevSolidIn = stats.CreatedSolidInside;
+                int prevSolidOut = stats.CreatedSolidOutside;
+                int prevSurfIn = stats.CreatedSurfaceInside;
+                int prevSurfOut = stats.CreatedSurfaceOutside;
+                int prevUnaffected = stats.UnaffectedCount;
                 bool converted = false;
                 bool shouldErase = false;
                 bool isCompletelyInside = false;
@@ -422,9 +480,17 @@ namespace Civil3DCsharp
                     if (converted)
                     {
                         stats.BodyConvertedCount++;
-                        ClipSolidEntity(
-                            convertedSolid, origBody, activeCutters, form, space, tr, ed, stats,
-                            out shouldErase, out isCompletelyInside, out hadFailure);
+                        try
+                        {
+                            ClipSolidEntity(
+                                convertedSolid, origBody, activeCutters, form, space, tr, ed, stats,
+                                out shouldErase, out isCompletelyInside, out hadFailure, createdEntities);
+                        }
+                        catch (Exception ex)
+                        {
+                            hadFailure = true;
+                            ed.WriteMessage($"\n[Cảnh báo cắt Body->Solid H={origBody.Handle}]: {ex.Message}");
+                        }
                     }
                 }
 
@@ -443,9 +509,17 @@ namespace Civil3DCsharp
                         if (converted)
                         {
                             stats.BodyConvertedCount++;
-                            ClipSurfaceEntity(
-                                convertedSurf, origBody, activeCutters, form, space, tr, ed, stats,
-                                out shouldErase, out isCompletelyInside, out hadFailure);
+                            try
+                            {
+                                ClipSurfaceEntity(
+                                    convertedSurf, origBody, activeCutters, form, space, tr, ed, stats,
+                                    out shouldErase, out isCompletelyInside, out hadFailure, createdEntities);
+                            }
+                            catch (Exception ex)
+                            {
+                                hadFailure = true;
+                                ed.WriteMessage($"\n[Cảnh báo cắt Body->Surface H={origBody.Handle}]: {ex.Message}");
+                            }
                         }
                     }
                     finally
@@ -462,7 +536,18 @@ namespace Civil3DCsharp
                 }
 
                 if (hadFailure)
-                    throw new InvalidOperationException($"Không xác định được kết quả cắt Body {origBody.Handle}; hủy transaction để giữ nguyên nguồn.");
+                {
+                    RollbackCreatedEntities(createdEntities);
+                    stats.CreatedSolidInside = prevSolidIn;
+                    stats.CreatedSolidOutside = prevSolidOut;
+                    stats.CreatedSurfaceInside = prevSurfIn;
+                    stats.CreatedSurfaceOutside = prevSurfOut;
+                    stats.UnaffectedCount = prevUnaffected;
+                    stats.FailedCount++;
+                    stats.FailedHandles.Add(origBody.Handle.ToString());
+                    ed.WriteMessage($"\n[Giữ nguyên nguồn] Body H={origBody.Handle} gặp lỗi khi cắt; đã hoàn tác kết quả dở dang và giữ nguyên đối tượng gốc.");
+                    continue;
+                }
 
                 if (shouldErase && form.DeleteOriginal)
                 {
@@ -564,6 +649,12 @@ namespace Civil3DCsharp
 
                             List<CutterInfo> activeCutters = GetIntersectingCutters(origBody, cutters);
                             BlockTableRecord space = GetSpace(trClip, origBody.BlockId, spaceCache);
+                            var createdEntities = new List<Entity>();
+                            int prevSolidIn = stats.CreatedSolidInside;
+                            int prevSolidOut = stats.CreatedSolidOutside;
+                            int prevSurfIn = stats.CreatedSurfaceInside;
+                            int prevSurfOut = stats.CreatedSurfaceOutside;
+                            int prevUnaffected = stats.UnaffectedCount;
                             bool anyShouldErase = false;
                             bool anyCompletelyInside = false;
                             bool hadFailure = false;
@@ -579,12 +670,20 @@ namespace Civil3DCsharp
                                     if (tempSolid != null && !tempSolid.IsErased)
                                     {
                                         convertedValid = true;
-                                        ClipSolidEntity(
-                                            tempSolid, origBody, activeCutters, form, space, trClip, ed, stats,
-                                            out bool erasePiece, out bool insidePiece, out bool failPiece);
-                                        anyShouldErase |= erasePiece;
-                                        anyCompletelyInside |= insidePiece;
-                                        hadFailure |= failPiece;
+                                        try
+                                        {
+                                            ClipSolidEntity(
+                                                tempSolid, origBody, activeCutters, form, space, trClip, ed, stats,
+                                                out bool erasePiece, out bool insidePiece, out bool failPiece, createdEntities);
+                                            anyShouldErase |= erasePiece;
+                                            anyCompletelyInside |= insidePiece;
+                                            hadFailure |= failPiece;
+                                        }
+                                        catch (Exception ex)
+                                        {
+                                            hadFailure = true;
+                                            ed.WriteMessage($"\n[Cảnh báo cắt Body fallback H={origBody.Handle}]: {ex.Message}");
+                                        }
                                         tempSolid.Erase(true);
                                     }
                                 }
@@ -594,12 +693,20 @@ namespace Civil3DCsharp
                                     if (tempSurf != null && !tempSurf.IsErased)
                                     {
                                         convertedValid = true;
-                                        ClipSurfaceEntity(
-                                            tempSurf, origBody, activeCutters, form, space, trClip, ed, stats,
-                                            out bool erasePiece, out bool insidePiece, out bool failPiece);
-                                        anyShouldErase |= erasePiece;
-                                        anyCompletelyInside |= insidePiece;
-                                        hadFailure |= failPiece;
+                                        try
+                                        {
+                                            ClipSurfaceEntity(
+                                                tempSurf, origBody, activeCutters, form, space, trClip, ed, stats,
+                                                out bool erasePiece, out bool insidePiece, out bool failPiece, createdEntities);
+                                            anyShouldErase |= erasePiece;
+                                            anyCompletelyInside |= insidePiece;
+                                            hadFailure |= failPiece;
+                                        }
+                                        catch (Exception ex)
+                                        {
+                                            hadFailure = true;
+                                            ed.WriteMessage($"\n[Cảnh báo cắt Body fallback H={origBody.Handle}]: {ex.Message}");
+                                        }
                                         tempSurf.Erase(true);
                                     }
                                 }
@@ -607,7 +714,19 @@ namespace Civil3DCsharp
 
                             if (convertedValid) stats.BodyConvertedCount++;
                             if (hadFailure)
-                                throw new InvalidOperationException($"Không xác định được kết quả cắt Body {origBody.Handle}; hủy transaction để giữ nguyên nguồn.");
+                            {
+                                RollbackCreatedEntities(createdEntities);
+                                stats.CreatedSolidInside = prevSolidIn;
+                                stats.CreatedSolidOutside = prevSolidOut;
+                                stats.CreatedSurfaceInside = prevSurfIn;
+                                stats.CreatedSurfaceOutside = prevSurfOut;
+                                stats.UnaffectedCount = prevUnaffected;
+                                stats.FailedCount++;
+                                stats.FailedHandles.Add(origBody.Handle.ToString());
+                                ed.WriteMessage($"\n[Giữ nguyên nguồn] Body H={origBody.Handle} gặp lỗi khi cắt; đã hoàn tác kết quả dở dang và giữ nguyên đối tượng gốc.");
+                                trClip.Commit();
+                                continue;
+                            }
 
                             if (anyShouldErase && form.DeleteOriginal)
                             {
@@ -640,7 +759,8 @@ namespace Civil3DCsharp
             ClipStatistics stats,
             out bool shouldEraseOriginal,
             out bool isCompletelyInside,
-            out bool hadFailure)
+            out bool hadFailure,
+            List<Entity> createdEntities = null)
         {
             shouldEraseOriginal = false;
             isCompletelyInside = false;
@@ -648,7 +768,7 @@ namespace Civil3DCsharp
 
             if (form.ClipMode == ClipSolidMode.KeepInside)
             {
-                int created = ClipSolidInside(solidToClip, propertySource, activeCutters, form, space, tr, ed, ref hadFailure);
+                int created = ClipSolidInside(solidToClip, propertySource, activeCutters, form, space, tr, ed, ref hadFailure, createdEntities);
                 stats.CreatedSolidInside += created;
                 if (created > 0) shouldEraseOriginal = true;
                 else if (!hadFailure) stats.UnaffectedCount++;
@@ -659,21 +779,22 @@ namespace Civil3DCsharp
             {
                 ClipSolidOutside(
                     solidToClip, propertySource, activeCutters, form, space, tr, ed, stats,
-                    out shouldEraseOriginal, out isCompletelyInside, ref hadFailure);
+                    out shouldEraseOriginal, out isCompletelyInside, ref hadFailure, createdEntities);
                 return;
             }
 
             // SplitBoth: chạy Inside trước; chỉ khi có phần giao bên trong mới tạo Outside và xóa gốc
-            int createdInside = ClipSolidInside(solidToClip, propertySource, activeCutters, form, space, tr, ed, ref hadFailure);
+            int createdInside = ClipSolidInside(solidToClip, propertySource, activeCutters, form, space, tr, ed, ref hadFailure, createdEntities);
+            if (hadFailure) return;
             if (createdInside == 0)
             {
-                if (!hadFailure) stats.UnaffectedCount++;
+                stats.UnaffectedCount++;
                 return;
             }
 
             stats.CreatedSolidInside += createdInside;
             shouldEraseOriginal = true;
-            CreateSolidOutsideRemainder(solidToClip, propertySource, activeCutters, form, space, tr, ed, stats, ref hadFailure);
+            CreateSolidOutsideRemainder(solidToClip, propertySource, activeCutters, form, space, tr, ed, stats, ref hadFailure, createdEntities);
         }
 
         private static int ClipSolidInside(
@@ -684,7 +805,8 @@ namespace Civil3DCsharp
             BlockTableRecord space,
             Transaction tr,
             Editor ed,
-            ref bool hadFailure)
+            ref bool hadFailure,
+            List<Entity> createdEntities = null)
         {
             int created = 0;
 
@@ -705,8 +827,8 @@ namespace Civil3DCsharp
 
                     if (IsValidSolid(insideClone))
                     {
+                        AppendResultEntity(insideClone, propertySource, form.AssignLayer, form.LayerInside, space, tr, createdEntities);
                         appended = true;
-                        AppendResultEntity(insideClone, propertySource, form.AssignLayer, form.LayerInside, space, tr);
                         created++;
                     }
                 }
@@ -735,7 +857,8 @@ namespace Civil3DCsharp
             ClipStatistics stats,
             out bool shouldEraseOriginal,
             out bool isCompletelyInside,
-            ref bool hadFailure)
+            ref bool hadFailure,
+            List<Entity> createdEntities = null)
         {
             shouldEraseOriginal = false;
             isCompletelyInside = false;
@@ -748,6 +871,7 @@ namespace Civil3DCsharp
             try
             {
                 SubtractCuttersFromSolid(ref outsideClone, activeCutters, space, tr, ed, ref hadFailure);
+                if (hadFailure) return;
 
                 if (IsValidSolid(outsideClone))
                 {
@@ -765,8 +889,8 @@ namespace Civil3DCsharp
                     }
                     else
                     {
+                        AppendResultEntity(outsideClone, propertySource, form.AssignLayer, form.LayerOutside, space, tr, createdEntities);
                         appended = true;
-                        AppendResultEntity(outsideClone, propertySource, form.AssignLayer, form.LayerOutside, space, tr);
                         stats.CreatedSolidOutside++;
                         shouldEraseOriginal = true;
                     }
@@ -794,7 +918,8 @@ namespace Civil3DCsharp
             Transaction tr,
             Editor ed,
             ClipStatistics stats,
-            ref bool hadFailure)
+            ref bool hadFailure,
+            List<Entity> createdEntities = null)
         {
             Solid3d outsideClone = (Solid3d)solidToClip.Clone();
             outsideClone.RecordHistory = false;
@@ -803,11 +928,12 @@ namespace Civil3DCsharp
             try
             {
                 SubtractCuttersFromSolid(ref outsideClone, activeCutters, space, tr, ed, ref hadFailure);
+                if (hadFailure) return;
 
                 if (IsValidSolid(outsideClone))
                 {
+                    AppendResultEntity(outsideClone, propertySource, form.AssignLayer, form.LayerOutside, space, tr, createdEntities);
                     appended = true;
-                    AppendResultEntity(outsideClone, propertySource, form.AssignLayer, form.LayerOutside, space, tr);
                     stats.CreatedSolidOutside++;
                 }
             }
@@ -969,7 +1095,8 @@ namespace Civil3DCsharp
             ClipStatistics stats,
             out bool shouldEraseOriginal,
             out bool isCompletelyInside,
-            out bool hadFailure)
+            out bool hadFailure,
+            List<Entity> createdEntities = null)
         {
             shouldEraseOriginal = false;
             isCompletelyInside = false;
@@ -977,7 +1104,7 @@ namespace Civil3DCsharp
 
             if (form.ClipMode == ClipSolidMode.KeepInside)
             {
-                int created = ClipSurfaceInside(surfToClip, propertySource, activeCutters, form, space, tr, ed, ref hadFailure);
+                int created = ClipSurfaceInside(surfToClip, propertySource, activeCutters, form, space, tr, ed, ref hadFailure, createdEntities);
                 stats.CreatedSurfaceInside += created;
                 if (created > 0) shouldEraseOriginal = true;
                 else if (!hadFailure) stats.UnaffectedCount++;
@@ -988,20 +1115,21 @@ namespace Civil3DCsharp
             {
                 ClipSurfaceOutside(
                     surfToClip, propertySource, activeCutters, form, space, tr, ed, stats,
-                    out shouldEraseOriginal, out isCompletelyInside, ref hadFailure);
+                    out shouldEraseOriginal, out isCompletelyInside, ref hadFailure, createdEntities);
                 return;
             }
 
-            int createdInside = ClipSurfaceInside(surfToClip, propertySource, activeCutters, form, space, tr, ed, ref hadFailure);
+            int createdInside = ClipSurfaceInside(surfToClip, propertySource, activeCutters, form, space, tr, ed, ref hadFailure, createdEntities);
+            if (hadFailure) return;
             if (createdInside == 0)
             {
-                if (!hadFailure) stats.UnaffectedCount++;
+                stats.UnaffectedCount++;
                 return;
             }
 
             stats.CreatedSurfaceInside += createdInside;
             shouldEraseOriginal = true;
-            CreateSurfaceOutsideRemainder(surfToClip, propertySource, activeCutters, form, space, tr, ed, stats, ref hadFailure);
+            CreateSurfaceOutsideRemainder(surfToClip, propertySource, activeCutters, form, space, tr, ed, stats, ref hadFailure, createdEntities);
         }
 
         private static int ClipSurfaceInside(
@@ -1012,7 +1140,8 @@ namespace Civil3DCsharp
             BlockTableRecord space,
             Transaction tr,
             Editor ed,
-            ref bool hadFailure)
+            ref bool hadFailure,
+            List<Entity> createdEntities = null)
         {
             int created = 0;
 
@@ -1039,6 +1168,11 @@ namespace Civil3DCsharp
                         foreach (Entity ent in insideEntities)
                         {
                             if (ent == null || ent.IsDisposed) continue;
+                            if (ent is Curve)
+                            {
+                                ent.Dispose();
+                                continue;
+                            }
                             if (ent is AcDbSurface sf && !IsValidSurface(sf))
                             {
                                 sf.Dispose();
@@ -1048,7 +1182,7 @@ namespace Civil3DCsharp
                             if (shiftToOrigin.Length > 1e-6)
                                 ent.TransformBy(toWorld);
 
-                            AppendResultEntity(ent, propertySource, form.AssignLayer, form.LayerInside, space, tr);
+                            AppendResultEntity(ent, propertySource, form.AssignLayer, form.LayerInside, space, tr, createdEntities);
                             created++;
                         }
                     }
@@ -1074,45 +1208,52 @@ namespace Civil3DCsharp
             ClipStatistics stats,
             out bool shouldEraseOriginal,
             out bool isCompletelyInside,
-            ref bool hadFailure)
+            ref bool hadFailure,
+            List<Entity> createdEntities = null)
         {
             shouldEraseOriginal = false;
             isCompletelyInside = false;
 
-            double origArea = GetSurfaceArea(surfToClip);
+            bool hasOrigArea = TryGetSurfaceArea(surfToClip, out double origArea);
             AcDbSurface outsideClone = (AcDbSurface)surfToClip.Clone();
             bool appended = false;
 
             try
             {
                 outsideClone = SubtractCuttersFromSurface(outsideClone, activeCutters, ed, ref hadFailure);
+                if (hadFailure) return;
 
                 if (outsideClone != null && !outsideClone.IsDisposed && IsValidSurface(outsideClone))
                 {
-                    double remainingArea = GetSurfaceArea(outsideClone);
+                    bool hasRemArea = TryGetSurfaceArea(outsideClone, out double remainingArea);
                     double tolSame = Math.Max(1e-5, origArea * 1e-7);
 
-                    if (origArea > 1e-6 && remainingArea <= 1e-6)
+                    if (hasOrigArea && origArea > 1e-6 && (!hasRemArea || remainingArea <= 1e-6))
                     {
                         isCompletelyInside = true;
                         shouldEraseOriginal = true;
                     }
-                    else if (origArea > 1e-6 && Math.Abs(remainingArea - origArea) <= tolSame)
+                    else if (hasOrigArea && hasRemArea && origArea > 1e-6 && Math.Abs(remainingArea - origArea) <= tolSame)
+                    {
+                        stats.UnaffectedCount++;
+                    }
+                    else if (!hasOrigArea && !CheckIfSurfaceIntersectsCutters(surfToClip, activeCutters))
                     {
                         stats.UnaffectedCount++;
                     }
                     else
                     {
+                        AppendResultEntity(outsideClone, propertySource, form.AssignLayer, form.LayerOutside, space, tr, createdEntities);
                         appended = true;
-                        AppendResultEntity(outsideClone, propertySource, form.AssignLayer, form.LayerOutside, space, tr);
                         stats.CreatedSurfaceOutside++;
                         shouldEraseOriginal = true;
                     }
                 }
                 else
                 {
-                    hadFailure = true;
-                    ed.WriteMessage("\n[Cảnh báo]: Không xác định được Surface sau phép trừ; giữ nguyên nguồn.");
+                    isCompletelyInside = CheckIfSurfaceIntersectsCutters(surfToClip, activeCutters);
+                    if (isCompletelyInside) shouldEraseOriginal = true;
+                    else stats.UnaffectedCount++;
                 }
             }
             finally
@@ -1131,7 +1272,8 @@ namespace Civil3DCsharp
             Transaction tr,
             Editor ed,
             ClipStatistics stats,
-            ref bool hadFailure)
+            ref bool hadFailure,
+            List<Entity> createdEntities = null)
         {
             AcDbSurface outsideClone = (AcDbSurface)surfToClip.Clone();
             bool appended = false;
@@ -1139,16 +1281,13 @@ namespace Civil3DCsharp
             try
             {
                 outsideClone = SubtractCuttersFromSurface(outsideClone, activeCutters, ed, ref hadFailure);
+                if (hadFailure) return;
 
                 if (outsideClone != null && !outsideClone.IsDisposed && IsValidSurface(outsideClone))
                 {
+                    AppendResultEntity(outsideClone, propertySource, form.AssignLayer, form.LayerOutside, space, tr, createdEntities);
                     appended = true;
-                    AppendResultEntity(outsideClone, propertySource, form.AssignLayer, form.LayerOutside, space, tr);
                     stats.CreatedSurfaceOutside++;
-                }
-                else
-                {
-                    hadFailure = true;
                 }
             }
             finally
@@ -1169,46 +1308,87 @@ namespace Civil3DCsharp
                 if (targetSurf == null || targetSurf.IsDisposed) break;
 
                 Vector3d shiftToOrigin = GetOriginShift3d(targetSurf, cutter.Solid);
-                bool shifted = false;
+                AcDbSurface backup = (AcDbSurface)targetSurf.Clone();
+                bool succeeded = false;
+                string lastErr = string.Empty;
+
                 try
                 {
-                    using (Solid3d cutterClone = (Solid3d)cutter.Solid.Clone())
+                    for (int attempt = 0; attempt < 2; attempt++)
                     {
-                        cutterClone.RecordHistory = false;
-                        if (shiftToOrigin.Length > 1e-6)
-                        {
-                            Matrix3d toOrigin = Matrix3d.Displacement(shiftToOrigin);
-                            targetSurf.TransformBy(toOrigin);
-                            cutterClone.TransformBy(toOrigin);
-                            shifted = true;
-                        }
+                        AcDbSurface workSurf = (AcDbSurface)backup.Clone();
+                        bool workTransferred = false;
 
-                        AcDbSurface res = targetSurf.BooleanSubtract(cutterClone);
-                        if (res == null)
-                            throw new InvalidOperationException("Boolean Surface không trả kết quả xác định; giữ nguyên nguồn.");
-                        if (res != targetSurf)
+                        try
                         {
-                            targetSurf.Dispose();
-                            targetSurf = res;
+                            using (Solid3d cutterClone = (Solid3d)cutter.Solid.Clone())
+                            {
+                                cutterClone.RecordHistory = false;
+                                Vector3d toolShift = attempt == 1
+                                    ? shiftToOrigin + new Vector3d(1e-4, 1e-4, 0.0)
+                                    : shiftToOrigin;
+
+                                if (shiftToOrigin.Length > 1e-6)
+                                    workSurf.TransformBy(Matrix3d.Displacement(shiftToOrigin));
+                                if (toolShift.Length > 1e-9)
+                                    cutterClone.TransformBy(Matrix3d.Displacement(toolShift));
+
+                                AcDbSurface res = workSurf.BooleanSubtract(cutterClone);
+                                // AutoCAD .NET Surface.BooleanSubtract(Solid3d) returns null on normal in-place success;
+                                // native errors throw via ThrowExceptionForErrorStatus inside acdbmgd.dll.
+                                if (res != null && res != workSurf)
+                                {
+                                    workSurf.Dispose();
+                                    workSurf = res;
+                                }
+
+                                if (IsValidSurface(workSurf))
+                                {
+                                    if (shiftToOrigin.Length > 1e-6)
+                                        workSurf.TransformBy(Matrix3d.Displacement(-shiftToOrigin));
+                                    targetSurf.Dispose();
+                                    targetSurf = workSurf;
+                                    workTransferred = true;
+                                }
+                                else
+                                {
+                                    targetSurf.Dispose();
+                                    targetSurf = null;
+                                }
+
+                                succeeded = true;
+                                break;
+                            }
+                        }
+                        catch (Autodesk.AutoCAD.Runtime.Exception acEx)
+                        {
+                            lastErr = acEx.Message;
+                            if (attempt == 0 && acEx.ErrorStatus == ErrorStatus.GeneralModelingFailure)
+                                continue;
+                            break;
+                        }
+                        catch (Exception ex)
+                        {
+                            lastErr = ex.Message;
+                            break;
+                        }
+                        finally
+                        {
+                            if (!workTransferred && workSurf != null && !workSurf.IsDisposed)
+                                workSurf.Dispose();
                         }
                     }
-                }
-                catch (Exception ex)
-                {
-                    hadFailure = true;
-                    ed.WriteMessage($"\n[Cảnh báo Subtract Surface]: {ex.Message}");
                 }
                 finally
                 {
-                    if (shifted && targetSurf != null && !targetSurf.IsDisposed && shiftToOrigin.Length > 1e-6)
-                    {
-                        try { targetSurf.TransformBy(Matrix3d.Displacement(-shiftToOrigin)); }
-                        catch (Exception ex)
-                        {
-                            hadFailure = true;
-                            ed.WriteMessage($"\n[Cảnh báo khôi phục tọa độ Surface]: {ex.Message}");
-                        }
-                    }
+                    if (!backup.IsDisposed) backup.Dispose();
+                }
+
+                if (!succeeded)
+                {
+                    hadFailure = true;
+                    ed.WriteMessage($"\n[Cảnh báo Subtract Surface]: {lastErr}");
+                    break;
                 }
             }
             return targetSurf;
@@ -1947,23 +2127,53 @@ namespace Civil3DCsharp
 
         private static bool IsValidSurface(AcDbSurface surf)
         {
+            return TryGetSurfaceArea(surf, out double area) && area > 1e-7;
+        }
+
+        private static bool TryGetSurfaceArea(AcDbSurface surf, out double area)
+        {
+            area = 0.0;
             if (surf == null || surf.IsDisposed) return false;
-            if (GetSurfaceArea(surf) > 1e-6) return true;
+
+            try
+            {
+                double rawArea = surf.GetArea();
+                if (double.IsFinite(rawArea) && rawArea > 0)
+                {
+                    area = rawArea;
+                    return true;
+                }
+            }
+            catch { }
+
             try
             {
                 Extents3d ext = surf.GeometricExtents;
-                return ext.MaxPoint.DistanceTo(ext.MinPoint) > 1e-4;
+                double cx = 0.5 * (ext.MinPoint.X + ext.MaxPoint.X);
+                double cy = 0.5 * (ext.MinPoint.Y + ext.MaxPoint.Y);
+                double cz = 0.5 * (ext.MinPoint.Z + ext.MaxPoint.Z);
+                if (Math.Abs(cx) > 1000.0 || Math.Abs(cy) > 1000.0 || Math.Abs(cz) > 1000.0)
+                {
+                    using (AcDbSurface shifted = (AcDbSurface)surf.Clone())
+                    {
+                        shifted.TransformBy(Matrix3d.Displacement(new Vector3d(-cx, -cy, -cz)));
+                        double shiftedArea = shifted.GetArea();
+                        if (double.IsFinite(shiftedArea) && shiftedArea > 0)
+                        {
+                            area = shiftedArea;
+                            return true;
+                        }
+                    }
+                }
             }
-            catch
-            {
-                return false;
-            }
+            catch { }
+
+            return false;
         }
 
         private static double GetSurfaceArea(AcDbSurface surf)
         {
-            double area = surf.GetArea();
-            if (!double.IsFinite(area) || area <= 0)
+            if (!TryGetSurfaceArea(surf, out double area))
                 throw new InvalidOperationException("Không xác nhận được diện tích Surface; giữ nguyên nguồn.");
             return area;
         }
@@ -2021,6 +2231,11 @@ namespace Civil3DCsharp
                         foreach (Entity ent in hits)
                         {
                             if (ent == null || ent.IsDisposed) continue;
+                            if (ent is Curve)
+                            {
+                                ent.Dispose();
+                                continue;
+                            }
                             if (!(ent is AcDbSurface sf) || IsValidSurface(sf))
                                 hasHit = true;
                             ent.Dispose();
@@ -2039,7 +2254,8 @@ namespace Civil3DCsharp
             bool assignLayer,
             string targetLayer,
             BlockTableRecord space,
-            Transaction tr)
+            Transaction tr,
+            List<Entity> createdTracker = null)
         {
             if (result.ObjectId.IsNull)
             {
@@ -2049,6 +2265,28 @@ namespace Civil3DCsharp
             result.SetPropertiesFrom(propertySource);
             if (assignLayer && !string.IsNullOrWhiteSpace(targetLayer))
                 result.Layer = targetLayer;
+            createdTracker?.Add(result);
+        }
+
+        private static void RollbackCreatedEntities(List<Entity> createdEntities)
+        {
+            if (createdEntities == null) return;
+            foreach (Entity ent in createdEntities)
+            {
+                if (ent == null || ent.IsDisposed) continue;
+                if (!ent.ObjectId.IsNull)
+                {
+                    try
+                    {
+                        if (!ent.IsErased) ent.Erase(true);
+                    }
+                    catch { }
+                }
+                else
+                {
+                    ent.Dispose();
+                }
+            }
         }
 
         private static BlockTableRecord GetSpace(
@@ -2168,7 +2406,18 @@ namespace Civil3DCsharp
             if (stats.UnaffectedCount > 0)
                 ed.WriteMessage($"\n  • Đối tượng không giao cắt (giữ nguyên):   {stats.UnaffectedCount}");
             if (stats.FailedCount > 0)
-                ed.WriteMessage($"\n  • Số đối tượng lỗi kỹ thuật:               {stats.FailedCount}");
+            {
+                ed.WriteMessage($"\n  • Số đối tượng lỗi (đã giữ nguyên nguồn): {stats.FailedCount}");
+                if (stats.FailedHandles.Count > 0)
+                {
+                    int showCount = Math.Min(20, stats.FailedHandles.Count);
+                    string handlesPreview = string.Join(", ", stats.FailedHandles.GetRange(0, showCount));
+                    string moreSuffix = stats.FailedHandles.Count > showCount
+                        ? $" ... (+{stats.FailedHandles.Count - showCount} nữa)"
+                        : "";
+                    ed.WriteMessage($"\n    Handle lỗi: {handlesPreview}{moreSuffix}");
+                }
+            }
             ed.WriteMessage("\n=======================================================\n");
         }
         #endregion
