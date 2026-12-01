@@ -8,27 +8,62 @@ using Autodesk.Civil.DatabaseServices;
 
 using MyFirstProject.Shared.UI;
 
+using CadDBObject = Autodesk.AutoCAD.DatabaseServices.DBObject;
 using CivAlignment = Autodesk.Civil.DatabaseServices.Alignment;
 using CivEntity = Autodesk.Civil.DatabaseServices.Entity;
 using CivilDocument = Autodesk.Civil.ApplicationServices.CivilDocument;
 
 namespace MyFirstProject.Commands.CTS.GopNhomCoc
 {
-    /// <summary>Phần truy vấn chỉ-đọc cho giao diện và bảng xem trước.</summary>
+    /// <summary>Phần truy vấn dữ liệu cho giao diện và bảng xem trước.</summary>
     internal static partial class GopNhomCocService
     {
+        private static bool TryOpenForWrite<T>(Transaction tr, ObjectId id, out T? obj) where T : CadDBObject
+        {
+            obj = null;
+            try
+            {
+                obj = tr.GetObject(id, OpenMode.ForWrite, false, true) as T;
+                return obj != null;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static T? OpenPreferWrite<T>(Transaction tr, ObjectId id, out bool isForWrite) where T : CadDBObject
+        {
+            if (TryOpenForWrite(tr, id, out T? writable))
+            {
+                isForWrite = true;
+                return writable;
+            }
+
+            isForWrite = false;
+            try
+            {
+                return tr.GetObject(id, OpenMode.ForRead, false, true) as T;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
         public static List<AlignmentSummaryItem> GetAlignments(Database db)
         {
             var result = new List<AlignmentSummaryItem>();
             CivilDocument? civDoc = CivilDocument.GetCivilDocument(db);
             if (civDoc == null) return result;
 
-            using (Transaction tr = db.TransactionManager.StartOpenCloseTransaction())
+            using (Transaction tr = db.TransactionManager.StartTransaction())
             {
                 foreach (ObjectId alignId in civDoc.GetAlignmentIds())
                 {
                     if (!PersistentState.IsAlive(alignId, db)) continue;
-                    if (tr.GetObject(alignId, OpenMode.ForRead) is not CivAlignment alignment) continue;
+                    CivAlignment? alignment = OpenPreferWrite<CivAlignment>(tr, alignId, out _);
+                    if (alignment == null) continue;
 
                     int groupCount = 0;
                     foreach (ObjectId grpId in alignment.GetSampleLineGroupIds())
@@ -57,15 +92,17 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
             var list = new List<SampleLineGroupInfo>();
             if (!PersistentState.IsAlive(alignmentId, db)) return list;
 
-            using (Transaction tr = db.TransactionManager.StartOpenCloseTransaction())
+            using (Transaction tr = db.TransactionManager.StartTransaction())
             {
-                if (tr.GetObject(alignmentId, OpenMode.ForRead) is CivAlignment alignment)
+                CivAlignment? alignment = OpenPreferWrite<CivAlignment>(tr, alignmentId, out _);
+                if (alignment != null)
                 {
                     foreach (ObjectId groupId in alignment.GetSampleLineGroupIds())
                     {
                         if (!PersistentState.IsAlive(groupId, db)) continue;
-                        if (tr.GetObject(groupId, OpenMode.ForRead) is not SampleLineGroup group) continue;
-                        list.Add(ReadGroupInfo(tr, db, group));
+                        SampleLineGroup? group = OpenPreferWrite<SampleLineGroup>(tr, groupId, out bool isForWrite);
+                        if (group == null) continue;
+                        list.Add(ReadGroupInfo(tr, db, group, isForWrite));
                     }
                 }
                 tr.Commit();
@@ -82,20 +119,22 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
             var groupIds = new List<ObjectId>();
             var seenGroups = new HashSet<ObjectId>();
 
-            using (Transaction tr = db.TransactionManager.StartOpenCloseTransaction())
+            using (Transaction tr = db.TransactionManager.StartTransaction())
             {
                 foreach (ObjectId id in PersistentState.FilterAlive(pickedIds, db))
                 {
-                    Autodesk.AutoCAD.DatabaseServices.DBObject obj = tr.GetObject(id, OpenMode.ForRead);
-                    ObjectId resolvedAlignId = ObjectId.Null;
+                    CadDBObject? obj = OpenPreferWrite<CadDBObject>(tr, id, out _);
+                    if (obj == null) continue;
 
+                    ObjectId resolvedAlignId = ObjectId.Null;
                     if (obj is CivAlignment al)
                     {
                         resolvedAlignId = al.ObjectId;
                     }
                     else if (obj is SampleLine sl && PersistentState.IsAlive(sl.GroupId, db))
                     {
-                        if (tr.GetObject(sl.GroupId, OpenMode.ForRead) is SampleLineGroup slg)
+                        SampleLineGroup? slg = OpenPreferWrite<SampleLineGroup>(tr, sl.GroupId, out _);
+                        if (slg != null)
                         {
                             resolvedAlignId = slg.ParentAlignmentId;
                             if (seenGroups.Add(slg.ObjectId))
@@ -130,9 +169,10 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                 return new MergePlan { TargetDisplayName = string.Empty };
             }
 
-            using (Transaction tr = db.TransactionManager.StartOpenCloseTransaction())
+            using (Transaction tr = db.TransactionManager.StartTransaction())
             {
-                if (tr.GetObject(options.AlignmentId, OpenMode.ForRead) is not CivAlignment alignment)
+                CivAlignment? alignment = OpenPreferWrite<CivAlignment>(tr, options.AlignmentId, out _);
+                if (alignment == null)
                 {
                     tr.Commit();
                     return new MergePlan();
@@ -150,13 +190,15 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                     : options.TargetGroupName;
 
                 ObjectId excludeTargetId = ObjectId.Null;
-                if (options.TargetMode == MergeTargetMode.ExistingGroup
-                    && validGroupSet.Contains(options.TargetGroupId)
-                    && tr.GetObject(options.TargetGroupId, OpenMode.ForRead) is SampleLineGroup tgtGroup)
+                if (options.TargetMode == MergeTargetMode.ExistingGroup && validGroupSet.Contains(options.TargetGroupId))
                 {
-                    excludeTargetId = tgtGroup.ObjectId;
-                    targetDisplayName = tgtGroup.Name ?? string.Empty;
-                    targetLines = ReadGroupSampleLineSnapshots(tr, db, tgtGroup);
+                    SampleLineGroup? tgtGroup = OpenPreferWrite<SampleLineGroup>(tr, options.TargetGroupId, out _);
+                    if (tgtGroup != null)
+                    {
+                        excludeTargetId = tgtGroup.ObjectId;
+                        targetDisplayName = tgtGroup.Name ?? string.Empty;
+                        targetLines = ReadGroupSampleLineSnapshots(tr, db, tgtGroup);
+                    }
                 }
 
                 var sourceLines = new List<SampleLineSnapshot>();
@@ -168,8 +210,10 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                     if (!validGroupSet.Contains(srcGroupId) || srcGroupId == excludeTargetId || !seenSource.Add(srcGroupId))
                         continue;
 
-                    if (tr.GetObject(srcGroupId, OpenMode.ForRead) is not SampleLineGroup srcGroup) continue;
-                    sourceGroupInfos.Add(ReadGroupInfo(tr, db, srcGroup));
+                    SampleLineGroup? srcGroup = OpenPreferWrite<SampleLineGroup>(tr, srcGroupId, out bool isForWrite);
+                    if (srcGroup == null) continue;
+
+                    sourceGroupInfos.Add(ReadGroupInfo(tr, db, srcGroup, isForWrite));
                     sourceLines.AddRange(ReadGroupSampleLineSnapshots(tr, db, srcGroup));
                 }
 
@@ -185,7 +229,7 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
             }
         }
 
-        private static SampleLineGroupInfo ReadGroupInfo(Transaction tr, Database db, SampleLineGroup group)
+        private static SampleLineGroupInfo ReadGroupInfo(Transaction tr, Database db, SampleLineGroup group, bool isGroupOpenForWrite)
         {
             double? minSt = null, maxSt = null;
             int slCount = 0;
@@ -193,16 +237,18 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
             foreach (ObjectId slId in group.GetSampleLineIds())
             {
                 if (!PersistentState.IsAlive(slId, db)) continue;
-                if (tr.GetObject(slId, OpenMode.ForRead) is not SampleLine sl) continue;
+                SampleLine? sl = OpenPreferWrite<SampleLine>(tr, slId, out _);
+                if (sl == null) continue;
 
                 slCount++;
                 if (!minSt.HasValue || sl.Station < minSt.Value) minSt = sl.Station;
                 if (!maxSt.HasValue || sl.Station > maxSt.Value) maxSt = sl.Station;
             }
 
+            bool canMutateInternals = isGroupOpenForWrite && !group.IsReadOnlyReferenceObject;
             int sectionViewCount = CountSectionViews(group);
-            int materialListCount = CountMaterialLists(group);
-            int sampledSourceCount = CountSampledSources(group);
+            int materialListCount = canMutateInternals ? CountMaterialLists(group) : 0;
+            int sampledSourceCount = canMutateInternals ? CountSampledSources(group) : 0;
 
             return new SampleLineGroupInfo
             {
@@ -270,7 +316,8 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
             foreach (ObjectId slId in group.GetSampleLineIds())
             {
                 if (!PersistentState.IsAlive(slId, db)) continue;
-                if (tr.GetObject(slId, OpenMode.ForRead) is not SampleLine sl) continue;
+                SampleLine? sl = OpenPreferWrite<SampleLine>(tr, slId, out _);
+                if (sl == null) continue;
                 list.Add(ReadSampleLineSnapshot(sl, group.ObjectId, groupName));
             }
 

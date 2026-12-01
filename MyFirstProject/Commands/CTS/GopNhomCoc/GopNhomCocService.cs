@@ -14,67 +14,52 @@ using CivAlignment = Autodesk.Civil.DatabaseServices.Alignment;
 
 namespace MyFirstProject.Commands.CTS.GopNhomCoc
 {
-    /// <summary>Xử lý gộp các nhóm cọc trên tuyến trong Transaction (OpenMode.ForWrite).</summary>
+    /// <summary>Xử lý gộp các nhóm cọc trên tuyến qua các Transaction tách biệt (đọc / ghi / xóa).</summary>
     internal static partial class GopNhomCocService
     {
+        private sealed class MergeInputSnapshot
+        {
+            public string TargetDisplayName { get; init; } = string.Empty;
+            public List<(ObjectId Id, string Name)> SourceGroupEntries { get; init; } = new();
+            public List<SampleLineGroupInfo> SourceInfos { get; init; } = new();
+            public List<SampleLineSnapshot> SourceLines { get; init; } = new();
+            public List<SampleLineSnapshot> TargetExistingLines { get; init; } = new();
+            public Dictionary<ObjectId, SectionSourceSnapshot> SampledSources { get; init; } = new();
+            public ObjectId DefaultSlStyleId { get; init; } = ObjectId.Null;
+            public ObjectId DefaultLabelStyleId { get; init; } = ObjectId.Null;
+            public List<ObjectId> LabelStyleIds { get; init; } = new();
+        }
+
         public static MergeExecutionResult Execute(Database db, Editor ed, GopNhomCocOptions options)
         {
             if (!PersistentState.IsAlive(options.AlignmentId, db))
                 throw new InvalidOperationException("Tuyến đã chọn không còn hợp lệ.");
 
-            var result = new MergeExecutionResult();
+            MergeInputSnapshot snapshot = CaptureMergeSnapshot(db, options);
+
+            MergePlan plan = GopNhomCocCore.BuildMergePlan(
+                snapshot.TargetExistingLines,
+                snapshot.SourceLines,
+                options.TargetMode,
+                snapshot.TargetDisplayName,
+                options.DuplicatePolicy,
+                options.StationTolerance,
+                snapshot.SourceInfos);
+
+            var result = new MergeExecutionResult
+            {
+                KeptTargetCount = plan.KeptTargetCount,
+                SkippedCount = plan.SkippedCount
+            };
             var createdSampleLineIds = new List<ObjectId>();
 
-            using (Transaction tr = db.TransactionManager.StartTransaction())
+            HashSet<ObjectId> failedSourceGroupIds = ExecuteMergeWriteTransaction(
+                db, options, snapshot, plan, result, createdSampleLineIds);
+
+            if (options.DeleteSourceGroups)
             {
-                if (tr.GetObject(options.AlignmentId, OpenMode.ForWrite) is not CivAlignment alignment)
-                    throw new InvalidOperationException("Không thể mở tuyến để chỉnh sửa.");
-
-                List<SampleLineGroup> allGroups = LoadAlignmentGroupsForWrite(tr, db, alignment);
-                List<SampleLineGroup> sourceGroups = ResolveSourceGroups(allGroups, options);
-                if (sourceGroups.Count == 0)
-                    throw new InvalidOperationException("Không có nhóm cọc nguồn hợp lệ để gộp.");
-
-                List<SampleLineSnapshot> sourceLines = CollectSourceSnapshots(tr, db, sourceGroups);
-                Dictionary<ObjectId, SectionSourceSnapshot> sampledSources = CollectSampledSources(sourceGroups);
-                ObjectId defaultSlStyleId = sourceGroups[0].DefaultSamplineStyleId;
-                ObjectId defaultLabelStyleId = sourceGroups[0].DefaultSamplineLabelStyleId;
-                List<ObjectId> labelStyleIds = CollectLabelGroupStyleIds(tr, db, sourceGroups[0]);
-
-                SampleLineGroup targetGroup = PrepareTargetGroup(
-                    tr, db, alignment, allGroups, options, defaultSlStyleId, defaultLabelStyleId, out List<SampleLineSnapshot> targetExistingLines);
-
-                result.TargetGroupId = targetGroup.ObjectId;
-                result.TargetGroupName = targetGroup.Name ?? string.Empty;
-
-                var sourceInfos = sourceGroups.Select(g => ReadGroupInfo(tr, db, g)).ToList();
-                MergePlan plan = GopNhomCocCore.BuildMergePlan(
-                    targetExistingLines,
-                    sourceLines,
-                    options.TargetMode,
-                    result.TargetGroupName,
-                    options.DuplicatePolicy,
-                    options.StationTolerance,
-                    sourceInfos);
-
-                result.KeptTargetCount = plan.KeptTargetCount;
-                result.SkippedCount = plan.SkippedCount;
-
-                if (options.CopySectionSources && sampledSources.Count > 0)
-                    result.SyncedSourceCount = SyncSectionSources(db, targetGroup, sampledSources);
-
-                EraseOverwrittenTargetLines(tr, db, plan, result.Warnings);
-
-                HashSet<ObjectId> failedSourceGroupIds = CreateMergedSampleLines(
-                    tr, db, targetGroup.ObjectId, plan, result, createdSampleLineIds);
-
-                if (options.TargetMode == MergeTargetMode.NewGroup && options.CopyLabelGroups)
-                    result.CreatedLabelGroupCount = CreateLabelGroups(db, targetGroup.ObjectId, labelStyleIds, result.Warnings);
-
-                if (options.DeleteSourceGroups)
-                    DeleteCompletedSourceGroups(sourceGroups, targetGroup.ObjectId, failedSourceGroupIds, result);
-
-                tr.Commit();
+                ExecuteDeleteSourceGroupsTransaction(
+                    db, snapshot.SourceGroupEntries, result.TargetGroupId, failedSourceGroupIds, result);
             }
 
             if (options.ZoomAfterRun)
@@ -88,28 +73,165 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
             return result;
         }
 
-        private static List<SampleLineGroup> LoadAlignmentGroupsForWrite(Transaction tr, Database db, CivAlignment alignment)
+        private static MergeInputSnapshot CaptureMergeSnapshot(Database db, GopNhomCocOptions options)
         {
-            var groups = new List<SampleLineGroup>();
+            using (Transaction trRead = db.TransactionManager.StartTransaction())
+            {
+                CivAlignment? alignment = OpenPreferWrite<CivAlignment>(trRead, options.AlignmentId, out _);
+                if (alignment == null)
+                    throw new InvalidOperationException("Không thể mở tuyến để đọc dữ liệu.");
+
+                var allGroups = LoadAlignmentGroups(trRead, db, alignment);
+                var sourceEntries = ResolveSourceGroupEntries(allGroups, options);
+                if (sourceEntries.Count == 0)
+                    throw new InvalidOperationException("Không có nhóm cọc nguồn hợp lệ để gộp.");
+
+                string targetDisplayName;
+                List<SampleLineSnapshot> targetExistingLines;
+                if (options.TargetMode == MergeTargetMode.ExistingGroup)
+                {
+                    var tgtEntry = allGroups.FirstOrDefault(g => g.Group.ObjectId == options.TargetGroupId);
+                    if (tgtEntry.Group == null)
+                        throw new InvalidOperationException("Nhóm cọc đích không tồn tại trên tuyến đã chọn.");
+                    if (!tgtEntry.IsForWrite || tgtEntry.Group.IsReadOnlyReferenceObject)
+                        throw new InvalidOperationException($"Nhóm cọc đích '{tgtEntry.Group.Name}' là đối tượng tham chiếu chỉ đọc, không thể gộp vào.");
+
+                    targetDisplayName = tgtEntry.Group.Name ?? string.Empty;
+                    targetExistingLines = ReadGroupSampleLineSnapshots(trRead, db, tgtEntry.Group);
+                }
+                else
+                {
+                    targetDisplayName = (options.NewGroupName ?? string.Empty).Trim();
+                    if (string.IsNullOrEmpty(targetDisplayName))
+                        throw new InvalidOperationException("Tên nhóm cọc mới không được để trống.");
+
+                    if (allGroups.Any(g => string.Equals(g.Group.Name, targetDisplayName, StringComparison.OrdinalIgnoreCase)))
+                        throw new InvalidOperationException($"Tên nhóm cọc '{targetDisplayName}' đã tồn tại trên tuyến '{alignment.Name}'.");
+
+                    targetExistingLines = new List<SampleLineSnapshot>();
+                }
+
+                var snapshot = new MergeInputSnapshot
+                {
+                    TargetDisplayName = targetDisplayName,
+                    SourceGroupEntries = sourceEntries.Select(e => (e.Group.ObjectId, e.Group.Name ?? string.Empty)).ToList(),
+                    SourceInfos = sourceEntries.Select(e => ReadGroupInfo(trRead, db, e.Group, e.IsForWrite)).ToList(),
+                    SourceLines = CollectSourceSnapshots(trRead, db, sourceEntries.Select(e => e.Group).ToList()),
+                    TargetExistingLines = targetExistingLines,
+                    SampledSources = CollectSampledSources(sourceEntries),
+                    DefaultSlStyleId = sourceEntries[0].Group.DefaultSamplineStyleId,
+                    DefaultLabelStyleId = sourceEntries[0].Group.DefaultSamplineLabelStyleId,
+                    LabelStyleIds = CollectLabelGroupStyleIds(trRead, db, sourceEntries[0].Group)
+                };
+
+                trRead.Commit();
+                return snapshot;
+            }
+        }
+
+        private static HashSet<ObjectId> ExecuteMergeWriteTransaction(
+            Database db,
+            GopNhomCocOptions options,
+            MergeInputSnapshot snapshot,
+            MergePlan plan,
+            MergeExecutionResult result,
+            List<ObjectId> createdSampleLineIds)
+        {
+            using (Transaction trWrite = db.TransactionManager.StartTransaction())
+            {
+                if (trWrite.GetObject(options.AlignmentId, OpenMode.ForWrite, false, true) is not CivAlignment)
+                    throw new InvalidOperationException("Không thể mở tuyến để ghi dữ liệu.");
+
+                SampleLineGroup targetGroup = OpenOrCreateTargetGroupForWrite(trWrite, db, options, snapshot);
+                result.TargetGroupId = targetGroup.ObjectId;
+                result.TargetGroupName = targetGroup.Name ?? string.Empty;
+
+                if (options.CopySectionSources && snapshot.SampledSources.Count > 0)
+                {
+                    result.SyncedSourceCount = SyncSectionSources(db, targetGroup, snapshot.SampledSources);
+                }
+
+                EraseOverwrittenTargetLines(trWrite, db, plan, result.Warnings);
+
+                HashSet<ObjectId> failedSourceGroupIds = CreateMergedSampleLines(
+                    trWrite, db, targetGroup.ObjectId, plan, result, createdSampleLineIds);
+
+                if (options.TargetMode == MergeTargetMode.NewGroup && options.CopyLabelGroups)
+                {
+                    result.CreatedLabelGroupCount = CreateLabelGroups(
+                        trWrite, db, targetGroup, snapshot.LabelStyleIds, result.Warnings);
+                }
+
+                trWrite.Commit();
+                return failedSourceGroupIds;
+            }
+        }
+
+        private static void ExecuteDeleteSourceGroupsTransaction(
+            Database db,
+            List<(ObjectId Id, string Name)> sourceGroupEntries,
+            ObjectId targetGroupId,
+            HashSet<ObjectId> failedSourceGroupIds,
+            MergeExecutionResult result)
+        {
+            using (Transaction trDel = db.TransactionManager.StartTransaction())
+            {
+                foreach ((ObjectId srcId, string srcName) in sourceGroupEntries)
+                {
+                    if (srcId == targetGroupId || !PersistentState.IsAlive(srcId, db)) continue;
+
+                    if (failedSourceGroupIds.Contains(srcId))
+                    {
+                        result.Warnings.Add($"Giữ lại nhóm '{srcName}' vì có cọc tạo lỗi.");
+                        continue;
+                    }
+
+                    if (!TryOpenForWrite(trDel, srcId, out SampleLineGroup? srcGroup) || srcGroup == null || srcGroup.IsReadOnlyReferenceObject)
+                    {
+                        result.Warnings.Add($"Không thể xóa nhóm '{srcName}' (đối tượng tham chiếu chỉ đọc hoặc đang bị khóa).");
+                        continue;
+                    }
+
+                    try
+                    {
+                        srcGroup.Erase(true);
+                        result.DeletedGroupCount++;
+                    }
+                    catch (Exception ex)
+                    {
+                        result.Warnings.Add($"Không thể xóa nhóm '{srcName}': {ex.Message}");
+                    }
+                }
+
+                trDel.Commit();
+            }
+        }
+
+        private static List<(SampleLineGroup Group, bool IsForWrite)> LoadAlignmentGroups(Transaction tr, Database db, CivAlignment alignment)
+        {
+            var groups = new List<(SampleLineGroup Group, bool IsForWrite)>();
             foreach (ObjectId grpId in alignment.GetSampleLineGroupIds())
             {
                 if (!PersistentState.IsAlive(grpId, db)) continue;
-                if (tr.GetObject(grpId, OpenMode.ForWrite) is SampleLineGroup grp) groups.Add(grp);
+                SampleLineGroup? grp = OpenPreferWrite<SampleLineGroup>(tr, grpId, out bool isForWrite);
+                if (grp != null) groups.Add((grp, isForWrite));
             }
             return groups;
         }
 
-        private static List<SampleLineGroup> ResolveSourceGroups(List<SampleLineGroup> allGroups, GopNhomCocOptions options)
+        private static List<(SampleLineGroup Group, bool IsForWrite)> ResolveSourceGroupEntries(
+            List<(SampleLineGroup Group, bool IsForWrite)> allGroups,
+            GopNhomCocOptions options)
         {
-            var byId = allGroups.ToDictionary(g => g.ObjectId);
+            var byId = allGroups.ToDictionary(g => g.Group.ObjectId);
             ObjectId excludeId = options.TargetMode == MergeTargetMode.ExistingGroup ? options.TargetGroupId : ObjectId.Null;
 
-            var selected = new List<SampleLineGroup>();
+            var selected = new List<(SampleLineGroup Group, bool IsForWrite)>();
             var seen = new HashSet<ObjectId>();
             foreach (ObjectId id in options.SourceGroupIds)
             {
                 if (id == excludeId || !seen.Add(id)) continue;
-                if (byId.TryGetValue(id, out SampleLineGroup? grp)) selected.Add(grp);
+                if (byId.TryGetValue(id, out var entry)) selected.Add(entry);
             }
             return selected;
         }
@@ -124,11 +246,13 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
             return snapshots;
         }
 
-        private static Dictionary<ObjectId, SectionSourceSnapshot> CollectSampledSources(List<SampleLineGroup> sourceGroups)
+        private static Dictionary<ObjectId, SectionSourceSnapshot> CollectSampledSources(
+            List<(SampleLineGroup Group, bool IsForWrite)> sourceEntries)
         {
             var map = new Dictionary<ObjectId, SectionSourceSnapshot>();
-            foreach (SampleLineGroup grp in sourceGroups)
+            foreach ((SampleLineGroup grp, bool isForWrite) in sourceEntries)
             {
+                if (!isForWrite || grp.IsReadOnlyReferenceObject) continue;
                 try
                 {
                     foreach (SectionSource src in grp.GetSectionSources())
@@ -161,7 +285,8 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                 foreach (ObjectId lgId in templateGroup.GetAvailableSampleLineLabelGroupIds())
                 {
                     if (!PersistentState.IsAlive(lgId, db)) continue;
-                    if (tr.GetObject(lgId, OpenMode.ForRead) is SampleLineLabelGroup lg && PersistentState.IsAlive(lg.StyleId, db))
+                    SampleLineLabelGroup? lg = OpenPreferWrite<SampleLineLabelGroup>(tr, lgId, out _);
+                    if (lg != null && PersistentState.IsAlive(lg.StyleId, db))
                     {
                         styleIds.Add(lg.StyleId);
                     }
@@ -171,47 +296,34 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
             return styleIds;
         }
 
-        private static SampleLineGroup PrepareTargetGroup(
+        private static SampleLineGroup OpenOrCreateTargetGroupForWrite(
             Transaction tr,
             Database db,
-            CivAlignment alignment,
-            List<SampleLineGroup> allGroups,
             GopNhomCocOptions options,
-            ObjectId defaultSlStyleId,
-            ObjectId defaultLabelStyleId,
-            out List<SampleLineSnapshot> targetExistingLines)
+            MergeInputSnapshot snapshot)
         {
             if (options.TargetMode == MergeTargetMode.ExistingGroup)
             {
-                SampleLineGroup? target = allGroups.FirstOrDefault(g => g.ObjectId == options.TargetGroupId);
-                if (target == null)
-                    throw new InvalidOperationException("Nhóm cọc đích không tồn tại trên tuyến đã chọn.");
+                if (tr.GetObject(options.TargetGroupId, OpenMode.ForWrite, false, true) is not SampleLineGroup target)
+                    throw new InvalidOperationException("Không thể mở nhóm cọc đích để ghi.");
                 if (target.IsReadOnlyReferenceObject)
                     throw new InvalidOperationException($"Nhóm cọc đích '{target.Name}' là đối tượng tham chiếu chỉ đọc, không thể gộp vào.");
-
-                targetExistingLines = ReadGroupSampleLineSnapshots(tr, db, target);
                 return target;
             }
 
-            string newName = (options.NewGroupName ?? string.Empty).Trim();
-            if (string.IsNullOrEmpty(newName))
-                throw new InvalidOperationException("Tên nhóm cọc mới không được để trống.");
-
-            if (allGroups.Any(g => string.Equals(g.Name, newName, StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidOperationException($"Tên nhóm cọc '{newName}' đã tồn tại trên tuyến '{alignment.Name}'.");
-
-            ObjectId newGroupId = SampleLineGroup.Create(newName, options.AlignmentId);
-            if (tr.GetObject(newGroupId, OpenMode.ForWrite) is not SampleLineGroup newGroup)
-                throw new InvalidOperationException($"Không thể mở nhóm cọc mới '{newName}'.");
+            ObjectId newGroupId = SampleLineGroup.Create(snapshot.TargetDisplayName, options.AlignmentId);
+            if (tr.GetObject(newGroupId, OpenMode.ForWrite, false, true) is not SampleLineGroup newGroup)
+                throw new InvalidOperationException($"Không thể mở nhóm cọc mới '{snapshot.TargetDisplayName}'.");
 
             try
             {
-                if (PersistentState.IsAlive(defaultSlStyleId, db)) newGroup.DefaultSamplineStyleId = defaultSlStyleId;
-                if (PersistentState.IsAlive(defaultLabelStyleId, db)) newGroup.DefaultSamplineLabelStyleId = defaultLabelStyleId;
+                if (PersistentState.IsAlive(snapshot.DefaultSlStyleId, db) && newGroup.DefaultSamplineStyleId != snapshot.DefaultSlStyleId)
+                    newGroup.DefaultSamplineStyleId = snapshot.DefaultSlStyleId;
+                if (PersistentState.IsAlive(snapshot.DefaultLabelStyleId, db) && newGroup.DefaultSamplineLabelStyleId != snapshot.DefaultLabelStyleId)
+                    newGroup.DefaultSamplineLabelStyleId = snapshot.DefaultLabelStyleId;
             }
             catch { }
 
-            targetExistingLines = new List<SampleLineSnapshot>();
             return newGroup;
         }
 
@@ -231,11 +343,14 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                     try
                     {
                         dest.IsSampled = true;
-                        if (PersistentState.IsAlive(srcInfo.StyleId, db))
+                        if (PersistentState.IsAlive(srcInfo.StyleId, db) && dest.StyleId != srcInfo.StyleId)
                         {
                             try { dest.StyleId = srcInfo.StyleId; } catch { }
                         }
-                        try { dest.UpdateMode = SectionUpdateType.Dynamic; } catch { }
+                        if (dest.UpdateMode != SectionUpdateType.Dynamic)
+                        {
+                            try { dest.UpdateMode = SectionUpdateType.Dynamic; } catch { }
+                        }
                         synced++;
                     }
                     catch { }
@@ -258,7 +373,7 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
 
                 try
                 {
-                    if (tr.GetObject(row.OverwriteTargetId, OpenMode.ForWrite) is SampleLine oldSl)
+                    if (tr.GetObject(row.OverwriteTargetId, OpenMode.ForWrite, false, true) is SampleLine oldSl)
                     {
                         oldSl.Erase(true);
                     }
@@ -290,7 +405,7 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                 try
                 {
                     ObjectId newSlId = CreateSingleSampleLine(targetGroupId, snap);
-                    if (newSlId.IsNull || tr.GetObject(newSlId, OpenMode.ForWrite) is not SampleLine newSl)
+                    if (newSlId.IsNull || tr.GetObject(newSlId, OpenMode.ForWrite, false, true) is not SampleLine newSl)
                         throw new InvalidOperationException("Không thể khởi tạo đối tượng SampleLine.");
 
                     ApplySampleLineProperties(db, newSl, snap, row.ResolvedName);
@@ -342,23 +457,31 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
 
             try
             {
-                if (!string.IsNullOrEmpty(snap.Description)) newSl.Description = snap.Description;
+                if (!string.IsNullOrEmpty(snap.Description) && !string.Equals(newSl.Description, snap.Description, StringComparison.Ordinal))
+                    newSl.Description = snap.Description;
             }
             catch { }
 
             try
             {
-                if (PersistentState.IsAlive(snap.LayerId, db)) newSl.LayerId = snap.LayerId;
+                if (PersistentState.IsAlive(snap.LayerId, db) && newSl.LayerId != snap.LayerId)
+                    newSl.LayerId = snap.LayerId;
             }
             catch { }
 
             try
             {
-                if (PersistentState.IsAlive(snap.StyleId, db)) newSl.StyleId = snap.StyleId;
+                ObjectId currentStyle = ((Autodesk.Civil.DatabaseServices.Entity)newSl).StyleId;
+                if (PersistentState.IsAlive(snap.StyleId, db) && currentStyle != snap.StyleId)
+                    newSl.StyleId = snap.StyleId;
             }
             catch { }
 
-            try { newSl.LockToStation = snap.LockToStation; }
+            try
+            {
+                if (newSl.LockToStation != snap.LockToStation)
+                    newSl.LockToStation = snap.LockToStation;
+            }
             catch { }
         }
 
@@ -383,18 +506,32 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
         }
 
         private static int CreateLabelGroups(
+            Transaction tr,
             Database db,
-            ObjectId targetGroupId,
+            SampleLineGroup targetGroup,
             List<ObjectId> labelStyleIds,
             List<string> warnings)
         {
+            var existingStyleIds = new HashSet<ObjectId>();
+            try
+            {
+                foreach (ObjectId lgId in targetGroup.GetAvailableSampleLineLabelGroupIds())
+                {
+                    if (!PersistentState.IsAlive(lgId, db)) continue;
+                    SampleLineLabelGroup? existingLg = OpenPreferWrite<SampleLineLabelGroup>(tr, lgId, out _);
+                    if (existingLg != null && !existingLg.StyleId.IsNull)
+                        existingStyleIds.Add(existingLg.StyleId);
+                }
+            }
+            catch { }
+
             int count = 0;
             foreach (ObjectId styleId in labelStyleIds)
             {
-                if (!PersistentState.IsAlive(styleId, db)) continue;
+                if (!PersistentState.IsAlive(styleId, db) || !existingStyleIds.Add(styleId)) continue;
                 try
                 {
-                    SampleLineLabelGroup.Create(targetGroupId, styleId);
+                    SampleLineLabelGroup.Create(targetGroup.ObjectId, styleId);
                     count++;
                 }
                 catch (Exception ex)
@@ -403,40 +540,6 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                 }
             }
             return count;
-        }
-
-        private static void DeleteCompletedSourceGroups(
-            List<SampleLineGroup> sourceGroups,
-            ObjectId targetGroupId,
-            HashSet<ObjectId> failedSourceGroupIds,
-            MergeExecutionResult result)
-        {
-            foreach (SampleLineGroup srcGroup in sourceGroups)
-            {
-                if (srcGroup.ObjectId == targetGroupId) continue;
-
-                if (failedSourceGroupIds.Contains(srcGroup.ObjectId))
-                {
-                    result.Warnings.Add($"Giữ lại nhóm '{srcGroup.Name}' vì có cọc tạo lỗi.");
-                    continue;
-                }
-
-                if (srcGroup.IsReadOnlyReferenceObject)
-                {
-                    result.Warnings.Add($"Không thể xóa nhóm '{srcGroup.Name}' (đối tượng tham chiếu chỉ đọc).");
-                    continue;
-                }
-
-                try
-                {
-                    srcGroup.Erase(true);
-                    result.DeletedGroupCount++;
-                }
-                catch (Exception ex)
-                {
-                    result.Warnings.Add($"Không thể xóa nhóm '{srcGroup.Name}': {ex.Message}");
-                }
-            }
         }
     }
 }
