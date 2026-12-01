@@ -321,6 +321,7 @@ namespace MyFirstProject
             Add(C4, "Tạo bảng tọa độ cọc (Mẫu 3 - Cao độ)", "CTS_Tao_Bang_Toa_Do_Coc_3", "Lập bảng tọa độ cọc kèm cao độ theo mẫu 3");
             Add(C4, "Cập nhật 2 bảng tọa độ cọc", "CTS_Cap_Nhat_2_Bang_Toa_Do_Coc", "Cập nhật dữ liệu đồng thời cho 2 bảng thống kê tọa độ cọc");
             Add(C4, "Dịch chuyển cọc", "CTS_Dich_Chuyen_Coc", "Dịch tập cọc hoặc đặt cọc theo mốc; có xem trước lý trình");
+            Add(C4, "Gộp các nhóm cọc trên tuyến", "CTS_Gop_Nhom_Coc", "Gộp nhiều nhóm cọc (SampleLineGroup) trên cùng một tuyến về nhóm đích hoặc nhóm mới");
 
             const string C5 = "Civil — 5. Trắc ngang (Section View)";
             Add(C5, "Vẽ trắc ngang thiết kế", "CTS_Ve_Trac_Ngang_Thiet_Ke", "Tạo hàng loạt khung trắc ngang SectionView kèm bảng khối lượng");
