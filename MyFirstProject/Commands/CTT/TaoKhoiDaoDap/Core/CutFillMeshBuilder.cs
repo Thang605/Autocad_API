@@ -7,7 +7,7 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
     /// Chia mảnh vùng Đào/Đắp lớn, tách đỉnh kẹp (pinch vertex), tạo đa diện kín 2-manifold
     /// quanh gốc cục bộ (hỗ trợ tọa độ VN-2000 lớn) và kiểm chứng tô-pô kín.
     /// </summary>
-    public static class CutFillMeshBuilder
+    public static partial class CutFillMeshBuilder
     {
         public const double ZeroHeightEps = 1e-4;
         public const double InteriorMinHeight = 2e-4;
@@ -77,6 +77,9 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
             {
                 SplitPinchVerticesRecursive(zone.Vertices, zone.Triangles, chunk, manifoldChunks, depth: 0);
             }
+
+            manifoldChunks = CoalesceSmallAdjacentChunks(
+                zone.Vertices, zone.Triangles, manifoldChunks, maxTrianglesPerChunk);
 
             foreach (List<int> triList in manifoldChunks)
             {

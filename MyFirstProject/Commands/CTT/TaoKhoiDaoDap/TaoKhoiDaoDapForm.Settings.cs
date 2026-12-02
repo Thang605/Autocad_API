@@ -39,6 +39,8 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                 MinHeightTolerance = (double)nudMinHeight.Value,
                 MinVolumeTolerance = (double)nudMinVolume.Value,
                 MaxTrianglesPerChunk = (int)nudMaxTrisPerChunk.Value,
+                MaxTrianglesPerMergedSolid = (int)nudMaxMergedTris.Value,
+                MaxMergeSeconds = (int)nudMaxMergeSeconds.Value,
                 InsertSummaryTable = chkInsertSummaryTable.Checked,
                 ZoomAndSelectAfterRun = chkZoomAfterRun.Checked
             };
@@ -65,6 +67,8 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
             PersistentState.SetValueSafe(nudMinHeight, (decimal)_last.MinHeightTolerance);
             PersistentState.SetValueSafe(nudMinVolume, (decimal)_last.MinVolumeTolerance);
             PersistentState.SetValueSafe(nudMaxTrisPerChunk, _last.MaxTrianglesPerChunk);
+            PersistentState.SetValueSafe(nudMaxMergedTris, _last.MaxTrianglesPerMergedSolid);
+            PersistentState.SetValueSafe(nudMaxMergeSeconds, _last.MaxMergeSeconds);
 
             chkEnsureLayerColor.Checked = _last.EnsureLayerColor;
             chkClearExistingSolids.Checked = _last.ClearExistingSolidsOnTargetLayers;
@@ -72,6 +76,7 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
             chkZoomAfterRun.Checked = _last.ZoomAndSelectAfterRun;
 
             UpdateLayerControlsState();
+            UpdateMergeControlsState();
             UpdateBoundarySummary();
         }
 

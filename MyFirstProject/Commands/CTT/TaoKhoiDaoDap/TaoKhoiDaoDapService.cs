@@ -127,10 +127,13 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
             double actualCutVol = 0.0;
             double actualFillVol = 0.0;
             ObjectId tableId = ObjectId.Null;
+            bool cancelledInBuild = false;
+            bool cancelledInMerge = false;
+            bool mergeTimeLimitReached = false;
 
             using var pm = new ProgressMeter();
             pm.SetLimit(Math.Max(10, (analysis.CutZones.Count + analysis.FillZones.Count) * 4));
-            pm.Start("Đang dựng và ghép các khối 3D Solid Đào/Đắp...");
+            pm.Start("Đang dựng và ghép các khối 3D Solid Đào/Đắp (nhấn ESC để dừng)...");
 
             try
             {
@@ -160,20 +163,40 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                         clearedOldCount = ClearSolidsOnLayers(tr, modelSpace, targetLayerIds);
                     }
 
+                    double totalMergeBudgetSec = Math.Max(1.0, options.MaxMergeSeconds);
+                    Stopwatch mergeBudgetSw = Stopwatch.StartNew();
+
                     if (!cutLayerId.IsNull)
                     {
+                        double cutBudget = !fillLayerId.IsNull ? totalMergeBudgetSec * 0.5 : totalMergeBudgetSec;
                         actualCutVol = BuildAndAppendTypeSolids(
                             db, tr, modelSpace, analysis.CutZones, cutLayerId,
-                            options.MaxTrianglesPerChunk, options.MergeMode, cutIds, warnings,
-                            ref failedChunks, out preMergeCutCount, pm);
+                            options.MaxTrianglesPerChunk, options.MergeMode, options.MaxTrianglesPerMergedSolid, cutBudget,
+                            cutIds, warnings, ref failedChunks, out preMergeCutCount,
+                            out cancelledInBuild, ref cancelledInMerge, ref mergeTimeLimitReached, pm);
                     }
 
-                    if (!fillLayerId.IsNull)
+                    if (!cancelledInBuild && !fillLayerId.IsNull)
                     {
+                        double remainingSec = Math.Max(1.0, totalMergeBudgetSec - mergeBudgetSw.Elapsed.TotalSeconds);
+                        if (!cutLayerId.IsNull && cancelledInMerge) remainingSec = 0.0;
                         actualFillVol = BuildAndAppendTypeSolids(
                             db, tr, modelSpace, analysis.FillZones, fillLayerId,
-                            options.MaxTrianglesPerChunk, options.MergeMode, fillIds, warnings,
-                            ref failedChunks, out preMergeFillCount, pm);
+                            options.MaxTrianglesPerChunk, options.MergeMode, options.MaxTrianglesPerMergedSolid, remainingSec,
+                            fillIds, warnings, ref failedChunks, out preMergeFillCount,
+                            out cancelledInBuild, ref cancelledInMerge, ref mergeTimeLimitReached, pm);
+                    }
+
+                    if (cancelledInBuild)
+                    {
+                        tr.Abort();
+                        return new CutFillExecutionResult
+                        {
+                            Success = false,
+                            CancelledByUser = true,
+                            Message = "Đã hủy tạo khối 3D Solid theo yêu cầu (nhấn ESC); bản vẽ giữ nguyên.",
+                            ElapsedSeconds = sw.Elapsed.TotalSeconds
+                        };
                     }
 
                     var result = new CutFillExecutionResult
@@ -195,6 +218,8 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                         FilteredMicroVolume = analysis.FilteredMicroVolume,
                         ClearedOldSolidCount = clearedOldCount,
                         FailedChunkCount = failedChunks,
+                        CancelledByUser = cancelledInMerge,
+                        MergeTimeLimitReached = mergeTimeLimitReached,
                         Warnings = warnings,
                         ElapsedSeconds = sw.Elapsed.TotalSeconds
                     };
@@ -210,6 +235,15 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
             finally
             {
                 pm.Stop();
+            }
+
+            if (cancelledInMerge)
+            {
+                warnings.Add("Người dùng nhấn ESC trong pha ghép khối: đã dừng ghép thêm và giữ nguyên toàn bộ khối đã dựng.");
+            }
+            if (mergeTimeLimitReached)
+            {
+                warnings.Add($"Đã chạm giới hạn thời gian ghép ({options.MaxMergeSeconds}s): đã dừng ghép thêm để tránh treo Civil 3D và giữ nguyên đủ 100% khối lượng.");
             }
 
             sw.Stop();
@@ -246,6 +280,8 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                 ClearedOldSolidCount = clearedOldCount,
                 SummaryTableId = tableId,
                 FailedChunkCount = failedChunks,
+                CancelledByUser = cancelledInMerge,
+                MergeTimeLimitReached = mergeTimeLimitReached,
                 Warnings = warnings,
                 ElapsedSeconds = sw.Elapsed.TotalSeconds
             };

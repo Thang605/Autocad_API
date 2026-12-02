@@ -31,6 +31,8 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
         private NumericUpDown nudMinHeight = null!;
         private NumericUpDown nudMinVolume = null!;
         private NumericUpDown nudMaxTrisPerChunk = null!;
+        private NumericUpDown nudMaxMergedTris = null!;
+        private NumericUpDown nudMaxMergeSeconds = null!;
         private CheckBox chkEnsureLayerColor = null!;
         private CheckBox chkClearExistingSolids = null!;
         private CheckBox chkInsertSummaryTable = null!;
@@ -44,8 +46,8 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
 
         private void BuildLayout()
         {
-            FormBuilder.ApplyStandardStyle(this, "Tạo khối đào đắp 3D Solid giữa 2 mặt phẳng", new Size(700, 680));
-            Size = new Size(750, 760);
+            FormBuilder.ApplyStandardStyle(this, "Tạo khối đào đắp 3D Solid giữa 2 mặt phẳng", new Size(710, 720));
+            Size = new Size(760, 800);
             ToolTip toolTip = FormBuilder.CreateToolTip(this);
 
             FieldGroup grpSurfaces = BuildSurfacesGroup(toolTip);
@@ -137,6 +139,7 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                 "Giữ theo từng mảnh lớn (Không Boolean Union)"
             });
             cboMergeMode.SelectedIndex = 0;
+            cboMergeMode.SelectedIndexChanged += (s, e) => UpdateMergeControlsState();
 
             nudMinHeight = FormBuilder.Number(0.000m, 10.000m, 0.001m, 3, 0.001m);
             nudMinHeight.AccessibleName = "Chiều dày tối thiểu lọc nhiễu (m)";
@@ -144,8 +147,14 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
             nudMinVolume = FormBuilder.Number(0.000m, 10000.000m, 0.010m, 3, 0.010m);
             nudMinVolume.AccessibleName = "Thể tích vùng tối thiểu lọc nhiễu (m³)";
 
-            nudMaxTrisPerChunk = FormBuilder.Number(50m, 4000m, 800m, 0, 100m);
+            nudMaxTrisPerChunk = FormBuilder.Number(100m, 5000m, 1500m, 0, 250m);
             nudMaxTrisPerChunk.AccessibleName = "Số tam giác tối đa mỗi mảnh Solid";
+
+            nudMaxMergedTris = FormBuilder.Number(500m, 20000m, 3000m, 0, 500m);
+            nudMaxMergedTris.AccessibleName = "Số tam giác tối đa mỗi khối sau khi ghép";
+
+            nudMaxMergeSeconds = FormBuilder.Number(5m, 600m, 30m, 0, 10m);
+            nudMaxMergeSeconds.AccessibleName = "Giới hạn thời gian ghép tối đa (giây)";
 
             chkEnsureLayerColor = FormBuilder.CheckBox(
                 "Tự tạo Layer nếu chưa có & đặt màu chuẩn (Đào: Đỏ [1], Đắp: Xanh lá [3])", true);
@@ -162,7 +171,9 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                 .AddRow("Chế độ ghép Solid:", cboMergeMode, null, "Ghép các mảnh chạm nhau thành khối liền mạch, gộp tất cả, hoặc giữ nguyên mảnh lớn")
                 .AddRow("Chiều dày tối thiểu (m):", nudMinHeight, null, "Bỏ qua vùng có độ chênh cao cực đại nhỏ hơn ngưỡng này")
                 .AddRow("Thể tích vùng tối thiểu (m³):", nudMinVolume, null, "Loại bỏ các hạt nhiễu li ti ở đường giao 0 có thể tích nhỏ hơn ngưỡng này")
-                .AddRow("Tam giác tối đa / mảnh:", nudMaxTrisPerChunk, null, "Chia nhỏ lưới lớn thành các mảnh 3D Solid gọn nhẹ trước khi ghép (mặc định 800)")
+                .AddRow("Tam giác tối đa / mảnh:", nudMaxTrisPerChunk, null, "Kích thước mỗi mảnh khi chuyển từ lưới sang 3D Solid (mặc định 1500)")
+                .AddRow("Tam giác tối đa / khối sau ghép:", nudMaxMergedTris, null, "Chặn ACIS không ghép khối phình quá lớn gây treo Civil 3D (mặc định 3000)")
+                .AddRow("Giới hạn thời gian ghép (giây):", nudMaxMergeSeconds, null, "Tự dừng ghép thêm khi quá thời gian này, giữ nguyên đủ 100% khối đã tạo")
                 .AddFullRow(chkEnsureLayerColor)
                 .AddFullRow(chkClearExistingSolids)
                 .AddFullRow(chkInsertSummaryTable)

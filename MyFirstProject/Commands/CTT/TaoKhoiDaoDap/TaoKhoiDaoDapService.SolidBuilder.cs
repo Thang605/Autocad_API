@@ -14,6 +14,32 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
 {
     internal static partial class TaoKhoiDaoDapService
     {
+        internal sealed class BuiltSolidItem
+        {
+            public Solid3d Solid;
+            public int ZoneIndex;
+            public int TriangleCount;
+
+            public BuiltSolidItem(Solid3d solid, int zoneIndex, int triangleCount)
+            {
+                Solid = solid;
+                ZoneIndex = zoneIndex;
+                TriangleCount = triangleCount;
+            }
+        }
+
+        private static bool IsUserCancelled()
+        {
+            try
+            {
+                return HostApplicationServices.Current?.UserBreak() == true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         private static double BuildAndAppendTypeSolids(
             Database db,
             Transaction tr,
@@ -22,45 +48,82 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
             ObjectId layerId,
             int maxTrianglesPerChunk,
             CutFillSolidMergeMode mergeMode,
+            int maxMergedTriangles,
+            double maxMergeSeconds,
             List<ObjectId> createdIds,
             List<string> warnings,
             ref int failedChunks,
             out int preMergeCount,
+            out bool cancelledInBuild,
+            ref bool cancelledInMerge,
+            ref bool mergeTimeLimitReached,
             ProgressMeter? progress = null)
         {
-            var allTypeSolids = new List<Solid3d>();
+            cancelledInBuild = false;
+            var builtItems = new List<BuiltSolidItem>();
 
             for (int z = 0; z < zones.Count; z++)
             {
+                if (IsUserCancelled())
+                {
+                    cancelledInBuild = true;
+                    DisposeBuiltItems(builtItems);
+                    preMergeCount = 0;
+                    return 0.0;
+                }
+
                 List<PolyhedronChunk> chunks = CutFillMeshBuilder.BuildChunks(zones[z], z, maxTrianglesPerChunk);
                 for (int c = 0; c < chunks.Count; c++)
                 {
-                    CreateSolidsRecursive(chunks[c], allTypeSolids, warnings, ref failedChunks);
+                    if (IsUserCancelled())
+                    {
+                        cancelledInBuild = true;
+                        DisposeBuiltItems(builtItems);
+                        preMergeCount = 0;
+                        return 0.0;
+                    }
+
+                    CreateSolidsRecursive(chunks[c], builtItems, warnings, ref failedChunks, ref cancelledInBuild);
+                    if (cancelledInBuild)
+                    {
+                        DisposeBuiltItems(builtItems);
+                        preMergeCount = 0;
+                        return 0.0;
+                    }
                     progress?.MeterProgress();
                 }
             }
 
-            preMergeCount = allTypeSolids.Count;
+            preMergeCount = builtItems.Count;
 
-            if (allTypeSolids.Count > 1)
+            if (builtItems.Count > 1 && maxMergeSeconds > 0.05 && !cancelledInMerge && !mergeTimeLimitReached)
             {
                 if (mergeMode == CutFillSolidMergeMode.UnionAdjacent)
                 {
-                    allTypeSolids = UnionAdjacentSolids(allTypeSolids, 0.01, requireSingleBody: true, warnings, progress);
+                    builtItems = UnionAdjacentSolids(
+                        builtItems, 0.01, requireSingleBody: true, maxMergedTriangles, maxMergeSeconds,
+                        warnings, ref cancelledInMerge, ref mergeTimeLimitReached, progress);
                 }
                 else if (mergeMode == CutFillSolidMergeMode.UnionAllByType)
                 {
-                    allTypeSolids = UnionAllSolids(allTypeSolids, warnings, progress);
+                    builtItems = UnionAllSolids(
+                        builtItems, maxMergedTriangles, maxMergeSeconds,
+                        warnings, ref cancelledInMerge, ref mergeTimeLimitReached, progress);
                 }
             }
 
             double actualVolume = 0.0;
-            for (int i = 0; i < allTypeSolids.Count; i++)
+            for (int i = 0; i < builtItems.Count; i++)
             {
-                Solid3d solid = allTypeSolids[i];
+                BuiltSolidItem item = builtItems[i];
+                Solid3d solid = item.Solid;
                 try
                 {
-                    try { solid.CleanBody(); } catch { }
+                    // Tránh gọi CleanBody trên khối TIN quá lớn để không làm chậm ACIS
+                    if (item.TriangleCount <= 1500)
+                    {
+                        try { solid.CleanBody(); } catch { }
+                    }
                     solid.SetDatabaseDefaults(db);
                     solid.LayerId = layerId;
                     solid.ColorIndex = 256;
@@ -81,15 +144,31 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
             return actualVolume;
         }
 
+        private static void DisposeBuiltItems(List<BuiltSolidItem> items)
+        {
+            for (int i = 0; i < items.Count; i++)
+            {
+                try { items[i].Solid.Dispose(); } catch { }
+            }
+            items.Clear();
+        }
+
         private static void CreateSolidsRecursive(
             PolyhedronChunk chunk,
-            List<Solid3d> output,
+            List<BuiltSolidItem> output,
             List<string> warnings,
-            ref int failedChunks)
+            ref int failedChunks,
+            ref bool cancelled)
         {
+            if (IsUserCancelled())
+            {
+                cancelled = true;
+                return;
+            }
+
             if (TryCreateSolidFromSubDMesh(chunk, out Solid3d? solid) && solid != null)
             {
-                output.Add(solid);
+                output.Add(new BuiltSolidItem(solid, chunk.ZoneIndex, chunk.SourceTriangles.Count));
                 return;
             }
 
@@ -98,7 +177,7 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                 PolyhedronChunk nonPinched = CutFillMeshBuilder.CompileNonPinched(chunk, 0.001);
                 if (TryCreateSolidFromSubDMesh(nonPinched, out Solid3d? skirtSolid) && skirtSolid != null)
                 {
-                    output.Add(skirtSolid);
+                    output.Add(new BuiltSolidItem(skirtSolid, chunk.ZoneIndex, chunk.SourceTriangles.Count));
                     return;
                 }
 
@@ -107,7 +186,8 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                 {
                     for (int i = 0; i < subChunks.Count; i++)
                     {
-                        CreateSolidsRecursive(subChunks[i], output, warnings, ref failedChunks);
+                        CreateSolidsRecursive(subChunks[i], output, warnings, ref failedChunks, ref cancelled);
+                        if (cancelled) return;
                     }
                     return;
                 }
@@ -115,7 +195,7 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
 
             if (TryCreateSingleTrianglePrismBySlice(chunk, out Solid3d? sliced) && sliced != null)
             {
-                output.Add(sliced);
+                output.Add(new BuiltSolidItem(sliced, chunk.ZoneIndex, 1));
                 return;
             }
 
@@ -149,21 +229,8 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                 using var mesh = new SubDMesh();
                 mesh.SetSubDMesh(verts, faces, 0);
 
-                // Thử optimize = true trước để gộp các mặt đồng phẳng (giảm mạnh số mặt ACIS).
-                try
-                {
-                    solid = mesh.ConvertToSolid(false, true);
-                }
-                catch
-                {
-                    solid?.Dispose();
-                    solid = null;
-                }
-
-                if (solid == null)
-                {
-                    solid = mesh.ConvertToSolid(false, false);
-                }
+                // Luôn dùng optimize = false để tránh ACIS chạy thuật toán gộp mặt O(F^2) gây treo trên lưới TIN cong.
+                solid = mesh.ConvertToSolid(false, false);
                 if (solid == null) return false;
 
                 if (solid.MassProperties.Volume <= 1e-10)

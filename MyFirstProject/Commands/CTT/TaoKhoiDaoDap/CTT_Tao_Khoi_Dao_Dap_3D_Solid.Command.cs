@@ -78,6 +78,14 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                 {
                     ed.WriteMessage($"\n  • Đã lọc {res.FilteredMicroZoneCount} vùng nhiễu nhỏ (< {options.MinVolumeTolerance:0.###} m³, tổng {res.FilteredMicroVolume:N3} m³).");
                 }
+                if (res.MergeTimeLimitReached)
+                {
+                    ed.WriteMessage($"\n  • Đã dừng ghép thêm khi đạt giới hạn thời gian ({options.MaxMergeSeconds}s); toàn bộ khối lượng vẫn được giữ nguyên.");
+                }
+                if (res.CancelledByUser)
+                {
+                    ed.WriteMessage("\n  • Đã dừng sớm theo phím ESC.");
+                }
                 foreach (string warn in res.Warnings)
                 {
                     ed.WriteMessage($"\n  ⚠ {warn}");

@@ -23,6 +23,7 @@ internal static class Program
         Run("10. Hàn đỉnh VN-2000 vượt biên nửa ô (3x3 cell welding)", TestHalfCellBoundaryWelding);
         Run("11. CompileNonPinched (váy 1mm mặt nghiêng, 100% tam giác)", TestCompileNonPinched);
         Run("12. SplitChunkIntoSubChunks & lọc thể tích nhiễu MinVolumeTolerance", TestSplitSubChunksAndMicroVolumeFilter);
+        Run("13. CoalesceSmallAdjacentChunks gộp mảnh nhỏ liền kề trên lưới", TestCoalesceSmallAdjacentChunks);
 
         Console.WriteLine($"\nTổng kết: {_passed} PASS, {_failed} FAIL.");
         return _failed == 0 ? 0 : 1;
@@ -283,6 +284,30 @@ internal static class Program
             splitVolSum += v.SignedVolume;
         }
         AssertNear(splitVolSum, res.TotalFillVolume, 1e-6, "Split sub-chunks sum vs TotalFillVolume");
+    }
+
+    private static void TestCoalesceSmallAdjacentChunks()
+    {
+        // Lưới 20x10 = 400 tam giác; đặt maxTrianglesPerChunk = 120 để phát sinh các mảnh rìa nhỏ
+        var baseTris = BuildGrid(0, 0, 40, 20, 14, 14, (x, y) => 10.0);
+        var compTris = BuildGrid(0, 0, 40, 20, 14, 14, (x, y) => 12.0 + 0.5 * Math.Sin(x * 0.1));
+        CutFillAnalysisResult res = CutFillOverlayEngine.Analyze(baseTris, compTris);
+
+        AssertTrue(res.FillZones.Count == 1, $"Expected 1 fill zone, got {res.FillZones.Count}");
+        var chunks = CutFillMeshBuilder.BuildChunks(res.FillZones[0], 0, maxTrianglesPerChunk: 120);
+
+        double volSum = 0.0;
+        int microCount = 0;
+        foreach (PolyhedronChunk ch in chunks)
+        {
+            ManifoldValidationResult v = CutFillMeshBuilder.ValidateClosedManifold(ch);
+            AssertTrue(v.IsValid, $"Coalesced chunk invalid: {v.Error}");
+            volSum += v.SignedVolume;
+            if (ch.SourceTriangles.Count < 20) microCount++;
+        }
+
+        AssertTrue(microCount == 0, $"Expected 0 tiny chunks (<20 tris) after coalescing, got {microCount}");
+        AssertNear(volSum, res.TotalFillVolume, 1e-6, "Coalesced chunks volume sum");
     }
 
     private static void ValidateAllChunks(CutFillAnalysisResult res, double volumeTol)

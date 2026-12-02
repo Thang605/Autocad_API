@@ -11,5 +11,6 @@
     <Compile Include="../../MyFirstProject/Commands/CTT/TaoKhoiDaoDap/Core/CutFillOverlayEngine.cs" Link="CutFillOverlayEngine.cs" />
     <Compile Include="../../MyFirstProject/Commands/CTT/TaoKhoiDaoDap/Core/CutFillOverlayEngine.TJunction.cs" Link="CutFillOverlayEngine.TJunction.cs" />
     <Compile Include="../../MyFirstProject/Commands/CTT/TaoKhoiDaoDap/Core/CutFillMeshBuilder.cs" Link="CutFillMeshBuilder.cs" />
+    <Compile Include="../../MyFirstProject/Commands/CTT/TaoKhoiDaoDap/Core/CutFillMeshBuilder.Helpers.cs" Link="CutFillMeshBuilder.Helpers.cs" />
   </ItemGroup>
 </Project>

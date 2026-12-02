@@ -39,7 +39,9 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
         public CutFillSolidMergeMode MergeMode { get; set; } = CutFillSolidMergeMode.UnionAdjacent;
         public double MinHeightTolerance { get; set; } = 0.001;
         public double MinVolumeTolerance { get; set; } = 0.01;
-        public int MaxTrianglesPerChunk { get; set; } = 800;
+        public int MaxTrianglesPerChunk { get; set; } = 1500;
+        public int MaxTrianglesPerMergedSolid { get; set; } = 3000;
+        public int MaxMergeSeconds { get; set; } = 30;
 
         public bool InsertSummaryTable { get; set; } = false;
         public bool ZoomAndSelectAfterRun { get; set; } = true;
@@ -81,6 +83,8 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
         public int ClearedOldSolidCount { get; init; }
         public ObjectId SummaryTableId { get; init; } = ObjectId.Null;
         public int FailedChunkCount { get; init; }
+        public bool CancelledByUser { get; init; }
+        public bool MergeTimeLimitReached { get; init; }
         public List<string> Warnings { get; init; } = new List<string>();
         public double ElapsedSeconds { get; init; }
     }

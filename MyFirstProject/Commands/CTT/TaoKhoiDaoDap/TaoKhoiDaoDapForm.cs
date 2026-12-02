@@ -244,6 +244,13 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
             cboFillLayer.Enabled = chkCreateFill.Checked;
         }
 
+        private void UpdateMergeControlsState()
+        {
+            bool mergeEnabled = cboMergeMode.SelectedIndex != 2;
+            nudMaxMergedTris.Enabled = mergeEnabled;
+            nudMaxMergeSeconds.Enabled = mergeEnabled;
+        }
+
         private void UpdateBoundarySummary()
         {
             int count = PersistentState.FilterAlive(_boundaryIds, _db).Count;
