@@ -57,12 +57,27 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                     return;
                 }
 
+                string cutCountInfo = res.PreMergeCutSolidCount != res.CreatedCutSolidIds.Count
+                    ? $"{res.PreMergeCutSolidCount} mảnh -> ghép còn {res.CreatedCutSolidIds.Count} 3D Solid"
+                    : $"{res.CreatedCutSolidIds.Count} 3D Solid";
+                string fillCountInfo = res.PreMergeFillSolidCount != res.CreatedFillSolidIds.Count
+                    ? $"{res.PreMergeFillSolidCount} mảnh -> ghép còn {res.CreatedFillSolidIds.Count} 3D Solid"
+                    : $"{res.CreatedFillSolidIds.Count} 3D Solid";
+
                 ed.WriteMessage("\n======================================================================");
                 ed.WriteMessage($"\n  [CTT_Tao_Khoi_Dao_Dap_3D_Solid] {res.Message}");
                 ed.WriteMessage($"\n  • Mặt gốc (Base): {options.BaseSurfaceName}  |  Mặt so sánh (Comp): {options.ComparisonSurfaceName}");
-                ed.WriteMessage($"\n  • ĐÀO (Cut):  {res.CutZoneCount} vùng | {res.CreatedCutSolidIds.Count} 3D Solid | Diện tích: {res.CutArea:N2} m² | Giải tích: {res.AnalyticalCutVolume:N3} m³ | 3D Solid: {res.ActualSolidCutVolume:N3} m³");
-                ed.WriteMessage($"\n  • ĐẮP (Fill): {res.FillZoneCount} vùng | {res.CreatedFillSolidIds.Count} 3D Solid | Diện tích: {res.FillArea:N2} m² | Giải tích: {res.AnalyticalFillVolume:N3} m³ | 3D Solid: {res.ActualSolidFillVolume:N3} m³");
+                ed.WriteMessage($"\n  • ĐÀO (Cut):  {res.CutZoneCount} vùng | {cutCountInfo} | Diện tích: {res.CutArea:N2} m² | Giải tích: {res.AnalyticalCutVolume:N3} m³ | 3D Solid: {res.ActualSolidCutVolume:N3} m³");
+                ed.WriteMessage($"\n  • ĐẮP (Fill): {res.FillZoneCount} vùng | {fillCountInfo} | Diện tích: {res.FillArea:N2} m² | Giải tích: {res.AnalyticalFillVolume:N3} m³ | 3D Solid: {res.ActualSolidFillVolume:N3} m³");
                 ed.WriteMessage($"\n  • Chênh lệch (Đắp - Đào): {(res.ActualSolidFillVolume - res.ActualSolidCutVolume):+#,##0.000;-#,##0.000;0.000} m³");
+                if (res.ClearedOldSolidCount > 0)
+                {
+                    ed.WriteMessage($"\n  • Đã xóa {res.ClearedOldSolidCount} khối 3D Solid cũ trên Layer đích.");
+                }
+                if (res.FilteredMicroZoneCount > 0)
+                {
+                    ed.WriteMessage($"\n  • Đã lọc {res.FilteredMicroZoneCount} vùng nhiễu nhỏ (< {options.MinVolumeTolerance:0.###} m³, tổng {res.FilteredMicroVolume:N3} m³).");
+                }
                 foreach (string warn in res.Warnings)
                 {
                     ed.WriteMessage($"\n  ⚠ {warn}");

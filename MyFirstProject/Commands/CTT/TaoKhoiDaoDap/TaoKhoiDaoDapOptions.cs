@@ -6,12 +6,12 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
 {
     public enum CutFillSolidMergeMode
     {
-        /// <summary>Giữ theo từng mảnh (nhanh nhất, khuyến nghị cho mặt phẳng lớn).</summary>
-        Chunked = 0,
-        /// <summary>Gộp thành 1 khối 3D Solid cho mỗi vùng Đào/Đắp riêng biệt.</summary>
-        UnionPerZone = 1,
+        /// <summary>Ghép các khối cùng loại liền nhau bằng 3D Boolean Union có kiểm tra tiếp xúc thực.</summary>
+        UnionAdjacent = 0,
         /// <summary>Gộp toàn bộ khối Đào thành 1 Solid và toàn bộ khối Đắp thành 1 Solid.</summary>
-        UnionAllByType = 2
+        UnionAllByType = 1,
+        /// <summary>Giữ theo từng mảnh lớn (không Boolean Union).</summary>
+        Chunked = 2
     }
 
     /// <summary>
@@ -34,10 +34,12 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
         public string FillLayerName { get; set; } = "DAP_3D_SOLID";
 
         public bool EnsureLayerColor { get; set; } = true;
+        public bool ClearExistingSolidsOnTargetLayers { get; set; } = false;
 
-        public CutFillSolidMergeMode MergeMode { get; set; } = CutFillSolidMergeMode.Chunked;
+        public CutFillSolidMergeMode MergeMode { get; set; } = CutFillSolidMergeMode.UnionAdjacent;
         public double MinHeightTolerance { get; set; } = 0.001;
-        public int MaxTrianglesPerChunk { get; set; } = 600;
+        public double MinVolumeTolerance { get; set; } = 0.01;
+        public int MaxTrianglesPerChunk { get; set; } = 800;
 
         public bool InsertSummaryTable { get; set; } = false;
         public bool ZoomAndSelectAfterRun { get; set; } = true;
@@ -54,6 +56,8 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
         public double FillArea { get; init; }
         public int CutZoneCount { get; init; }
         public int FillZoneCount { get; init; }
+        public int FilteredMicroZoneCount { get; init; }
+        public double FilteredMicroVolume { get; init; }
     }
 
     public sealed class CutFillExecutionResult
@@ -62,6 +66,8 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
         public string Message { get; init; } = string.Empty;
         public List<ObjectId> CreatedCutSolidIds { get; init; } = new List<ObjectId>();
         public List<ObjectId> CreatedFillSolidIds { get; init; } = new List<ObjectId>();
+        public int PreMergeCutSolidCount { get; init; }
+        public int PreMergeFillSolidCount { get; init; }
         public double AnalyticalCutVolume { get; init; }
         public double AnalyticalFillVolume { get; init; }
         public double ActualSolidCutVolume { get; init; }
@@ -70,6 +76,9 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
         public double FillArea { get; init; }
         public int CutZoneCount { get; init; }
         public int FillZoneCount { get; init; }
+        public int FilteredMicroZoneCount { get; init; }
+        public double FilteredMicroVolume { get; init; }
+        public int ClearedOldSolidCount { get; init; }
         public ObjectId SummaryTableId { get; init; } = ObjectId.Null;
         public int FailedChunkCount { get; init; }
         public List<string> Warnings { get; init; } = new List<string>();

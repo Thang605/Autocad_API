@@ -7,6 +7,7 @@ using Autodesk.AutoCAD.Colors;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
+using Autodesk.AutoCAD.Runtime;
 using Autodesk.Civil.ApplicationServices;
 using Autodesk.Civil.DatabaseServices;
 
@@ -67,7 +68,8 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                 baseTris,
                 compTris,
                 boundaries,
-                options.MinHeightTolerance);
+                options.MinHeightTolerance,
+                options.MinVolumeTolerance);
 
             return new CutFillPreviewStats
             {
@@ -80,7 +82,9 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                 CutArea = analysis.TotalCutArea,
                 FillArea = analysis.TotalFillArea,
                 CutZoneCount = analysis.CutZones.Count,
-                FillZoneCount = analysis.FillZones.Count
+                FillZoneCount = analysis.FillZones.Count,
+                FilteredMicroZoneCount = analysis.FilteredMicroZoneCount,
+                FilteredMicroVolume = analysis.FilteredMicroVolume
             };
         }
 
@@ -101,14 +105,15 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                 baseTris,
                 compTris,
                 boundaries,
-                options.MinHeightTolerance);
+                options.MinHeightTolerance,
+                options.MinVolumeTolerance);
 
             if (analysis.CutZones.Count == 0 && analysis.FillZones.Count == 0)
             {
                 return new CutFillExecutionResult
                 {
                     Success = false,
-                    Message = "Không phát hiện khối Đào hoặc Đắp nào vượt ngưỡng chiều dày tối thiểu trong vùng chồng lấn."
+                    Message = "Không phát hiện khối Đào hoặc Đắp nào vượt ngưỡng chiều dày / thể tích tối thiểu trong vùng chồng lấn."
                 };
             }
 
@@ -116,56 +121,95 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
             var fillIds = new List<ObjectId>();
             var warnings = new List<string>();
             int failedChunks = 0;
+            int preMergeCutCount = 0;
+            int preMergeFillCount = 0;
+            int clearedOldCount = 0;
             double actualCutVol = 0.0;
             double actualFillVol = 0.0;
             ObjectId tableId = ObjectId.Null;
 
-            using (Transaction tr = db.TransactionManager.StartTransaction())
+            using var pm = new ProgressMeter();
+            pm.SetLimit(Math.Max(10, (analysis.CutZones.Count + analysis.FillZones.Count) * 4));
+            pm.Start("Đang dựng và ghép các khối 3D Solid Đào/Đắp...");
+
+            try
             {
-                var layerTable = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForWrite);
-                var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
-                var modelSpace = (BlockTableRecord)tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForWrite);
-
-                if (options.CreateCutSolids && analysis.CutZones.Count > 0)
+                using (Transaction tr = db.TransactionManager.StartTransaction())
                 {
-                    ObjectId cutLayerId = EnsureLayer(db, tr, layerTable, options.CutLayerName, 1, options.EnsureLayerColor);
-                    actualCutVol = BuildAndAppendTypeSolids(
-                        db, tr, modelSpace, analysis.CutZones, cutLayerId,
-                        options.MaxTrianglesPerChunk, options.MergeMode, cutIds, warnings, ref failedChunks);
+                    var layerTable = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForWrite);
+                    var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+                    var modelSpace = (BlockTableRecord)tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForWrite);
+
+                    ObjectId cutLayerId = ObjectId.Null;
+                    ObjectId fillLayerId = ObjectId.Null;
+
+                    if (options.CreateCutSolids && analysis.CutZones.Count > 0)
+                    {
+                        cutLayerId = EnsureLayer(db, tr, layerTable, options.CutLayerName, 1, options.EnsureLayerColor);
+                    }
+                    if (options.CreateFillSolids && analysis.FillZones.Count > 0)
+                    {
+                        fillLayerId = EnsureLayer(db, tr, layerTable, options.FillLayerName, 3, options.EnsureLayerColor);
+                    }
+
+                    if (options.ClearExistingSolidsOnTargetLayers)
+                    {
+                        var targetLayerIds = new HashSet<ObjectId>();
+                        if (!cutLayerId.IsNull) targetLayerIds.Add(cutLayerId);
+                        if (!fillLayerId.IsNull) targetLayerIds.Add(fillLayerId);
+                        clearedOldCount = ClearSolidsOnLayers(tr, modelSpace, targetLayerIds);
+                    }
+
+                    if (!cutLayerId.IsNull)
+                    {
+                        actualCutVol = BuildAndAppendTypeSolids(
+                            db, tr, modelSpace, analysis.CutZones, cutLayerId,
+                            options.MaxTrianglesPerChunk, options.MergeMode, cutIds, warnings,
+                            ref failedChunks, out preMergeCutCount, pm);
+                    }
+
+                    if (!fillLayerId.IsNull)
+                    {
+                        actualFillVol = BuildAndAppendTypeSolids(
+                            db, tr, modelSpace, analysis.FillZones, fillLayerId,
+                            options.MaxTrianglesPerChunk, options.MergeMode, fillIds, warnings,
+                            ref failedChunks, out preMergeFillCount, pm);
+                    }
+
+                    var result = new CutFillExecutionResult
+                    {
+                        Success = cutIds.Count + fillIds.Count > 0,
+                        CreatedCutSolidIds = cutIds,
+                        CreatedFillSolidIds = fillIds,
+                        PreMergeCutSolidCount = preMergeCutCount,
+                        PreMergeFillSolidCount = preMergeFillCount,
+                        AnalyticalCutVolume = analysis.TotalCutVolume,
+                        AnalyticalFillVolume = analysis.TotalFillVolume,
+                        ActualSolidCutVolume = actualCutVol,
+                        ActualSolidFillVolume = actualFillVol,
+                        CutArea = analysis.TotalCutArea,
+                        FillArea = analysis.TotalFillArea,
+                        CutZoneCount = analysis.CutZones.Count,
+                        FillZoneCount = analysis.FillZones.Count,
+                        FilteredMicroZoneCount = analysis.FilteredMicroZoneCount,
+                        FilteredMicroVolume = analysis.FilteredMicroVolume,
+                        ClearedOldSolidCount = clearedOldCount,
+                        FailedChunkCount = failedChunks,
+                        Warnings = warnings,
+                        ElapsedSeconds = sw.Elapsed.TotalSeconds
+                    };
+
+                    if (options.InsertSummaryTable && tableInsertPoint.HasValue && result.Success)
+                    {
+                        tableId = InsertVolumeSummaryTable(db, tr, modelSpace, layerTable, tableInsertPoint.Value, options, result);
+                    }
+
+                    tr.Commit();
                 }
-
-                if (options.CreateFillSolids && analysis.FillZones.Count > 0)
-                {
-                    ObjectId fillLayerId = EnsureLayer(db, tr, layerTable, options.FillLayerName, 3, options.EnsureLayerColor);
-                    actualFillVol = BuildAndAppendTypeSolids(
-                        db, tr, modelSpace, analysis.FillZones, fillLayerId,
-                        options.MaxTrianglesPerChunk, options.MergeMode, fillIds, warnings, ref failedChunks);
-                }
-
-                var result = new CutFillExecutionResult
-                {
-                    Success = cutIds.Count + fillIds.Count > 0,
-                    CreatedCutSolidIds = cutIds,
-                    CreatedFillSolidIds = fillIds,
-                    AnalyticalCutVolume = analysis.TotalCutVolume,
-                    AnalyticalFillVolume = analysis.TotalFillVolume,
-                    ActualSolidCutVolume = actualCutVol,
-                    ActualSolidFillVolume = actualFillVol,
-                    CutArea = analysis.TotalCutArea,
-                    FillArea = analysis.TotalFillArea,
-                    CutZoneCount = analysis.CutZones.Count,
-                    FillZoneCount = analysis.FillZones.Count,
-                    FailedChunkCount = failedChunks,
-                    Warnings = warnings,
-                    ElapsedSeconds = sw.Elapsed.TotalSeconds
-                };
-
-                if (options.InsertSummaryTable && tableInsertPoint.HasValue && result.Success)
-                {
-                    tableId = InsertVolumeSummaryTable(db, tr, modelSpace, layerTable, tableInsertPoint.Value, options, result);
-                }
-
-                tr.Commit();
+            }
+            finally
+            {
+                pm.Stop();
             }
 
             sw.Stop();
@@ -187,6 +231,8 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                     : "Không tạo được khối 3D Solid nào từ các vùng Đào/Đắp.",
                 CreatedCutSolidIds = cutIds,
                 CreatedFillSolidIds = fillIds,
+                PreMergeCutSolidCount = preMergeCutCount,
+                PreMergeFillSolidCount = preMergeFillCount,
                 AnalyticalCutVolume = analysis.TotalCutVolume,
                 AnalyticalFillVolume = analysis.TotalFillVolume,
                 ActualSolidCutVolume = actualCutVol,
@@ -195,11 +241,31 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                 FillArea = analysis.TotalFillArea,
                 CutZoneCount = analysis.CutZones.Count,
                 FillZoneCount = analysis.FillZones.Count,
+                FilteredMicroZoneCount = analysis.FilteredMicroZoneCount,
+                FilteredMicroVolume = analysis.FilteredMicroVolume,
+                ClearedOldSolidCount = clearedOldCount,
                 SummaryTableId = tableId,
                 FailedChunkCount = failedChunks,
                 Warnings = warnings,
                 ElapsedSeconds = sw.Elapsed.TotalSeconds
             };
+        }
+
+        private static int ClearSolidsOnLayers(Transaction tr, BlockTableRecord modelSpace, HashSet<ObjectId> layerIds)
+        {
+            if (layerIds.Count == 0) return 0;
+            int removed = 0;
+            foreach (ObjectId id in modelSpace)
+            {
+                if (id.IsNull || id.IsErased) continue;
+                if (tr.GetObject(id, OpenMode.ForRead) is not Solid3d solid) continue;
+                if (!layerIds.Contains(solid.LayerId)) continue;
+
+                solid.UpgradeOpen();
+                solid.Erase();
+                removed++;
+            }
+            return removed;
         }
 
         private static bool TryLoadInputs(

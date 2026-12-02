@@ -172,5 +172,7 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
         public double TotalFillArea { get; init; }
         public double NetVolume => TotalFillVolume - TotalCutVolume;
         public int OverlapTrianglePairs { get; init; }
+        public int FilteredMicroZoneCount { get; init; }
+        public double FilteredMicroVolume { get; init; }
     }
 }

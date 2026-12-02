@@ -87,23 +87,54 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
             return chunks;
         }
 
-        public static (PolyhedronChunk Left, PolyhedronChunk Right) BisectChunk(PolyhedronChunk chunk)
+        public static PolyhedronChunk CompileNonPinched(PolyhedronChunk chunk, double minEdgeThickness = 0.001)
         {
             var all = new List<int>(chunk.SourceTriangles.Count);
             for (int i = 0; i < chunk.SourceTriangles.Count; i++) all.Add(i);
 
+            return CompileChunk(
+                chunk.SourceVertices,
+                chunk.SourceTriangles,
+                all,
+                chunk.IsCut,
+                chunk.ZoneIndex,
+                preventZeroPinch: true,
+                minEdgeThickness: minEdgeThickness);
+        }
+
+        public static List<PolyhedronChunk> SplitChunkIntoSubChunks(PolyhedronChunk chunk)
+        {
+            var result = new List<PolyhedronChunk>();
+            int triCount = chunk.SourceTriangles.Count;
+            if (triCount <= 1) return result;
+
+            var all = new List<int>(triCount);
+            for (int i = 0; i < triCount; i++) all.Add(i);
+
             var (firstHalf, secondHalf) = SplitConnectedInHalf(chunk.SourceVertices, chunk.SourceTriangles, all);
             if (firstHalf.Count == 0 || secondHalf.Count == 0)
             {
-                int mid = Math.Max(1, all.Count / 2);
+                int mid = Math.Max(1, triCount / 2);
                 firstHalf = all.GetRange(0, mid);
-                secondHalf = all.GetRange(mid, all.Count - mid);
+                secondHalf = all.GetRange(mid, triCount - mid);
             }
 
-            return (
-                CompileChunk(chunk.SourceVertices, chunk.SourceTriangles, firstHalf, chunk.IsCut, chunk.ZoneIndex),
-                CompileChunk(chunk.SourceVertices, chunk.SourceTriangles, secondHalf, chunk.IsCut, chunk.ZoneIndex)
-            );
+            var subGroups = new List<List<int>>();
+            foreach (List<int> comp in PartitionEdgeConnected(chunk.SourceVertices, chunk.SourceTriangles, firstHalf))
+            {
+                SplitPinchVerticesRecursive(chunk.SourceVertices, chunk.SourceTriangles, comp, subGroups, depth: 0);
+            }
+            foreach (List<int> comp in PartitionEdgeConnected(chunk.SourceVertices, chunk.SourceTriangles, secondHalf))
+            {
+                SplitPinchVerticesRecursive(chunk.SourceVertices, chunk.SourceTriangles, comp, subGroups, depth: 0);
+            }
+
+            foreach (List<int> triList in subGroups)
+            {
+                if (triList.Count == 0) continue;
+                result.Add(CompileChunk(chunk.SourceVertices, chunk.SourceTriangles, triList, chunk.IsCut, chunk.ZoneIndex));
+            }
+            return result;
         }
 
         public static ManifoldValidationResult ValidateClosedManifold(PolyhedronChunk chunk)
@@ -481,7 +512,9 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
             List<PrismTri> globalTriangles,
             List<int> triIndices,
             bool isCut,
-            int zoneIndex)
+            int zoneIndex,
+            bool preventZeroPinch = false,
+            double minEdgeThickness = 0.001)
         {
             var globalToLocal = new Dictionary<int, int>(triIndices.Count);
             var srcVertices = new List<PrismVertex>(triIndices.Count);
@@ -564,7 +597,16 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
                 double zTop = pv.ZTop;
                 double zBot = pv.ZBot;
 
-                if (pv.Height <= ZeroHeightEps)
+                if (preventZeroPinch)
+                {
+                    if (pv.Height < minEdgeThickness)
+                    {
+                        double zMid = 0.5 * (zTop + zBot);
+                        zTop = zMid + 0.5 * minEdgeThickness;
+                        zBot = zMid - 0.5 * minEdgeThickness;
+                    }
+                }
+                else if (pv.Height <= ZeroHeightEps)
                 {
                     double zMid = 0.5 * (zTop + zBot);
                     if (isBoundaryVertex[i] && !forceSplitZero[i])
@@ -587,7 +629,7 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
                 localVerts.Add(new Pt3(lx, ly, zBot - origin.Z));
             }
 
-            var faces = new List<int>(srcTriangles.Count * 8 + boundaryEdges.Count * 5);
+            var faces = new List<int>(srcTriangles.Count * 8 + boundaryEdges.Count * 8);
 
             for (int i = 0; i < srcTriangles.Count; i++)
             {
@@ -616,9 +658,14 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
 
                 if (!zU && !zV)
                 {
-                    faces.Add(4);
+                    // Tam giác hóa mặt thành bên để đảm bảo mọi mặt trong SubDMesh phẳng tuyệt đối.
+                    faces.Add(3);
                     faces.Add(topIdx[u]);
                     faces.Add(botIdx[u]);
+                    faces.Add(botIdx[v]);
+
+                    faces.Add(3);
+                    faces.Add(topIdx[u]);
                     faces.Add(botIdx[v]);
                     faces.Add(topIdx[v]);
                 }

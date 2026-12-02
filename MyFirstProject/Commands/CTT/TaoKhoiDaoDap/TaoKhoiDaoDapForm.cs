@@ -157,10 +157,14 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                     return;
                 }
 
+                string extraNote = stats.FilteredMicroZoneCount > 0
+                    ? $"\nĐã lọc {stats.FilteredMicroZoneCount} vùng nhiễu nhỏ (< {opts.MinVolumeTolerance:0.###} m³, tổng {stats.FilteredMicroVolume:N3} m³)."
+                    : string.Empty;
+
                 lblPreviewResult.Text =
                     $"Đào (Cut):  {stats.CutVolume:N3} m³  |  Diện tích: {stats.CutArea:N2} m²  ({stats.CutZoneCount} vùng)\n" +
                     $"Đắp (Fill): {stats.FillVolume:N3} m³  |  Diện tích: {stats.FillArea:N2} m²  ({stats.FillZoneCount} vùng)\n" +
-                    $"Chênh lệch (Đắp - Đào): {stats.NetVolume:+#,##0.000;-#,##0.000;0.000} m³";
+                    $"Chênh lệch (Đắp - Đào): {stats.NetVolume:+#,##0.000;-#,##0.000;0.000} m³{extraNote}";
             }
             catch (Exception ex)
             {

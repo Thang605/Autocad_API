@@ -29,13 +29,15 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                 CreateFillSolids = chkCreateFill.Checked,
                 FillLayerName = cboFillLayer.Text.Trim(),
                 EnsureLayerColor = chkEnsureLayerColor.Checked,
+                ClearExistingSolidsOnTargetLayers = chkClearExistingSolids.Checked,
                 MergeMode = cboMergeMode.SelectedIndex switch
                 {
-                    1 => CutFillSolidMergeMode.UnionPerZone,
-                    2 => CutFillSolidMergeMode.UnionAllByType,
-                    _ => CutFillSolidMergeMode.Chunked
+                    1 => CutFillSolidMergeMode.UnionAllByType,
+                    2 => CutFillSolidMergeMode.Chunked,
+                    _ => CutFillSolidMergeMode.UnionAdjacent
                 },
                 MinHeightTolerance = (double)nudMinHeight.Value,
+                MinVolumeTolerance = (double)nudMinVolume.Value,
                 MaxTrianglesPerChunk = (int)nudMaxTrisPerChunk.Value,
                 InsertSummaryTable = chkInsertSummaryTable.Checked,
                 ZoomAndSelectAfterRun = chkZoomAfterRun.Checked
@@ -61,9 +63,11 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
             cboMergeMode.SelectedIndex = mergeIdx >= 0 && mergeIdx < cboMergeMode.Items.Count ? mergeIdx : 0;
 
             PersistentState.SetValueSafe(nudMinHeight, (decimal)_last.MinHeightTolerance);
+            PersistentState.SetValueSafe(nudMinVolume, (decimal)_last.MinVolumeTolerance);
             PersistentState.SetValueSafe(nudMaxTrisPerChunk, _last.MaxTrianglesPerChunk);
 
             chkEnsureLayerColor.Checked = _last.EnsureLayerColor;
+            chkClearExistingSolids.Checked = _last.ClearExistingSolidsOnTargetLayers;
             chkInsertSummaryTable.Checked = _last.InsertSummaryTable;
             chkZoomAfterRun.Checked = _last.ZoomAndSelectAfterRun;
 

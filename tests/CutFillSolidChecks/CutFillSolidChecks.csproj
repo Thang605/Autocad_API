@@ -9,6 +9,7 @@
     <Compile Include="../../MyFirstProject/Commands/CTT/TaoKhoiDaoDap/Core/CutFillModels.cs" Link="CutFillModels.cs" />
     <Compile Include="../../MyFirstProject/Commands/CTT/TaoKhoiDaoDap/Core/PolygonClipper2D.cs" Link="PolygonClipper2D.cs" />
     <Compile Include="../../MyFirstProject/Commands/CTT/TaoKhoiDaoDap/Core/CutFillOverlayEngine.cs" Link="CutFillOverlayEngine.cs" />
+    <Compile Include="../../MyFirstProject/Commands/CTT/TaoKhoiDaoDap/Core/CutFillOverlayEngine.TJunction.cs" Link="CutFillOverlayEngine.TJunction.cs" />
     <Compile Include="../../MyFirstProject/Commands/CTT/TaoKhoiDaoDap/Core/CutFillMeshBuilder.cs" Link="CutFillMeshBuilder.cs" />
   </ItemGroup>
 </Project>

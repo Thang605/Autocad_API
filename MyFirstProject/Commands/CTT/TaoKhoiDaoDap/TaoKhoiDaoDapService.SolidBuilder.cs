@@ -3,6 +3,7 @@ using System.Collections.Generic;
 
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
+using Autodesk.AutoCAD.Runtime;
 
 using MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core;
 
@@ -23,31 +24,34 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
             CutFillSolidMergeMode mergeMode,
             List<ObjectId> createdIds,
             List<string> warnings,
-            ref int failedChunks)
+            ref int failedChunks,
+            out int preMergeCount,
+            ProgressMeter? progress = null)
         {
             var allTypeSolids = new List<Solid3d>();
 
             for (int z = 0; z < zones.Count; z++)
             {
                 List<PolyhedronChunk> chunks = CutFillMeshBuilder.BuildChunks(zones[z], z, maxTrianglesPerChunk);
-                var zoneSolids = new List<Solid3d>(chunks.Count);
-
                 for (int c = 0; c < chunks.Count; c++)
                 {
-                    CreateSolidsRecursive(chunks[c], zoneSolids, warnings, ref failedChunks);
+                    CreateSolidsRecursive(chunks[c], allTypeSolids, warnings, ref failedChunks);
+                    progress?.MeterProgress();
                 }
-
-                if (mergeMode == CutFillSolidMergeMode.UnionPerZone && zoneSolids.Count > 1)
-                {
-                    zoneSolids = UnionSolidsBalanced(zoneSolids, warnings);
-                }
-
-                allTypeSolids.AddRange(zoneSolids);
             }
 
-            if (mergeMode == CutFillSolidMergeMode.UnionAllByType && allTypeSolids.Count > 1)
+            preMergeCount = allTypeSolids.Count;
+
+            if (allTypeSolids.Count > 1)
             {
-                allTypeSolids = UnionSolidsBalanced(allTypeSolids, warnings);
+                if (mergeMode == CutFillSolidMergeMode.UnionAdjacent)
+                {
+                    allTypeSolids = UnionAdjacentSolids(allTypeSolids, 0.01, requireSingleBody: true, warnings, progress);
+                }
+                else if (mergeMode == CutFillSolidMergeMode.UnionAllByType)
+                {
+                    allTypeSolids = UnionAllSolids(allTypeSolids, warnings, progress);
+                }
             }
 
             double actualVolume = 0.0;
@@ -67,7 +71,7 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                     tr.AddNewlyCreatedDBObject(solid, true);
                     createdIds.Add(id);
                 }
-                catch (Exception ex)
+                catch (System.Exception ex)
                 {
                     warnings.Add($"Không thể ghi khối Solid vào bản vẽ: {ex.Message}");
                     solid.Dispose();
@@ -91,10 +95,22 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
 
             if (chunk.SourceTriangles.Count > 1)
             {
-                var (left, right) = CutFillMeshBuilder.BisectChunk(chunk);
-                CreateSolidsRecursive(left, output, warnings, ref failedChunks);
-                CreateSolidsRecursive(right, output, warnings, ref failedChunks);
-                return;
+                PolyhedronChunk nonPinched = CutFillMeshBuilder.CompileNonPinched(chunk, 0.001);
+                if (TryCreateSolidFromSubDMesh(nonPinched, out Solid3d? skirtSolid) && skirtSolid != null)
+                {
+                    output.Add(skirtSolid);
+                    return;
+                }
+
+                List<PolyhedronChunk> subChunks = CutFillMeshBuilder.SplitChunkIntoSubChunks(chunk);
+                if (subChunks.Count > 0)
+                {
+                    for (int i = 0; i < subChunks.Count; i++)
+                    {
+                        CreateSolidsRecursive(subChunks[i], output, warnings, ref failedChunks);
+                    }
+                    return;
+                }
             }
 
             if (TryCreateSingleTrianglePrismBySlice(chunk, out Solid3d? sliced) && sliced != null)
@@ -132,7 +148,22 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
             {
                 using var mesh = new SubDMesh();
                 mesh.SetSubDMesh(verts, faces, 0);
-                solid = mesh.ConvertToSolid(false, false);
+
+                // Thử optimize = true trước để gộp các mặt đồng phẳng (giảm mạnh số mặt ACIS).
+                try
+                {
+                    solid = mesh.ConvertToSolid(false, true);
+                }
+                catch
+                {
+                    solid?.Dispose();
+                    solid = null;
+                }
+
+                if (solid == null)
+                {
+                    solid = mesh.ConvertToSolid(false, false);
+                }
                 if (solid == null) return false;
 
                 if (solid.MassProperties.Volume <= 1e-10)
@@ -238,58 +269,6 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                 solid = null;
                 return false;
             }
-        }
-
-        private static List<Solid3d> UnionSolidsBalanced(List<Solid3d> solids, List<string> warnings)
-        {
-            if (solids.Count <= 1) return solids;
-
-            List<Solid3d> current = solids;
-            int unionFailures = 0;
-
-            while (current.Count > 1)
-            {
-                var next = new List<Solid3d>((current.Count + 1) / 2);
-                bool anyMerged = false;
-
-                for (int i = 0; i < current.Count; i += 2)
-                {
-                    if (i + 1 >= current.Count)
-                    {
-                        next.Add(current[i]);
-                        continue;
-                    }
-
-                    Solid3d a = current[i];
-                    Solid3d b = current[i + 1];
-                    Solid3d? aBackup = null;
-                    try
-                    {
-                        aBackup = a.Clone() as Solid3d;
-                        a.BooleanOperation(BooleanOperationType.BoolUnite, b);
-                        b.Dispose();
-                        aBackup?.Dispose();
-                        next.Add(a);
-                        anyMerged = true;
-                    }
-                    catch
-                    {
-                        unionFailures++;
-                        a.Dispose();
-                        if (aBackup != null) next.Add(aBackup);
-                        next.Add(b);
-                    }
-                }
-
-                current = next;
-                if (!anyMerged) break;
-            }
-
-            if (unionFailures > 0)
-            {
-                warnings.Add($"Có {unionFailures} cặp mảnh không thể Boolean Union; hệ thống đã tự giữ nguyên các mảnh riêng để bảo toàn đủ khối lượng.");
-            }
-            return current;
         }
 
         private static void DisposeCollection(DBObjectCollection? col)

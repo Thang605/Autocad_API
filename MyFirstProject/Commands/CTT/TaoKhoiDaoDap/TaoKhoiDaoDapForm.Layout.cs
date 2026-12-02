@@ -29,8 +29,10 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
         private WinFormsComboBox cboFillLayer = null!;
         private WinFormsComboBox cboMergeMode = null!;
         private NumericUpDown nudMinHeight = null!;
+        private NumericUpDown nudMinVolume = null!;
         private NumericUpDown nudMaxTrisPerChunk = null!;
         private CheckBox chkEnsureLayerColor = null!;
+        private CheckBox chkClearExistingSolids = null!;
         private CheckBox chkInsertSummaryTable = null!;
         private CheckBox chkZoomAfterRun = null!;
 
@@ -42,8 +44,8 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
 
         private void BuildLayout()
         {
-            FormBuilder.ApplyStandardStyle(this, "Tạo khối đào đắp 3D Solid giữa 2 mặt phẳng", new Size(680, 640));
-            Size = new Size(730, 720);
+            FormBuilder.ApplyStandardStyle(this, "Tạo khối đào đắp 3D Solid giữa 2 mặt phẳng", new Size(700, 680));
+            Size = new Size(750, 760);
             ToolTip toolTip = FormBuilder.CreateToolTip(this);
 
             FieldGroup grpSurfaces = BuildSurfacesGroup(toolTip);
@@ -130,20 +132,25 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
             cboMergeMode = DrawingComboBoxes.CreateDropDown(320);
             cboMergeMode.Items.AddRange(new object[]
             {
-                "Giữ theo từng mảnh (Nhanh, ổn định cho địa hình lớn)",
-                "Gộp thành 1 Solid cho mỗi vùng Đào / Đắp riêng",
-                "Gộp toàn bộ Đào thành 1 Solid & toàn bộ Đắp thành 1 Solid"
+                "Ghép các khối cùng loại liền nhau (Khuyến nghị)",
+                "Gộp toàn bộ Đào thành 1 Solid & toàn bộ Đắp thành 1 Solid",
+                "Giữ theo từng mảnh lớn (Không Boolean Union)"
             });
             cboMergeMode.SelectedIndex = 0;
 
             nudMinHeight = FormBuilder.Number(0.000m, 10.000m, 0.001m, 3, 0.001m);
             nudMinHeight.AccessibleName = "Chiều dày tối thiểu lọc nhiễu (m)";
 
-            nudMaxTrisPerChunk = FormBuilder.Number(50m, 3000m, 600m, 0, 100m);
+            nudMinVolume = FormBuilder.Number(0.000m, 10000.000m, 0.010m, 3, 0.010m);
+            nudMinVolume.AccessibleName = "Thể tích vùng tối thiểu lọc nhiễu (m³)";
+
+            nudMaxTrisPerChunk = FormBuilder.Number(50m, 4000m, 800m, 0, 100m);
             nudMaxTrisPerChunk.AccessibleName = "Số tam giác tối đa mỗi mảnh Solid";
 
             chkEnsureLayerColor = FormBuilder.CheckBox(
                 "Tự tạo Layer nếu chưa có & đặt màu chuẩn (Đào: Đỏ [1], Đắp: Xanh lá [3])", true);
+            chkClearExistingSolids = FormBuilder.CheckBox(
+                "Xóa các khối 3D Solid cũ trên Layer đích trước khi tạo mới", false);
             chkInsertSummaryTable = FormBuilder.CheckBox(
                 "Chèn bảng thống kê khối lượng Đào / Đắp ra bản vẽ", false);
             chkZoomAfterRun = FormBuilder.CheckBox(
@@ -152,10 +159,12 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
             return new FieldGroup("3. Cấu hình khối 3D Solid & Layer", toolTip)
                 .AddRow("Layer khối Đào (Cut):", cboCutLayer, chkCreateCut, "Layer chứa khối 3D Solid Đào (có thể chọn hoặc nhập tên mới)")
                 .AddRow("Layer khối Đắp (Fill):", cboFillLayer, chkCreateFill, "Layer chứa khối 3D Solid Đắp (có thể chọn hoặc nhập tên mới)")
-                .AddRow("Chế độ ghép Solid:", cboMergeMode, null, "Chọn giữ theo mảnh hoặc Boolean Union hợp nhất các khối")
+                .AddRow("Chế độ ghép Solid:", cboMergeMode, null, "Ghép các mảnh chạm nhau thành khối liền mạch, gộp tất cả, hoặc giữ nguyên mảnh lớn")
                 .AddRow("Chiều dày tối thiểu (m):", nudMinHeight, null, "Bỏ qua vùng có độ chênh cao cực đại nhỏ hơn ngưỡng này")
-                .AddRow("Tam giác tối đa / mảnh:", nudMaxTrisPerChunk, null, "Chia nhỏ lưới lớn thành các mảnh 3D Solid gọn nhẹ (mặc định 600)")
+                .AddRow("Thể tích vùng tối thiểu (m³):", nudMinVolume, null, "Loại bỏ các hạt nhiễu li ti ở đường giao 0 có thể tích nhỏ hơn ngưỡng này")
+                .AddRow("Tam giác tối đa / mảnh:", nudMaxTrisPerChunk, null, "Chia nhỏ lưới lớn thành các mảnh 3D Solid gọn nhẹ trước khi ghép (mặc định 800)")
                 .AddFullRow(chkEnsureLayerColor)
+                .AddFullRow(chkClearExistingSolids)
                 .AddFullRow(chkInsertSummaryTable)
                 .AddFullRow(chkZoomAfterRun);
         }

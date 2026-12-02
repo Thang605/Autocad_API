@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
@@ -7,28 +7,13 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
     /// Bộ xử lý chồng xếp 2D chính xác giữa 2 bề mặt tam giác (và đa giác đường bao tùy chọn),
     /// tách theo đường đồng mức chênh cao 0, sửa T-junction và phân vùng Đào/Đắp liên thông.
     /// </summary>
-    public static class CutFillOverlayEngine
+    public static partial class CutFillOverlayEngine
     {
-        private const double QuantizeScale = 100000.0; // 1e-5 m
+        private const double WeldEps = 2e-4; // 0.2 mm
+        private const double WeldEpsSq = WeldEps * WeldEps;
         private const double MinPolyArea2D = 1e-6;
         private const double ZeroSnapEps = 1e-5;
         private const double TJunctionTol = 2e-4;
-
-        private readonly struct QuantizedKey : IEquatable<QuantizedKey>
-        {
-            public readonly long X;
-            public readonly long Y;
-
-            public QuantizedKey(double x, double y)
-            {
-                X = (long)Math.Round(x * QuantizeScale);
-                Y = (long)Math.Round(y * QuantizeScale);
-            }
-
-            public bool Equals(QuantizedKey other) => X == other.X && Y == other.Y;
-            public override bool Equals(object? obj) => obj is QuantizedKey other && Equals(other);
-            public override int GetHashCode() => HashCode.Combine(X, Y);
-        }
 
         private readonly struct TriBox
         {
@@ -137,7 +122,7 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
         {
             public readonly List<PrismVertex> Vertices = new List<PrismVertex>();
             public readonly List<PrismTri> Triangles = new List<PrismTri>();
-            private readonly Dictionary<QuantizedKey, int> _vertexMap = new Dictionary<QuantizedKey, int>();
+            private readonly Dictionary<(int, int), List<int>> _vertexGrid = new Dictionary<(int, int), List<int>>();
 
             public void AddConvexPolygon(IReadOnlyList<OverlayVertex> poly, bool isCut, double cellMinHeight)
             {
@@ -235,13 +220,45 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
 
             private int GetOrAddVertex(double x, double y, double zTop, double zBot)
             {
-                var key = new QuantizedKey(x, y);
-                if (_vertexMap.TryGetValue(key, out int existing)) return existing;
+                int gx = (int)Math.Floor(x / WeldEps);
+                int gy = (int)Math.Floor(y / WeldEps);
 
-                int idx = Vertices.Count;
-                _vertexMap[key] = idx;
+                int bestIdx = -1;
+                double bestDistSq = WeldEpsSq;
+
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    for (int dy = -1; dy <= 1; dy++)
+                    {
+                        if (!_vertexGrid.TryGetValue((gx + dx, gy + dy), out var cell)) continue;
+                        for (int i = 0; i < cell.Count; i++)
+                        {
+                            int idx = cell[i];
+                            PrismVertex v = Vertices[idx];
+                            double vx = v.X - x;
+                            double vy = v.Y - y;
+                            double d2 = vx * vx + vy * vy;
+                            if (d2 <= bestDistSq)
+                            {
+                                bestDistSq = d2;
+                                bestIdx = idx;
+                            }
+                        }
+                    }
+                }
+
+                if (bestIdx >= 0) return bestIdx;
+
+                int newIdx = Vertices.Count;
                 Vertices.Add(new PrismVertex(x, y, zTop, zBot));
-                return idx;
+                var key = (gx, gy);
+                if (!_vertexGrid.TryGetValue(key, out var list))
+                {
+                    list = new List<int>(4);
+                    _vertexGrid[key] = list;
+                }
+                list.Add(newIdx);
+                return newIdx;
             }
 
             private void TryAddCcwTriangle(int i0, int i1, int i2)
@@ -369,8 +386,12 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
             ResolveTJunctions(fillAcc);
             ResolveTJunctions(cutAcc);
 
-            List<CutFillZoneMesh> fillZones = PartitionConnectedZones(fillAcc, isCut: false, minHeightTolerance, minVolumeTolerance);
-            List<CutFillZoneMesh> cutZones = PartitionConnectedZones(cutAcc, isCut: true, minHeightTolerance, minVolumeTolerance);
+            List<CutFillZoneMesh> fillZones = PartitionConnectedZones(
+                fillAcc, isCut: false, minHeightTolerance, minVolumeTolerance,
+                out int filteredFillCount, out double filteredFillVol);
+            List<CutFillZoneMesh> cutZones = PartitionConnectedZones(
+                cutAcc, isCut: true, minHeightTolerance, minVolumeTolerance,
+                out int filteredCutCount, out double filteredCutVol);
 
             double totalCutV = 0.0, totalCutA = 0.0;
             for (int i = 0; i < cutZones.Count; i++)
@@ -394,7 +415,9 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
                 TotalFillVolume = totalFillV,
                 TotalCutArea = totalCutA,
                 TotalFillArea = totalFillA,
-                OverlapTrianglePairs = overlapPairs
+                OverlapTrianglePairs = overlapPairs,
+                FilteredMicroZoneCount = filteredCutCount + filteredFillCount,
+                FilteredMicroVolume = filteredCutVol + filteredFillVol
             };
         }
 
@@ -462,166 +485,17 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
                    aMinY <= bMaxY + pad && aMaxY >= bMinY - pad;
         }
 
-        private static void ResolveTJunctions(ZoneAccumulator acc)
-        {
-            if (acc.Triangles.Count == 0 || acc.Vertices.Count == 0) return;
-
-            double cellSize = EstimateVertexCellSize(acc.Vertices);
-            var vGrid = BuildVertexGrid(acc.Vertices, cellSize);
-            var candidates = new List<int>(16);
-            var seen = new HashSet<int>();
-
-            for (int pass = 0; pass < 8; pass++)
-            {
-                var directedEdges = new Dictionary<(int From, int To), (int TriIdx, int Opp)>(acc.Triangles.Count * 3);
-                for (int t = 0; t < acc.Triangles.Count; t++)
-                {
-                    PrismTri tri = acc.Triangles[t];
-                    directedEdges[(tri.V0, tri.V1)] = (t, tri.V2);
-                    directedEdges[(tri.V1, tri.V2)] = (t, tri.V0);
-                    directedEdges[(tri.V2, tri.V0)] = (t, tri.V1);
-                }
-
-                bool changed = false;
-                var splitTri = new HashSet<int>();
-
-                foreach (var kvp in directedEdges)
-                {
-                    (int u, int v) = kvp.Key;
-                    if (directedEdges.ContainsKey((v, u))) continue;
-
-                    (int triIdx, int opp) = kvp.Value;
-                    if (splitTri.Contains(triIdx)) continue;
-
-                    int splitVert = FindSplittingVertexOnSegment(acc.Vertices, vGrid, cellSize, u, v, opp, candidates, seen);
-                    if (splitVert < 0) continue;
-
-                    PrismVertex vu = acc.Vertices[u];
-                    PrismVertex vv = acc.Vertices[v];
-                    PrismVertex vw = acc.Vertices[splitVert];
-                    PrismVertex vo = acc.Vertices[opp];
-
-                    double c1 = (vw.X - vu.X) * (vo.Y - vu.Y) - (vw.Y - vu.Y) * (vo.X - vu.X);
-                    double c2 = (vv.X - vw.X) * (vo.Y - vw.Y) - (vv.Y - vw.Y) * (vo.X - vw.X);
-                    if (c1 <= 1e-11 || c2 <= 1e-11) continue;
-
-                    acc.Triangles[triIdx] = new PrismTri(u, splitVert, opp);
-                    acc.Triangles.Add(new PrismTri(splitVert, v, opp));
-                    splitTri.Add(triIdx);
-                    changed = true;
-                }
-
-                if (!changed) break;
-            }
-        }
-
-        private static double EstimateVertexCellSize(List<PrismVertex> vertices)
-        {
-            double minX = double.MaxValue, maxX = double.MinValue;
-            double minY = double.MaxValue, maxY = double.MinValue;
-            for (int i = 0; i < vertices.Count; i++)
-            {
-                if (vertices[i].X < minX) minX = vertices[i].X;
-                if (vertices[i].X > maxX) maxX = vertices[i].X;
-                if (vertices[i].Y < minY) minY = vertices[i].Y;
-                if (vertices[i].Y > maxY) maxY = vertices[i].Y;
-            }
-            double area = Math.Max(1.0, (maxX - minX) * (maxY - minY));
-            return Math.Max(0.5, Math.Sqrt(area / Math.Max(1, vertices.Count)) * 2.0);
-        }
-
-        private static Dictionary<(int, int), List<int>> BuildVertexGrid(List<PrismVertex> vertices, double cellSize)
-        {
-            var grid = new Dictionary<(int, int), List<int>>(vertices.Count);
-            for (int i = 0; i < vertices.Count; i++)
-            {
-                int gx = (int)Math.Floor(vertices[i].X / cellSize);
-                int gy = (int)Math.Floor(vertices[i].Y / cellSize);
-                var key = (gx, gy);
-                if (!grid.TryGetValue(key, out var list))
-                {
-                    list = new List<int>(4);
-                    grid[key] = list;
-                }
-                list.Add(i);
-            }
-            return grid;
-        }
-
-        private static int FindSplittingVertexOnSegment(
-            List<PrismVertex> vertices,
-            Dictionary<(int, int), List<int>> vGrid,
-            double cellSize,
-            int u,
-            int v,
-            int opp,
-            List<int> candidates,
-            HashSet<int> seen)
-        {
-            PrismVertex a = vertices[u];
-            PrismVertex b = vertices[v];
-            double ux = b.X - a.X;
-            double uy = b.Y - a.Y;
-            double lenSq = ux * ux + uy * uy;
-            if (lenSq <= 1e-10) return -1;
-            double len = Math.Sqrt(lenSq);
-
-            double minX = Math.Min(a.X, b.X) - TJunctionTol;
-            double maxX = Math.Max(a.X, b.X) + TJunctionTol;
-            double minY = Math.Min(a.Y, b.Y) - TJunctionTol;
-            double maxY = Math.Max(a.Y, b.Y) + TJunctionTol;
-
-            candidates.Clear();
-            seen.Clear();
-            int gx0 = (int)Math.Floor(minX / cellSize);
-            int gx1 = (int)Math.Floor(maxX / cellSize);
-            int gy0 = (int)Math.Floor(minY / cellSize);
-            int gy1 = (int)Math.Floor(maxY / cellSize);
-
-            for (int gx = gx0; gx <= gx1; gx++)
-            {
-                for (int gy = gy0; gy <= gy1; gy++)
-                {
-                    if (!vGrid.TryGetValue((gx, gy), out var list)) continue;
-                    for (int i = 0; i < list.Count; i++)
-                    {
-                        int idx = list[i];
-                        if (idx == u || idx == v || idx == opp || !seen.Add(idx)) continue;
-                        candidates.Add(idx);
-                    }
-                }
-            }
-
-            int bestIdx = -1;
-            double bestT = double.MaxValue;
-            for (int i = 0; i < candidates.Count; i++)
-            {
-                int w = candidates[i];
-                PrismVertex pw = vertices[w];
-                if (pw.X < minX || pw.X > maxX || pw.Y < minY || pw.Y > maxY) continue;
-
-                double dx = pw.X - a.X;
-                double dy = pw.Y - a.Y;
-                double t = (dx * ux + dy * uy) / lenSq;
-                if (t * len <= 1e-5 || (1.0 - t) * len <= 1e-5) continue;
-
-                double perpDist = Math.Abs(dx * uy - dy * ux) / len;
-                if (perpDist <= TJunctionTol && t < bestT)
-                {
-                    bestT = t;
-                    bestIdx = w;
-                }
-            }
-
-            return bestIdx;
-        }
 
         private static List<CutFillZoneMesh> PartitionConnectedZones(
             ZoneAccumulator acc,
             bool isCut,
             double minHeightTolerance,
-            double minVolumeTolerance)
+            double minVolumeTolerance,
+            out int filteredMicroCount,
+            out double filteredMicroVolume)
         {
+            filteredMicroCount = 0;
+            filteredMicroVolume = 0.0;
             var zones = new List<CutFillZoneMesh>();
             int triCount = acc.Triangles.Count;
             if (triCount == 0) return zones;
@@ -686,8 +560,18 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
                     EnqueueNeighbors(t.V2, t.V0);
                 }
 
-                CutFillZoneMesh? zone = BuildZoneMesh(acc, comp, isCut, minHeightTolerance, minVolumeTolerance);
-                if (zone != null) zones.Add(zone);
+                CutFillZoneMesh? zone = BuildZoneMesh(
+                    acc, comp, isCut, minHeightTolerance, minVolumeTolerance,
+                    out bool filteredByVolume, out double rawVolume);
+                if (zone != null)
+                {
+                    zones.Add(zone);
+                }
+                else if (filteredByVolume)
+                {
+                    filteredMicroCount++;
+                    filteredMicroVolume += rawVolume;
+                }
             }
 
             return zones;
@@ -698,8 +582,12 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
             List<int> triIndices,
             bool isCut,
             double minHeightTolerance,
-            double minVolumeTolerance)
+            double minVolumeTolerance,
+            out bool filteredByVolume,
+            out double rawVolume)
         {
+            filteredByVolume = false;
+            rawVolume = 0.0;
             var globalToLocal = new Dictionary<int, int>(triIndices.Count);
             var localVerts = new List<PrismVertex>(triIndices.Count);
             var localTris = new List<PrismTri>(triIndices.Count);
@@ -738,8 +626,15 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
                 if (c.Height > maxH) maxH = c.Height;
             }
 
-            if (maxH < minHeightTolerance || volSum < minVolumeTolerance || areaSum <= MinPolyArea2D)
+            if (areaSum <= MinPolyArea2D || maxH < minHeightTolerance)
                 return null;
+
+            if (volSum < minVolumeTolerance)
+            {
+                filteredByVolume = true;
+                rawVolume = volSum;
+                return null;
+            }
 
             return new CutFillZoneMesh
             {

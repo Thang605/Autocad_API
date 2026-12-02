@@ -20,6 +20,9 @@ internal static class Program
         Run("7. Điểm chạm 0 ở nội bộ (chóp ngược chạm đáy tại tâm)", TestInteriorZeroPoint);
         Run("8. Hai túi Đắp chạm nhau dọc cạnh 0-chiều-cao (tách vùng sạch)", TestTwoPocketsTouchZeroEdge);
         Run("9. Chia mảnh lưới lớn (>2500 tam giác, max=200/chunk)", TestLargeMeshChunking);
+        Run("10. Hàn đỉnh VN-2000 vượt biên nửa ô (3x3 cell welding)", TestHalfCellBoundaryWelding);
+        Run("11. CompileNonPinched (váy 1mm mặt nghiêng, 100% tam giác)", TestCompileNonPinched);
+        Run("12. SplitChunkIntoSubChunks & lọc thể tích nhiễu MinVolumeTolerance", TestSplitSubChunksAndMicroVolumeFilter);
 
         Console.WriteLine($"\nTổng kết: {_passed} PASS, {_failed} FAIL.");
         return _failed == 0 ? 0 : 1;
@@ -197,6 +200,89 @@ internal static class Program
         AssertTrue(totalChunks > 10, $"Expected >10 chunks, got {totalChunks}");
         AssertNear(sumCutChunkVol, res.TotalCutVolume, 1e-4, "Chunked CutVolume sum");
         AssertNear(sumFillChunkVol, res.TotalFillVolume, 1e-4, "Chunked FillVolume sum");
+    }
+
+    private static void TestHalfCellBoundaryWelding()
+    {
+        const double ox = 410750.0;
+        const double oy = 1323890.0;
+        // Hai ô kề nhau cố ý lệch 1.4e-4 m (vượt qua ranh giới ô 2e-4 m nhưng < WeldEps 2e-4 m)
+        var baseTris = new List<Tri3D>();
+        var compTris = new List<Tri3D>();
+
+        void AddSquare(List<Tri3D> list, double x0, double y0, double x1, double y1, double z)
+        {
+            if (Tri3D.TryCreate(new Pt3(x0, y0, z), new Pt3(x1, y0, z), new Pt3(x1, y1, z), out var t1)) list.Add(t1);
+            if (Tri3D.TryCreate(new Pt3(x0, y0, z), new Pt3(x1, y1, z), new Pt3(x0, y1, z), out var t2)) list.Add(t2);
+        }
+
+        double xMidA = ox + 5.0001001;
+        double xMidB = ox + 5.0002400; // chênh 1.399e-4 m, rơi sang ô lưới kế tiếp
+        AddSquare(baseTris, ox, oy, ox + 10.0, oy + 5.0, 10.0);
+        AddSquare(compTris, ox, oy, xMidA, oy + 5.0, 12.0);
+        AddSquare(compTris, xMidB, oy, ox + 10.0, oy + 5.0, 12.0);
+
+        CutFillAnalysisResult res = CutFillOverlayEngine.Analyze(baseTris, compTris);
+        AssertTrue(res.FillZones.Count == 1, $"Expected 1 welded fill zone across half-cell boundary, got {res.FillZones.Count}");
+        ValidateAllChunks(res, 1e-3);
+    }
+
+    private static void TestCompileNonPinched()
+    {
+        var baseTris = BuildGrid(0, 0, 10, 10, 2, 2, (x, y) => 10.0);
+        var compTris = BuildGrid(0, 0, 10, 10, 2, 2, (x, y) => 5.0 + x);
+        CutFillAnalysisResult res = CutFillOverlayEngine.Analyze(baseTris, compTris);
+
+        AssertTrue(res.CutZones.Count == 1 && res.FillZones.Count == 1, "Expected 1 cut and 1 fill zone");
+
+        var fillChunk = CutFillMeshBuilder.BuildChunks(res.FillZones[0], 0)[0];
+        PolyhedronChunk nonPinched = CutFillMeshBuilder.CompileNonPinched(fillChunk, 0.001);
+
+        int idx = 0;
+        while (idx < nonPinched.FaceStream.Length)
+        {
+            int count = nonPinched.FaceStream[idx++];
+            AssertTrue(count == 3, $"Expected all triangular faces, got {count}");
+            idx += count;
+        }
+
+        ManifoldValidationResult v = CutFillMeshBuilder.ValidateClosedManifold(nonPinched);
+        AssertTrue(v.IsValid, $"Non-pinched chunk invalid: {v.Error}");
+        double relErr = Math.Abs(v.SignedVolume - res.TotalFillVolume) / res.TotalFillVolume;
+        AssertTrue(relErr < 0.005, $"Expected <0.5% diff, got {relErr:P3}");
+    }
+
+    private static void TestSplitSubChunksAndMicroVolumeFilter()
+    {
+        var baseTris = BuildGrid(0, 0, 20, 10, 10, 5, (x, y) => 10.0);
+        var compTris = BuildGrid(0, 0, 20, 10, 10, 5, (x, y) =>
+        {
+            if (x <= 10.0) return 11.0; // Vùng lớn 10x10x1 = 100 m3
+            // Túi nhiễu nhỏ ở góc (18..20, 8..10) nhưng rất mỏng -> < 0.01 m3
+            if (x >= 18.0 && y >= 8.0) return 10.002;
+            return 10.0;
+        });
+
+        CutFillAnalysisResult res = CutFillOverlayEngine.Analyze(
+            baseTris, compTris, null, minHeightTolerance: 0.001, minVolumeTolerance: 0.03);
+
+        AssertTrue(res.FillZones.Count == 1, $"Expected 1 main fill zone, got {res.FillZones.Count}");
+        AssertTrue(res.FilteredMicroZoneCount == 1, $"Expected 1 filtered micro zone, got {res.FilteredMicroZoneCount}");
+
+        var mainChunks = CutFillMeshBuilder.BuildChunks(res.FillZones[0], 0, maxTrianglesPerChunk: 200);
+        AssertTrue(mainChunks.Count >= 1, "Expected >= 1 chunk");
+
+        var subChunks = CutFillMeshBuilder.SplitChunkIntoSubChunks(mainChunks[0]);
+        AssertTrue(subChunks.Count >= 2, $"Expected >= 2 split sub-chunks, got {subChunks.Count}");
+
+        double splitVolSum = 0.0;
+        foreach (PolyhedronChunk sub in subChunks)
+        {
+            ManifoldValidationResult v = CutFillMeshBuilder.ValidateClosedManifold(sub);
+            AssertTrue(v.IsValid, $"Split sub-chunk invalid: {v.Error}");
+            splitVolSum += v.SignedVolume;
+        }
+        AssertNear(splitVolSum, res.TotalFillVolume, 1e-6, "Split sub-chunks sum vs TotalFillVolume");
     }
 
     private static void ValidateAllChunks(CutFillAnalysisResult res, double volumeTol)
