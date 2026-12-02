@@ -451,6 +451,7 @@ namespace MyFirstProject
             Add(A4, "Offset đối tượng sang 2 bên", "AT_Offset_2_Ben", "Offset một đường tim sang cả 2 phía trái và phải với khoảng cách chỉ định");
             Add(A4, "Sao chép dãy đối tượng (Copy Array)", "AT_Copy_Array", "Sao chép và rải đều đối tượng theo khoảng cách hoặc số lượng");
             Add(A4, "Ghi kích thước đường cong (Dim Arc/Curve)", "AT_Dim_Duong_Cong", "Đo và ghi kích thước chiều dài cung cong cho Arc hoặc phân đoạn Polyline");
+            Add(A4, "Gộp nhiều 3D Solid thành 1 khối", "AT_Gop_3D_Solid", "Gộp nhiều khối 3D Solid / Body thành 1 khối 3D Solid duy nhất (hoặc theo từng Layer), tối ưu cây nhị phân, dịch tọa độ VN-2000 và chống treo ACIS");
 
             const string A5 = "AutoCAD — 5. Block & Thư viện mẫu";
             Add(A5, "Tạo Block riêng cho từng đối tượng", "AT_Tao_Block_Tung_Doi_Tuong", "Đóng gói từng đối tượng rời rạc thành một Block độc lập tại tâm của nó");
