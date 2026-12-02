@@ -367,6 +367,7 @@ namespace MyFirstProject
             Add(C6, "Trích xuất 3D Solid KCAĐ từ mặt phẳng", "CTT_Xuat_Solid_KCAD_Tu_Mat_Phang", "Tạo các lớp 3D Solid kết cấu áo đường từ bề mặt TIN Surface và vùng bao");
             Add(C6, "Tạo mặt phẳng (Surface) từ Feature Line", "CTT_Tao_Mat_Phang_Tu_Feature_Line", "Tạo bề mặt TIN Surface từ các đường FeatureLine chọn trên bản vẽ");
             Add(C6, "Tạo khối 3D Solid từ Feature Line", "CT_Tao_3d_Solid_Tu_Feature_Line", "Quét tiết diện hoặc đùn khối 3D Solid dọc theo đường FeatureLine");
+            Add(C6, "Tạo khối đào đắp 3D Solid giữa 2 mặt phẳng", "CTT_Tao_Khoi_Dao_Dap_3D_Solid", "Tạo khối 3D Solid đào (Cut) và đắp (Fill) giữa 2 bề mặt TIN Surface, tách riêng Layer và thống kê thể tích");
 
             const string C7 = "Civil — 7. Điểm (CogoPoint)";
             Add(C7, "Tạo CogoPoint đa nguồn (Form tổng hợp)", "CT_Tao_Cogo_Point_Tong_Hop", "Giao diện tổng hợp tạo CogoPoint từ Text, Circle, Point, Table, Excel...");
