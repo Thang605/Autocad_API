@@ -134,8 +134,8 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
             cboMergeMode = DrawingComboBoxes.CreateDropDown(320);
             cboMergeMode.Items.AddRange(new object[]
             {
-                "Ghép các khối cùng loại liền nhau (Khuyến nghị)",
-                "Gộp toàn bộ Đào thành 1 Solid & toàn bộ Đắp thành 1 Solid",
+                "Ghép các khối cùng loại liền nhau thành 1 khối (Khuyến nghị)",
+                "Gộp toàn bộ Đào thành 1 Solid & toàn bộ Đắp thành 1 Solid (kể cả túi rời)",
                 "Giữ theo từng mảnh lớn (Không Boolean Union)"
             });
             cboMergeMode.SelectedIndex = 0;
@@ -150,10 +150,10 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
             nudMaxTrisPerChunk = FormBuilder.Number(100m, 5000m, 1500m, 0, 250m);
             nudMaxTrisPerChunk.AccessibleName = "Số tam giác tối đa mỗi mảnh Solid";
 
-            nudMaxMergedTris = FormBuilder.Number(500m, 20000m, 3000m, 0, 500m);
+            nudMaxMergedTris = FormBuilder.Number(500m, 200000m, 25000m, 0, 1000m);
             nudMaxMergedTris.AccessibleName = "Số tam giác tối đa mỗi khối sau khi ghép";
 
-            nudMaxMergeSeconds = FormBuilder.Number(5m, 600m, 30m, 0, 10m);
+            nudMaxMergeSeconds = FormBuilder.Number(5m, 600m, 45m, 0, 10m);
             nudMaxMergeSeconds.AccessibleName = "Giới hạn thời gian ghép tối đa (giây)";
 
             chkEnsureLayerColor = FormBuilder.CheckBox(
@@ -172,8 +172,8 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                 .AddRow("Chiều dày tối thiểu (m):", nudMinHeight, null, "Bỏ qua vùng có độ chênh cao cực đại nhỏ hơn ngưỡng này")
                 .AddRow("Thể tích vùng tối thiểu (m³):", nudMinVolume, null, "Loại bỏ các hạt nhiễu li ti ở đường giao 0 có thể tích nhỏ hơn ngưỡng này")
                 .AddRow("Tam giác tối đa / mảnh:", nudMaxTrisPerChunk, null, "Kích thước mỗi mảnh khi chuyển từ lưới sang 3D Solid (mặc định 1500)")
-                .AddRow("Tam giác tối đa / khối sau ghép:", nudMaxMergedTris, null, "Chặn ACIS không ghép khối phình quá lớn gây treo Civil 3D (mặc định 3000)")
-                .AddRow("Giới hạn thời gian ghép (giây):", nudMaxMergeSeconds, null, "Tự dừng ghép thêm khi quá thời gian này, giữ nguyên đủ 100% khối đã tạo")
+                .AddRow("Tam giác tối đa / khối sau ghép:", nudMaxMergedTris, null, "Giới hạn kích thước khối khi ghép chạm (mặc định 25000, có tự bảo vệ tốc độ O(F²))")
+                .AddRow("Giới hạn thời gian ghép (giây):", nudMaxMergeSeconds, null, "Tự dừng ghép thêm khi quá thời gian này (mặc định 45s), giữ nguyên đủ 100% khối đã tạo")
                 .AddFullRow(chkEnsureLayerColor)
                 .AddFullRow(chkClearExistingSolids)
                 .AddFullRow(chkInsertSummaryTable)

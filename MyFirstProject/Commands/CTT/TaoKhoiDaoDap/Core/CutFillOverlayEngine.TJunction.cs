@@ -48,6 +48,14 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
                     double c2 = (vv.X - vw.X) * (vo.Y - vu.Y) - (vv.Y - vw.Y) * (vo.X - vw.X);
                     if (c1 <= 1e-11 || c2 <= 1e-11) continue;
 
+                    double maxEdge1 = MaxEdge2D(vu, vw, vo);
+                    double maxEdge2 = MaxEdge2D(vw, vv, vo);
+                    if (maxEdge1 <= 1e-8 || maxEdge2 <= 1e-8 ||
+                        (c1 / maxEdge1) <= 1e-5 || (c2 / maxEdge2) <= 1e-5)
+                    {
+                        continue;
+                    }
+
                     acc.Triangles[triIdx] = new PrismTri(u, splitVert, opp);
                     acc.Triangles.Add(new PrismTri(splitVert, v, opp));
                     splitTri.Add(triIdx);
@@ -157,6 +165,14 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
             }
 
             return bestIdx;
+        }
+
+        private static double MaxEdge2D(PrismVertex a, PrismVertex b, PrismVertex c)
+        {
+            double d0 = Math.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Y - a.Y) * (b.Y - a.Y));
+            double d1 = Math.Sqrt((c.X - b.X) * (c.X - b.X) + (c.Y - b.Y) * (c.Y - b.Y));
+            double d2 = Math.Sqrt((a.X - c.X) * (a.X - c.X) + (a.Y - c.Y) * (a.Y - c.Y));
+            return Math.Max(d0, Math.Max(d1, d2));
         }
     }
 }

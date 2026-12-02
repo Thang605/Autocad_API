@@ -40,8 +40,8 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
         public double MinHeightTolerance { get; set; } = 0.001;
         public double MinVolumeTolerance { get; set; } = 0.01;
         public int MaxTrianglesPerChunk { get; set; } = 1500;
-        public int MaxTrianglesPerMergedSolid { get; set; } = 3000;
-        public int MaxMergeSeconds { get; set; } = 30;
+        public int MaxTrianglesPerMergedSolid { get; set; } = 25000;
+        public int MaxMergeSeconds { get; set; } = 45;
 
         public bool InsertSummaryTable { get; set; } = false;
         public bool ZoomAndSelectAfterRun { get; set; } = true;
@@ -87,5 +87,18 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
         public bool MergeTimeLimitReached { get; init; }
         public List<string> Warnings { get; init; } = new List<string>();
         public double ElapsedSeconds { get; init; }
+        public double LoadSeconds { get; init; }
+        public double OverlaySeconds { get; init; }
+        public double BuildMeshSeconds { get; init; }
+        public double ConvertSolidSeconds { get; init; }
+        public double MergeSeconds { get; init; }
+        public double AppendSeconds { get; init; }
+        public int ConvertCallCount { get; init; }
+        public int ConvertFallbackSplitCount { get; init; }
+        public double MaxSingleConvertSeconds { get; init; }
+        public int MergeSuccessCount { get; init; }
+        public int MergeDisjointFastCount { get; init; }
+        public int MergeSkippedByGuardCount { get; init; }
+        public double MaxSingleMergeSeconds { get; init; }
     }
 }

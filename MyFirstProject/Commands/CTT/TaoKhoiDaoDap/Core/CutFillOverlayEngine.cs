@@ -268,7 +268,7 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
                 PrismVertex a = Vertices[i0];
                 PrismVertex b = Vertices[i1];
                 PrismVertex c = Vertices[i2];
-                if (!IsValidCcwTriangle(a, b, c, minHeightOverBase: 1e-6)) return;
+                if (!IsValidCcwTriangle(a, b, c, minHeightOverBase: 2e-5)) return;
 
                 Triangles.Add(new PrismTri(i0, i1, i2));
             }

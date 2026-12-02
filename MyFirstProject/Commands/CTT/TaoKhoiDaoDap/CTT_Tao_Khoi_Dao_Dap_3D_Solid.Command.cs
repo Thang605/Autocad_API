@@ -70,6 +70,10 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                 ed.WriteMessage($"\n  • ĐÀO (Cut):  {res.CutZoneCount} vùng | {cutCountInfo} | Diện tích: {res.CutArea:N2} m² | Giải tích: {res.AnalyticalCutVolume:N3} m³ | 3D Solid: {res.ActualSolidCutVolume:N3} m³");
                 ed.WriteMessage($"\n  • ĐẮP (Fill): {res.FillZoneCount} vùng | {fillCountInfo} | Diện tích: {res.FillArea:N2} m² | Giải tích: {res.AnalyticalFillVolume:N3} m³ | 3D Solid: {res.ActualSolidFillVolume:N3} m³");
                 ed.WriteMessage($"\n  • Chênh lệch (Đắp - Đào): {(res.ActualSolidFillVolume - res.ActualSolidCutVolume):+#,##0.000;-#,##0.000;0.000} m³");
+                ed.WriteMessage(
+                    $"\n  • Thời gian xử lý: Đọc mặt {res.LoadSeconds:F2}s | Chồng xếp 2D {res.OverlaySeconds:F2}s | " +
+                    $"Lưới khối {res.BuildMeshSeconds:F2}s | Dựng Solid {res.ConvertSolidSeconds:F2}s ({res.ConvertCallCount} lần, tách {res.ConvertFallbackSplitCount}, max {res.MaxSingleConvertSeconds:F2}s) | " +
+                    $"Ghép {res.MergeSeconds:F2}s (chạm {res.MergeSuccessCount}, rời {res.MergeDisjointFastCount}, chắn {res.MergeSkippedByGuardCount}, max {res.MaxSingleMergeSeconds:F2}s) | Ghi DWG {res.AppendSeconds:F2}s");
                 if (res.ClearedOldSolidCount > 0)
                 {
                     ed.WriteMessage($"\n  • Đã xóa {res.ClearedOldSolidCount} khối 3D Solid cũ trên Layer đích.");

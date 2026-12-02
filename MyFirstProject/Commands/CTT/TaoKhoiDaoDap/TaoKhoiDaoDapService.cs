@@ -95,31 +95,38 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
             Point3d? tableInsertPoint = null)
         {
             Stopwatch sw = Stopwatch.StartNew();
+            Stopwatch loadSw = Stopwatch.StartNew();
             if (!TryLoadInputs(db, options, out List<Tri3D> baseTris, out List<Tri3D> compTris,
                     out List<IReadOnlyList<Pt2>>? boundaries, out string error))
             {
                 return new CutFillExecutionResult { Success = false, Message = error };
             }
+            loadSw.Stop();
 
+            Stopwatch overlaySw = Stopwatch.StartNew();
             CutFillAnalysisResult analysis = CutFillOverlayEngine.Analyze(
                 baseTris,
                 compTris,
                 boundaries,
                 options.MinHeightTolerance,
                 options.MinVolumeTolerance);
+            overlaySw.Stop();
 
             if (analysis.CutZones.Count == 0 && analysis.FillZones.Count == 0)
             {
                 return new CutFillExecutionResult
                 {
                     Success = false,
-                    Message = "Không phát hiện khối Đào hoặc Đắp nào vượt ngưỡng chiều dày / thể tích tối thiểu trong vùng chồng lấn."
+                    Message = "Không phát hiện khối Đào hoặc Đắp nào vượt ngưỡng chiều dày / thể tích tối thiểu trong vùng chồng lấn.",
+                    LoadSeconds = loadSw.Elapsed.TotalSeconds,
+                    OverlaySeconds = overlaySw.Elapsed.TotalSeconds
                 };
             }
 
             var cutIds = new List<ObjectId>();
             var fillIds = new List<ObjectId>();
             var warnings = new List<string>();
+            var telemetry = new PhaseTelemetry();
             int failedChunks = 0;
             int preMergeCutCount = 0;
             int preMergeFillCount = 0;
@@ -164,7 +171,7 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                     }
 
                     double totalMergeBudgetSec = Math.Max(1.0, options.MaxMergeSeconds);
-                    Stopwatch mergeBudgetSw = Stopwatch.StartNew();
+                    double usedMergeBudgetSec = 0.0;
 
                     if (!cutLayerId.IsNull)
                     {
@@ -172,19 +179,22 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                         actualCutVol = BuildAndAppendTypeSolids(
                             db, tr, modelSpace, analysis.CutZones, cutLayerId,
                             options.MaxTrianglesPerChunk, options.MergeMode, options.MaxTrianglesPerMergedSolid, cutBudget,
-                            cutIds, warnings, ref failedChunks, out preMergeCutCount,
-                            out cancelledInBuild, ref cancelledInMerge, ref mergeTimeLimitReached, pm);
+                            cutIds, warnings, telemetry, ref failedChunks, out preMergeCutCount,
+                            out cancelledInBuild, ref cancelledInMerge, ref mergeTimeLimitReached,
+                            out double cutMergeSec, pm);
+                        usedMergeBudgetSec += cutMergeSec;
                     }
 
                     if (!cancelledInBuild && !fillLayerId.IsNull)
                     {
-                        double remainingSec = Math.Max(1.0, totalMergeBudgetSec - mergeBudgetSw.Elapsed.TotalSeconds);
+                        double remainingSec = Math.Max(1.0, totalMergeBudgetSec - usedMergeBudgetSec);
                         if (!cutLayerId.IsNull && cancelledInMerge) remainingSec = 0.0;
                         actualFillVol = BuildAndAppendTypeSolids(
                             db, tr, modelSpace, analysis.FillZones, fillLayerId,
                             options.MaxTrianglesPerChunk, options.MergeMode, options.MaxTrianglesPerMergedSolid, remainingSec,
-                            fillIds, warnings, ref failedChunks, out preMergeFillCount,
-                            out cancelledInBuild, ref cancelledInMerge, ref mergeTimeLimitReached, pm);
+                            fillIds, warnings, telemetry, ref failedChunks, out preMergeFillCount,
+                            out cancelledInBuild, ref cancelledInMerge, ref mergeTimeLimitReached,
+                            out _, pm);
                     }
 
                     if (cancelledInBuild)
@@ -195,7 +205,16 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                             Success = false,
                             CancelledByUser = true,
                             Message = "Đã hủy tạo khối 3D Solid theo yêu cầu (nhấn ESC); bản vẽ giữ nguyên.",
-                            ElapsedSeconds = sw.Elapsed.TotalSeconds
+                            ElapsedSeconds = sw.Elapsed.TotalSeconds,
+                            LoadSeconds = loadSw.Elapsed.TotalSeconds,
+                            OverlaySeconds = overlaySw.Elapsed.TotalSeconds,
+                            BuildMeshSeconds = telemetry.BuildMeshSeconds,
+                            ConvertSolidSeconds = telemetry.ConvertSolidSeconds,
+                            MergeSeconds = telemetry.MergeSeconds,
+                            AppendSeconds = telemetry.AppendSeconds,
+                            ConvertCallCount = telemetry.ConvertCallCount,
+                            ConvertFallbackSplitCount = telemetry.ConvertFallbackSplitCount,
+                            MaxSingleConvertSeconds = telemetry.MaxSingleConvertSeconds
                         };
                     }
 
@@ -283,7 +302,20 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                 CancelledByUser = cancelledInMerge,
                 MergeTimeLimitReached = mergeTimeLimitReached,
                 Warnings = warnings,
-                ElapsedSeconds = sw.Elapsed.TotalSeconds
+                ElapsedSeconds = sw.Elapsed.TotalSeconds,
+                LoadSeconds = loadSw.Elapsed.TotalSeconds,
+                OverlaySeconds = overlaySw.Elapsed.TotalSeconds,
+                BuildMeshSeconds = telemetry.BuildMeshSeconds,
+                ConvertSolidSeconds = telemetry.ConvertSolidSeconds,
+                MergeSeconds = telemetry.MergeSeconds,
+                AppendSeconds = telemetry.AppendSeconds,
+                ConvertCallCount = telemetry.ConvertCallCount,
+                ConvertFallbackSplitCount = telemetry.ConvertFallbackSplitCount,
+                MaxSingleConvertSeconds = telemetry.MaxSingleConvertSeconds,
+                MergeSuccessCount = telemetry.MergeSuccessCount,
+                MergeDisjointFastCount = telemetry.MergeDisjointFastCount,
+                MergeSkippedByGuardCount = telemetry.MergeSkippedByGuardCount,
+                MaxSingleMergeSeconds = telemetry.MaxSingleMergeSeconds
             };
         }
 

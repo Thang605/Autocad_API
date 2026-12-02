@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
@@ -14,17 +15,36 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
 {
     internal static partial class TaoKhoiDaoDapService
     {
+        private const double NonPinchedEdgeThicknessMeters = 0.001;
+
+        internal sealed class PhaseTelemetry
+        {
+            public double BuildMeshSeconds;
+            public double ConvertSolidSeconds;
+            public double MergeSeconds;
+            public double AppendSeconds;
+            public int ConvertCallCount;
+            public int ConvertFallbackSplitCount;
+            public double MaxSingleConvertSeconds;
+            public int MergeSuccessCount;
+            public int MergeDisjointFastCount;
+            public int MergeSkippedByGuardCount;
+            public double MaxSingleMergeSeconds;
+        }
+
         internal sealed class BuiltSolidItem
         {
             public Solid3d Solid;
             public int ZoneIndex;
             public int TriangleCount;
+            public EdgeKey2D[] BoundaryEdgeKeys;
 
-            public BuiltSolidItem(Solid3d solid, int zoneIndex, int triangleCount)
+            public BuiltSolidItem(Solid3d solid, int zoneIndex, int triangleCount, EdgeKey2D[]? boundaryEdgeKeys = null)
             {
                 Solid = solid;
                 ZoneIndex = zoneIndex;
                 TriangleCount = triangleCount;
+                BoundaryEdgeKeys = boundaryEdgeKeys ?? Array.Empty<EdgeKey2D>();
             }
         }
 
@@ -52,15 +72,19 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
             double maxMergeSeconds,
             List<ObjectId> createdIds,
             List<string> warnings,
+            PhaseTelemetry telemetry,
             ref int failedChunks,
             out int preMergeCount,
             out bool cancelledInBuild,
             ref bool cancelledInMerge,
             ref bool mergeTimeLimitReached,
+            out double phaseMergeSeconds,
             ProgressMeter? progress = null)
         {
             cancelledInBuild = false;
+            phaseMergeSeconds = 0.0;
             var builtItems = new List<BuiltSolidItem>();
+            int effectiveMaxChunkTris = Math.Max(100, maxTrianglesPerChunk);
 
             for (int z = 0; z < zones.Count; z++)
             {
@@ -72,7 +96,17 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                     return 0.0;
                 }
 
-                List<PolyhedronChunk> chunks = CutFillMeshBuilder.BuildChunks(zones[z], z, maxTrianglesPerChunk);
+                Stopwatch meshSw = Stopwatch.StartNew();
+                List<PolyhedronChunk> chunks = CutFillMeshBuilder.BuildChunks(
+                    zones[z],
+                    z,
+                    effectiveMaxChunkTris,
+                    preventZeroPinch: true,
+                    minEdgeThickness: NonPinchedEdgeThicknessMeters,
+                    resolvePinchByVertexSplit: true);
+                meshSw.Stop();
+                telemetry.BuildMeshSeconds += meshSw.Elapsed.TotalSeconds;
+
                 for (int c = 0; c < chunks.Count; c++)
                 {
                     if (IsUserCancelled())
@@ -83,7 +117,9 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                         return 0.0;
                     }
 
-                    CreateSolidsRecursive(chunks[c], builtItems, warnings, ref failedChunks, ref cancelledInBuild);
+                    CreateSolidsRecursive(
+                        chunks[c], builtItems, warnings, telemetry,
+                        ref effectiveMaxChunkTris, ref failedChunks, ref cancelledInBuild);
                     if (cancelledInBuild)
                     {
                         DisposeBuiltItems(builtItems);
@@ -96,22 +132,31 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
 
             preMergeCount = builtItems.Count;
 
-            if (builtItems.Count > 1 && maxMergeSeconds > 0.05 && !cancelledInMerge && !mergeTimeLimitReached)
+            if (builtItems.Count > 1 && maxMergeSeconds > 0.05 && !cancelledInMerge &&
+                mergeMode != CutFillSolidMergeMode.Chunked)
             {
+                Stopwatch mergeSw = Stopwatch.StartNew();
                 if (mergeMode == CutFillSolidMergeMode.UnionAdjacent)
                 {
-                    builtItems = UnionAdjacentSolids(
-                        builtItems, 0.01, requireSingleBody: true, maxMergedTriangles, maxMergeSeconds,
-                        warnings, ref cancelledInMerge, ref mergeTimeLimitReached, progress);
+                    if (!mergeTimeLimitReached)
+                    {
+                        builtItems = UnionAdjacentSolids(
+                            builtItems, 0.01, requireSingleBody: true, maxMergedTriangles, maxMergeSeconds,
+                            warnings, telemetry, ref cancelledInMerge, ref mergeTimeLimitReached, progress);
+                    }
                 }
                 else if (mergeMode == CutFillSolidMergeMode.UnionAllByType)
                 {
                     builtItems = UnionAllSolids(
                         builtItems, maxMergedTriangles, maxMergeSeconds,
-                        warnings, ref cancelledInMerge, ref mergeTimeLimitReached, progress);
+                        warnings, telemetry, ref cancelledInMerge, ref mergeTimeLimitReached, progress);
                 }
+                mergeSw.Stop();
+                phaseMergeSeconds = mergeSw.Elapsed.TotalSeconds;
+                telemetry.MergeSeconds += phaseMergeSeconds;
             }
 
+            Stopwatch appendSw = Stopwatch.StartNew();
             double actualVolume = 0.0;
             for (int i = 0; i < builtItems.Count; i++)
             {
@@ -119,17 +164,19 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                 Solid3d solid = item.Solid;
                 try
                 {
-                    // Tránh gọi CleanBody trên khối TIN quá lớn để không làm chậm ACIS
-                    if (item.TriangleCount <= 1500)
+                    double vol = 0.0;
+                    try { vol = solid.MassProperties.Volume; } catch { }
+                    if (vol <= 1e-10)
                     {
-                        try { solid.CleanBody(); } catch { }
+                        solid.Dispose();
+                        continue;
                     }
+
                     solid.SetDatabaseDefaults(db);
                     solid.LayerId = layerId;
                     solid.ColorIndex = 256;
 
-                    try { actualVolume += solid.MassProperties.Volume; } catch { }
-
+                    actualVolume += vol;
                     ObjectId id = modelSpace.AppendEntity(solid);
                     tr.AddNewlyCreatedDBObject(solid, true);
                     createdIds.Add(id);
@@ -140,6 +187,8 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                     solid.Dispose();
                 }
             }
+            appendSw.Stop();
+            telemetry.AppendSeconds += appendSw.Elapsed.TotalSeconds;
 
             return actualVolume;
         }
@@ -157,6 +206,8 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
             PolyhedronChunk chunk,
             List<BuiltSolidItem> output,
             List<string> warnings,
+            PhaseTelemetry telemetry,
+            ref int effectiveMaxChunkTris,
             ref int failedChunks,
             ref bool cancelled)
         {
@@ -166,27 +217,24 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                 return;
             }
 
-            if (TryCreateSolidFromSubDMesh(chunk, out Solid3d? solid) && solid != null)
+            if (TryCreateSolidFromSubDMesh(chunk, telemetry, ref effectiveMaxChunkTris, out Solid3d? solid) && solid != null)
             {
-                output.Add(new BuiltSolidItem(solid, chunk.ZoneIndex, chunk.SourceTriangles.Count));
+                output.Add(new BuiltSolidItem(solid, chunk.ZoneIndex, chunk.SourceTriangles.Count, chunk.BoundaryEdgeKeys));
                 return;
             }
 
             if (chunk.SourceTriangles.Count > 1)
             {
-                PolyhedronChunk nonPinched = CutFillMeshBuilder.CompileNonPinched(chunk, 0.001);
-                if (TryCreateSolidFromSubDMesh(nonPinched, out Solid3d? skirtSolid) && skirtSolid != null)
-                {
-                    output.Add(new BuiltSolidItem(skirtSolid, chunk.ZoneIndex, chunk.SourceTriangles.Count));
-                    return;
-                }
-
-                List<PolyhedronChunk> subChunks = CutFillMeshBuilder.SplitChunkIntoSubChunks(chunk);
+                telemetry.ConvertFallbackSplitCount++;
+                List<PolyhedronChunk> subChunks = CutFillMeshBuilder.SplitChunkIntoSubChunks(
+                    chunk, preventZeroPinch: true, minEdgeThickness: NonPinchedEdgeThicknessMeters);
                 if (subChunks.Count > 0)
                 {
                     for (int i = 0; i < subChunks.Count; i++)
                     {
-                        CreateSolidsRecursive(subChunks[i], output, warnings, ref failedChunks, ref cancelled);
+                        CreateSolidsRecursive(
+                            subChunks[i], output, warnings, telemetry,
+                            ref effectiveMaxChunkTris, ref failedChunks, ref cancelled);
                         if (cancelled) return;
                     }
                     return;
@@ -195,7 +243,7 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
 
             if (TryCreateSingleTrianglePrismBySlice(chunk, out Solid3d? sliced) && sliced != null)
             {
-                output.Add(new BuiltSolidItem(sliced, chunk.ZoneIndex, 1));
+                output.Add(new BuiltSolidItem(sliced, chunk.ZoneIndex, 1, chunk.BoundaryEdgeKeys));
                 return;
             }
 
@@ -203,7 +251,11 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
             warnings.Add($"Bỏ qua 1 mảnh tam giác đơn tại vùng {chunk.ZoneIndex + 1} do không thể dựng 3D Solid kín.");
         }
 
-        private static bool TryCreateSolidFromSubDMesh(PolyhedronChunk chunk, out Solid3d? solid)
+        private static bool TryCreateSolidFromSubDMesh(
+            PolyhedronChunk chunk,
+            PhaseTelemetry telemetry,
+            ref int effectiveMaxChunkTris,
+            out Solid3d? solid)
         {
             solid = null;
             if (chunk.LocalVertices.Length < 4 || chunk.FaceStream.Length == 0) return false;
@@ -224,6 +276,7 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                 faces.Add(chunk.FaceStream[i]);
             }
 
+            Stopwatch convSw = Stopwatch.StartNew();
             try
             {
                 using var mesh = new SubDMesh();
@@ -231,11 +284,24 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
 
                 // Luôn dùng optimize = false để tránh ACIS chạy thuật toán gộp mặt O(F^2) gây treo trên lưới TIN cong.
                 solid = mesh.ConvertToSolid(false, false);
-                if (solid == null) return false;
+                convSw.Stop();
 
-                if (solid.MassProperties.Volume <= 1e-10)
+                double elapsedSec = convSw.Elapsed.TotalSeconds;
+                telemetry.ConvertSolidSeconds += elapsedSec;
+                telemetry.ConvertCallCount++;
+                if (elapsedSec > telemetry.MaxSingleConvertSeconds)
                 {
-                    solid.Dispose();
+                    telemetry.MaxSingleConvertSeconds = elapsedSec;
+                }
+
+                if (chunk.SourceTriangles.Count >= 800 && elapsedSec > 2.5 && effectiveMaxChunkTris > 600)
+                {
+                    effectiveMaxChunkTris = Math.Max(600, effectiveMaxChunkTris * 2 / 3);
+                }
+
+                if (solid == null || solid.IsNull || !HasValidExtents(solid))
+                {
+                    solid?.Dispose();
                     solid = null;
                     return false;
                 }
@@ -245,8 +311,32 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
             }
             catch
             {
+                convSw.Stop();
+                double elapsedSec = convSw.Elapsed.TotalSeconds;
+                telemetry.ConvertSolidSeconds += elapsedSec;
+                telemetry.ConvertCallCount++;
+                if (elapsedSec > telemetry.MaxSingleConvertSeconds)
+                {
+                    telemetry.MaxSingleConvertSeconds = elapsedSec;
+                }
+
                 solid?.Dispose();
                 solid = null;
+                return false;
+            }
+        }
+
+        private static bool HasValidExtents(Solid3d solid)
+        {
+            try
+            {
+                Extents3d ext = solid.GeometricExtents;
+                return ext.MaxPoint.X > ext.MinPoint.X ||
+                       ext.MaxPoint.Y > ext.MinPoint.Y ||
+                       ext.MaxPoint.Z > ext.MinPoint.Z;
+            }
+            catch
+            {
                 return false;
             }
         }
@@ -317,7 +407,7 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap
                     using var botPlane = new Plane(b0, botN.GetNormal());
                     solid.Slice(botPlane);
 
-                    if (solid.MassProperties.Volume <= 1e-10)
+                    if (!HasValidExtents(solid))
                     {
                         solid.Dispose();
                         solid = null;

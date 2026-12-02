@@ -47,17 +47,27 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
         public static List<PolyhedronChunk> BuildChunks(
             CutFillZoneMesh zone,
             int zoneIndex,
-            int maxTrianglesPerChunk = 600)
+            int maxTrianglesPerChunk = 600,
+            bool preventZeroPinch = false,
+            double minEdgeThickness = 0.001,
+            bool resolvePinchByVertexSplit = true)
         {
             var chunks = new List<PolyhedronChunk>();
             if (zone.Triangles.Count == 0) return chunks;
 
             maxTrianglesPerChunk = Math.Max(1, maxTrianglesPerChunk);
 
-            var allIndices = new List<int>(zone.Triangles.Count);
-            for (int i = 0; i < zone.Triangles.Count; i++) allIndices.Add(i);
+            var workVerts = new List<PrismVertex>(zone.Vertices);
+            var workTris = new List<PrismTri>(zone.Triangles);
+            if (resolvePinchByVertexSplit)
+            {
+                ResolvePinchVerticesInPlace(workVerts, workTris);
+            }
 
-            List<List<int>> components = PartitionEdgeConnected(zone.Vertices, zone.Triangles, allIndices);
+            var allIndices = new List<int>(workTris.Count);
+            for (int i = 0; i < workTris.Count; i++) allIndices.Add(i);
+
+            List<List<int>> components = PartitionEdgeConnected(workVerts, workTris, allIndices);
             var bounded = new List<List<int>>(components.Count);
 
             foreach (List<int> comp in components)
@@ -68,23 +78,25 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
                 }
                 else
                 {
-                    SplitSpatially(zone.Vertices, zone.Triangles, comp, maxTrianglesPerChunk, bounded, depth: 0);
+                    SplitSpatially(workVerts, workTris, comp, maxTrianglesPerChunk, bounded, depth: 0);
                 }
             }
 
             var manifoldChunks = new List<List<int>>(bounded.Count);
             foreach (List<int> chunk in bounded)
             {
-                SplitPinchVerticesRecursive(zone.Vertices, zone.Triangles, chunk, manifoldChunks, depth: 0);
+                SplitPinchVerticesRecursive(workVerts, workTris, chunk, manifoldChunks, depth: 0);
             }
 
             manifoldChunks = CoalesceSmallAdjacentChunks(
-                zone.Vertices, zone.Triangles, manifoldChunks, maxTrianglesPerChunk);
+                workVerts, workTris, manifoldChunks, maxTrianglesPerChunk);
 
             foreach (List<int> triList in manifoldChunks)
             {
                 if (triList.Count == 0) continue;
-                chunks.Add(CompileChunk(zone.Vertices, zone.Triangles, triList, zone.IsCut, zoneIndex));
+                chunks.Add(CompileChunk(
+                    workVerts, workTris, triList, zone.IsCut, zoneIndex,
+                    preventZeroPinch, minEdgeThickness));
             }
 
             return chunks;
@@ -105,7 +117,10 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
                 minEdgeThickness: minEdgeThickness);
         }
 
-        public static List<PolyhedronChunk> SplitChunkIntoSubChunks(PolyhedronChunk chunk)
+        public static List<PolyhedronChunk> SplitChunkIntoSubChunks(
+            PolyhedronChunk chunk,
+            bool preventZeroPinch = false,
+            double minEdgeThickness = 0.001)
         {
             var result = new List<PolyhedronChunk>();
             int triCount = chunk.SourceTriangles.Count;
@@ -135,7 +150,9 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
             foreach (List<int> triList in subGroups)
             {
                 if (triList.Count == 0) continue;
-                result.Add(CompileChunk(chunk.SourceVertices, chunk.SourceTriangles, triList, chunk.IsCut, chunk.ZoneIndex));
+                result.Add(CompileChunk(
+                    chunk.SourceVertices, chunk.SourceTriangles, triList, chunk.IsCut, chunk.ZoneIndex,
+                    preventZeroPinch, minEdgeThickness));
             }
             return result;
         }
@@ -652,6 +669,7 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
                 faces.Add(botIdx[t.V1]);
             }
 
+            var boundaryEdgeKeys = new List<EdgeKey2D>(boundaryEdges.Count);
             for (int i = 0; i < boundaryEdges.Count; i++)
             {
                 int u = boundaryEdges[i].From;
@@ -659,16 +677,19 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
                 bool zU = isPinchedZero[u];
                 bool zV = isPinchedZero[v];
 
+                if (IsConnectableEdge(srcVertices, u, v))
+                {
+                    PrismVertex su = srcVertices[u];
+                    PrismVertex sv = srcVertices[v];
+                    boundaryEdgeKeys.Add(new EdgeKey2D(su.X, su.Y, sv.X, sv.Y));
+                }
+
                 if (!zU && !zV)
                 {
-                    // Tam giác hóa mặt thành bên để đảm bảo mọi mặt trong SubDMesh phẳng tuyệt đối.
-                    faces.Add(3);
+                    // Mặt đứng tạo bởi cạnh biên nối 2 đoạn thẳng đứng song song luôn đồng phẳng tuyệt đối -> dùng 1 tứ giác để giảm nửa số mặt ACIS và bỏ đường chéo chữ X khi ghép.
+                    faces.Add(4);
                     faces.Add(topIdx[u]);
                     faces.Add(botIdx[u]);
-                    faces.Add(botIdx[v]);
-
-                    faces.Add(3);
-                    faces.Add(topIdx[u]);
                     faces.Add(botIdx[v]);
                     faces.Add(topIdx[v]);
                 }
@@ -695,6 +716,7 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
                 Origin = origin,
                 LocalVertices = localVerts.ToArray(),
                 FaceStream = faces.ToArray(),
+                BoundaryEdgeKeys = boundaryEdgeKeys.ToArray(),
                 SourceVertices = srcVertices,
                 SourceTriangles = srcTriangles,
                 AnalyticalVolume = analyticalVol

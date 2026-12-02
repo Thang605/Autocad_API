@@ -132,6 +132,46 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
         }
     }
 
+    /// <summary>
+    /// Khóa cạnh biên 2D vô hướng lượng tử hóa (độ phân giải 0.1 mm) dùng để khớp nhanh các mảnh Solid liền kề.
+    /// </summary>
+    public readonly struct EdgeKey2D : IEquatable<EdgeKey2D>
+    {
+        private const double Scale = 10000.0;
+
+        public readonly long Ax;
+        public readonly long Ay;
+        public readonly long Bx;
+        public readonly long By;
+
+        public EdgeKey2D(double x0, double y0, double x1, double y1)
+        {
+            long qx0 = (long)Math.Round(x0 * Scale);
+            long qy0 = (long)Math.Round(y0 * Scale);
+            long qx1 = (long)Math.Round(x1 * Scale);
+            long qy1 = (long)Math.Round(y1 * Scale);
+
+            if (qx0 < qx1 || (qx0 == qx1 && qy0 <= qy1))
+            {
+                Ax = qx0;
+                Ay = qy0;
+                Bx = qx1;
+                By = qy1;
+            }
+            else
+            {
+                Ax = qx1;
+                Ay = qy1;
+                Bx = qx0;
+                By = qy0;
+            }
+        }
+
+        public bool Equals(EdgeKey2D other) => Ax == other.Ax && Ay == other.Ay && Bx == other.Bx && By == other.By;
+        public override bool Equals(object? obj) => obj is EdgeKey2D other && Equals(other);
+        public override int GetHashCode() => HashCode.Combine(Ax, Ay, Bx, By);
+    }
+
     public sealed class CutFillZoneMesh
     {
         public bool IsCut { get; init; }
@@ -149,6 +189,7 @@ namespace MyFirstProject.Commands.CTT.TaoKhoiDaoDap.Core
         public Pt3 Origin { get; init; }
         public Pt3[] LocalVertices { get; init; } = Array.Empty<Pt3>();
         public int[] FaceStream { get; init; } = Array.Empty<int>();
+        public EdgeKey2D[] BoundaryEdgeKeys { get; init; } = Array.Empty<EdgeKey2D>();
         public List<PrismVertex> SourceVertices { get; init; } = new List<PrismVertex>();
         public List<PrismTri> SourceTriangles { get; init; } = new List<PrismTri>();
         public double AnalyticalVolume { get; init; }
