@@ -33,6 +33,12 @@ if (Test-Path (Join-Path $repoRoot '.git') -PathType Leaf) {
 $projectDir = "$repoRoot\MyFirstProject"
 $csproj = "$projectDir\MyFirstProject.csproj"
 
+# Build the out-of-process AI/MCP host separately from the CAD plugin.
+$assistantProject = Join-Path $repoRoot 'Assistant/Host/Civil3D.Assistant.Host.csproj'
+$assistantOutput = Join-Path $buildRoot 'MyFirstProject/bin/Debug/AssistantHost'
+& $dotnetExe publish $assistantProject -c Debug --no-self-contained -o $assistantOutput "/p:CadBuildRoot=$buildRoot" /nowarn:NU1510
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
 # Generate unique assembly name
 $randomName = [System.IO.Path]::GetRandomFileName().Replace(".", "")
 $uniqueAssemblyName = "Civil3D_Tools_$randomName"

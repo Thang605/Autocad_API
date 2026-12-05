@@ -500,7 +500,7 @@ namespace Civil3DCsharp
                     ExpectedRevision = expectedRevision,
                     IsMutation = isMutation,
                     RequiresUndoCommandContext = isMutation && path != "/lisp" && path != "/export-pdf",
-                    StrictDocumentMatch = isMutation,
+                    StrictDocumentMatch = isMutation || path.StartsWith("/assistant/", StringComparison.Ordinal),
                     TrackInJournal = isMutation
                 };
 
@@ -508,6 +508,18 @@ namespace Civil3DCsharp
                 if (path == "/status")
                 {
                     dispatched = await ExecuteViaGateAsync(dispatchOpt, BuildStatusPayload, bridgeCt).ConfigureAwait(false);
+                }
+                else if (path == "/assistant/context")
+                {
+                    dispatched = await ExecuteViaGateAsync(dispatchOpt, BuildAssistantContext, bridgeCt).ConfigureAwait(false);
+                }
+                else if (path == "/assistant/profile")
+                {
+                    dispatched = await ExecuteViaGateAsync(dispatchOpt, doc => ReadAssistantProfile(doc, root), bridgeCt).ConfigureAwait(false);
+                }
+                else if (path == "/assistant/profile-shift")
+                {
+                    dispatched = await ExecuteViaGateAsync(dispatchOpt, doc => ShiftAssistantProfile(doc, root), bridgeCt).ConfigureAwait(false);
                 }
                 else if (path == "/civil")
                 {
@@ -595,7 +607,8 @@ namespace Civil3DCsharp
 
         private static bool IsSupportedRoute(string path, string method)
         {
-            return (path == "/status" && (method == "GET" || method == "POST")) ||
+            return ((path is "/assistant/context" or "/assistant/profile" or "/assistant/profile-shift") && method == "POST") ||
+                   (path == "/status" && (method == "GET" || method == "POST")) ||
                    (path == "/inspect" && (method == "GET" || method == "POST")) ||
                    (path == "/civil" && (method == "GET" || method == "POST")) ||
                    (path == "/clear" && method == "POST") ||

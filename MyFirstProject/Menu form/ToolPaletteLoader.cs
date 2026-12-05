@@ -458,6 +458,7 @@ namespace MyFirstProject
 
                     domain.SetData(PaletteSetDomainKey, sharedPs);
                 }
+                Assistant.AssistantPalette.Attach(_paletteSet!);
             }
         }
 

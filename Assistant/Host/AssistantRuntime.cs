@@ -1,0 +1,89 @@
+using System.Text.Json.Nodes;
+
+namespace Civil3D.Assistant.Host;
+
+public sealed class AssistantRuntime(AssistantSettings settings, string settingsPath, int pid, HttpClient http,
+    string? sessionDirectory = null, string? journalDirectory = null)
+{
+    private readonly object _outputLock = new();
+    private McpConnection? _tools;
+    private Conversation? _conversation;
+    private CancellationTokenSource? _activeCancellation;
+    private Task _active = Task.CompletedTask;
+
+    public async Task RunAsync()
+    {
+        Emit(new() { ["type"] = "ready", ["text"] = "Trợ lý sẵn sàng. Kết nối để đọc ngữ cảnh Civil 3D." });
+        try
+        {
+            while (await Console.In.ReadLineAsync() is { } line)
+            {
+                JsonObject request;
+                try
+                {
+                    if (line.Length > 20000) throw new ArgumentException("Yêu cầu quá dài.");
+                    request = JsonData.Object(line);
+                }
+                catch (Exception) { EmitError("Yêu cầu giao diện không hợp lệ."); continue; }
+                string action = request.Text("action");
+                if (action == "cancel") { _activeCancellation?.Cancel(); continue; }
+                if (!_active.IsCompleted) { EmitError("Đang xử lý; chờ kết quả hoặc bấm Dừng."); continue; }
+                _activeCancellation?.Dispose();
+                _activeCancellation = new CancellationTokenSource();
+                _active = HandleAsync(request, _activeCancellation.Token);
+            }
+        }
+        finally
+        {
+            _activeCancellation?.Cancel();
+            await _active;
+            if (_tools != null) await _tools.DisposeAsync();
+            _activeCancellation?.Dispose();
+        }
+    }
+
+    private async Task HandleAsync(JsonObject request, CancellationToken ct)
+    {
+        Emit(new() { ["type"] = "busy", ["value"] = true });
+        try
+        {
+            string action = request.Text("action");
+            if (_tools == null)
+            {
+                _tools = await McpConnection.StartAsync(settingsPath, ct, sessionDirectory, journalDirectory);
+                var connected = await _tools.CallAsync("civil_connect", new() { ["pid"] = pid }, ct);
+                Emit(new() { ["type"] = "connection", ["result"] = connected.Copy() });
+                if (connected.Text("status") != "ok")
+                {
+                    await _tools.DisposeAsync(); _tools = null;
+                    return;
+                }
+                _conversation = new(new ChatProvider(http, settings), _tools, settings.MaxSteps, Emit);
+            }
+            switch (action)
+            {
+                case "connect":
+                case "context":
+                    Emit(new() { ["type"] = "context", ["result"] = await _tools.CallAsync("civil_context", new(), ct) });
+                    break;
+                case "chat":
+                    settings.Validate();
+                    await _conversation!.AskAsync(request.Text("text"), ct);
+                    break;
+                case "approve": await _conversation!.DecideAsync(true, ct); break;
+                case "reject": await _conversation!.DecideAsync(false, ct); break;
+                case "reconcile":
+                    Emit(new() { ["type"] = "result", ["result"] = await _tools.CallAsync("civil_reconcile",
+                        new() { ["operation_id"] = request.Text("operation_id") }, ct) });
+                    break;
+                default: throw new ArgumentException("Hành động không hợp lệ.");
+            }
+        }
+        catch (OperationCanceledException) { _conversation?.ResetAfterCancellation(); }
+        catch (Exception ex) { EmitError(ex.Message); }
+        finally { Emit(new() { ["type"] = "busy", ["value"] = false }); }
+    }
+
+    private void EmitError(string message) => Emit(new() { ["type"] = "error", ["text"] = message });
+    private void Emit(JsonObject item) { lock (_outputLock) Console.WriteLine(item.ToJsonString()); }
+}

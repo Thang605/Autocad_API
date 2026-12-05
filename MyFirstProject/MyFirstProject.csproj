@@ -98,4 +98,13 @@
     <PackageReference Include="ClosedXML" Version="0.104.2" />
     <PackageReference Include="ExcelNumberFormat" Version="1.1.0" />
   </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../Assistant/Core/AssistantSettings.cs" Link="Assistant/AssistantSettings.cs" />
+    <Compile Include="../Assistant/Core/JsonData.cs" Link="Assistant/JsonData.cs" />
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>Civil3DAssistantHost</_Parameter1>
+      <_Parameter2>$(CadBuildRoot)MyFirstProject/bin/$(Configuration)/AssistantHost/Civil3D.Assistant.Host.exe</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
 </Project>
