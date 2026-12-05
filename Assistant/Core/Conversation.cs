@@ -16,7 +16,8 @@ public sealed class Conversation(IChatProvider provider, IAssistantTools tools, 
     private static readonly HashSet<string> ModelTools =
     [
         "civil_context", "civil_inspect", "civil_profile", "civil_surface_check",
-        "civil_property_sets", "civil_plan_profile_shift", "library_search", "civil_reconcile"
+        "civil_property_sets", "civil_plan_profile_shift", "library_search", "civil_reconcile",
+        "civil_plan_alignment", "civil_plan_crossing_road", "civil_plan_intersection"
     ];
 
     public async Task AskAsync(string text, CancellationToken ct)

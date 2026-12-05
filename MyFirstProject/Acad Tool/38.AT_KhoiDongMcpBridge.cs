@@ -517,6 +517,12 @@ namespace Civil3DCsharp
                 {
                     dispatched = await ExecuteViaGateAsync(dispatchOpt, doc => ReadAssistantProfile(doc, root), bridgeCt).ConfigureAwait(false);
                 }
+                else if (path == "/assistant/road-preview")
+                    dispatched = await ExecuteViaGateAsync(dispatchOpt, doc => PreviewRoad(doc, root), bridgeCt).ConfigureAwait(false);
+                else if (path == "/assistant/road-apply")
+                    dispatched = await ExecuteViaGateAsync(dispatchOpt, doc => ApplyRoad(doc, root), bridgeCt).ConfigureAwait(false);
+                else if (path == "/assistant/road-read")
+                    dispatched = await ExecuteViaGateAsync(dispatchOpt, doc => ReadRoadResult(doc, root), bridgeCt).ConfigureAwait(false);
                 else if (path == "/assistant/profile-shift")
                 {
                     dispatched = await ExecuteViaGateAsync(dispatchOpt, doc => ShiftAssistantProfile(doc, root), bridgeCt).ConfigureAwait(false);
@@ -607,7 +613,7 @@ namespace Civil3DCsharp
 
         private static bool IsSupportedRoute(string path, string method)
         {
-            return ((path is "/assistant/context" or "/assistant/profile" or "/assistant/profile-shift") && method == "POST") ||
+            return ((path is "/assistant/context" or "/assistant/profile" or "/assistant/profile-shift" or "/assistant/road-preview" or "/assistant/road-apply" or "/assistant/road-read") && method == "POST") ||
                    (path == "/status" && (method == "GET" || method == "POST")) ||
                    (path == "/inspect" && (method == "GET" || method == "POST")) ||
                    (path == "/civil" && (method == "GET" || method == "POST")) ||

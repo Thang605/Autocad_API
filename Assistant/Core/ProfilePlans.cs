@@ -2,7 +2,7 @@ using System.Text.Json.Nodes;
 
 namespace Civil3D.Assistant;
 
-public sealed class ProfilePlans(IBridgeClient bridge, string? journalFolder = null)
+public sealed partial class ProfilePlans(IBridgeClient bridge, string? journalFolder = null)
 {
     private readonly Dictionary<string, JsonObject> _plans = [];
     public void DiscardPreviews() => _plans.Clear();
@@ -65,7 +65,8 @@ public sealed class ProfilePlans(IBridgeClient bridge, string? journalFolder = n
         plan["submitted_utc"] = DateTimeOffset.UtcNow.ToString("O");
         plan["status"] = "submitted";
         Save(plan); // Durable before dispatch: a crashed UI cannot unknowingly repeat a write.
-        var payload = new JsonObject
+        bool road = IsRoad(plan);
+        var payload = road ? RoadPayload(plan) : new JsonObject
         {
             ["document_id"] = plan["document_id"]!.DeepClone(),
             ["expected_document_id"] = plan["document_id"]!.DeepClone(),
@@ -75,7 +76,7 @@ public sealed class ProfilePlans(IBridgeClient bridge, string? journalFolder = n
         };
         try
         {
-            var result = await bridge.RequestAsync("/assistant/profile-shift", payload, ct);
+            var result = await bridge.RequestAsync(road ? "/assistant/road-apply" : "/assistant/profile-shift", payload, ct);
             if (result.Text("status") == "error" && result["nothing_ran"]?.GetValue<bool>() == true)
             {
                 plan["status"] = "refused"; Save(plan); return result;
@@ -110,7 +111,7 @@ public sealed class ProfilePlans(IBridgeClient bridge, string? journalFolder = n
         {
             var record = JsonData.Object(File.ReadAllText(file));
             var item = new JsonObject();
-            foreach (string field in new[] { "operation_id", "status", "submitted_utc", "document_id", "profile_name", "handle", "delta", "start", "end" })
+            foreach (string field in new[] { "operation_id", "status", "submitted_utc", "document_id", "profile_name", "handle", "delta", "start", "end", "kind", "name" })
                 item[field] = record[field]?.DeepClone();
             recent.Add(item);
         }
@@ -124,9 +125,11 @@ public sealed class ProfilePlans(IBridgeClient bridge, string? journalFolder = n
         AssertSession(plan);
         try
         {
+            if (plan.Text("kind") == "intersection" && plan["dispatch_result"] is JsonObject dispatch)
+                return await VerifyRoadAsync(plan, dispatch, ct, reconcile: true);
             var journal = await bridge.OperationAsync(operationId, ct);
             if (journal.Text("operation_status") == "Committed" && journal["result"] is JsonObject result)
-                return await VerifyAsync(plan, result, ct);
+                return IsRoad(plan) ? await VerifyRoadAsync(plan, result, ct, reconcile: true) : await VerifyAsync(plan, result, ct);
             if (journal.Text("operation_status") is "Refused" or "Cancelled")
             {
                 plan["status"] = "refused"; Save(plan);
@@ -146,6 +149,7 @@ public sealed class ProfilePlans(IBridgeClient bridge, string? journalFolder = n
 
     private async Task<JsonObject> VerifyAsync(JsonObject plan, JsonObject result, CancellationToken ct)
     {
+        if (IsRoad(plan)) return await VerifyRoadAsync(plan, result, ct);
         plan["status"] = "unverified"; Save(plan);
         var after = (await ReadAsync(plan.Text("document_id"), plan.Text("handle"), ct)).RequireSuccess();
         var before = (JsonObject)plan["before_snapshot"]!;

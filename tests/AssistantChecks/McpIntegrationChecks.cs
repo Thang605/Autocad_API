@@ -24,7 +24,7 @@ internal static class McpIntegrationChecks
         var client = await McpClient.CreateAsync(transport, cancellationToken: timeout.Token);
         await using var tools = new McpConnection(client);
         var schemas = await tools.SchemasAsync(timeout.Token);
-        Checks.That(schemas.Count == 10, "real MCP initialize/tools/list exposes 10 tools with schemas");
+        Checks.That(schemas.Count == 13, "real MCP initialize/tools/list exposes 13 tools with schemas");
         var names = schemas.Select(s => s!["function"]!["name"]!.GetValue<string>()).ToArray();
         Checks.That(names.Contains("civil_apply_plan") && names.Contains("library_search"), "MCP read/write/library tools registered");
         var connected = await tools.CallAsync("civil_connect", new() { ["pid"] = Environment.ProcessId }, timeout.Token);
@@ -56,6 +56,29 @@ internal static class McpIntegrationChecks
         Checks.That(server.State.Writes == 1 && events.Any(e => e["result"]?["error_code"]?.GetValue<string>() == "tool_forbidden"),
             "hallucinated direct write tool call is denied independently of model prompt");
 
+        var roadArgs = JsonData.Object("""{"name":"Road B","points":[[1,2],[3,4]]}""");
+        int initialWrites = server.State.Writes;
+        handler.Answers.Enqueue(MockProviderHandler.Tool("civil_plan_alignment", roadArgs, "road-preview"));
+        await conversation.AskAsync("Lập kế hoạch tuyến thử", timeout.Token);
+        Checks.That(events.Last().Text("type") == "approval" && server.State.Writes == initialWrites, "road plan in conversation waits for approval");
+        server.State.ThrowAfterCommit = true;
+        await conversation.DecideAsync(true, timeout.Token);
+        Checks.That(events.Last()["result"]?["status"]?.ToString() == "verified" && server.State.Writes == initialWrites + 1,
+            "lost alignment response reconciles actual segments without re-dispatch");
+        server.State.ThrowAfterCommit = false;
+        var intersection = await tools.CallAsync("civil_plan_intersection", new() { ["primary"] = "AB", ["secondary"] = "AC" }, timeout.Token);
+        var launch = await tools.CallAsync("civil_apply_plan", new() { ["plan_id"] = intersection.Text("plan_id"), ["approved"] = true }, timeout.Token);
+        Checks.That(launch.Text("status") == "wizard_pending", "queued wizard does not report a created intersection");
+        var op = new JsonObject { ["operation_id"] = launch.Text("operation_id") };
+        Checks.That((await tools.CallAsync("civil_reconcile", op, timeout.Token)).Text("status") == "wizard_pending",
+            "wizard closed without an intersection stays unverified");
+        server.State.WizardCompleted = true;
+        Checks.That((await tools.CallAsync("civil_reconcile", op, timeout.Token)).Text("status") == "verified" &&
+            server.State.Writes == initialWrites + 2, "completed intersection verifies without reopening wizard");
+        server.State.TamperReadback = true;
+        var tampered = await tools.CallAsync("civil_plan_alignment", roadArgs, timeout.Token);
+        var mismatch = await tools.CallAsync("civil_apply_plan", new() { ["plan_id"] = tampered.Text("plan_id"), ["approved"] = true }, timeout.Token);
+        Checks.That(mismatch.Text("status") == "verification_failed", "reversed alignment of equal length fails readback");
         await DiscoveryChecks.Run(http: new HttpClient(new HttpClientHandler { UseProxy = false }), server, sessions);
     }
 }

@@ -109,13 +109,16 @@ Ví dụ cấu hình cho client dùng JSON:
 | civil_surface_check | Chỉ kiểm tra Surface/Corridor |
 | civil_property_sets | Chỉ đọc definition/value/style/table |
 | civil_plan_profile_shift | Tạo kế hoạch dịch PVI, chưa ghi |
+| civil_plan_alignment | Xem trước tim tuyến gồm các đoạn thẳng qua 2–256 điểm WCS |
+| civil_plan_crossing_road | Xem trước tim tuyến nhánh theo lý trình trên tuyến chính, góc ngược chiều kim đồng hồ và chiều dài hai phía |
+| civil_plan_intersection | Tìm giao điểm của hai tim tuyến, duyệt để mở Create Intersection. Chọn giao điểm và tuyến chính trong CAD, hoàn tất rồi bấm Đối soát. |
 | civil_apply_plan | Ghi sau khi người dùng đã duyệt plan_id và approved=true, rồi đọc lại |
 | civil_reconcile | Đối soát operation_id, không chạy lại ghi |
 | library_search | Tra cứu tài liệu được cấu hình |
 
 Trong bảng chat tích hợp, AI không được cấp civil_apply_plan hoặc civil_connect; phía ứng dụng giữ quyền chọn phiên và duyệt kế hoạch. Client MCP bên ngoài phải thực hiện xác nhận người dùng trước khi gọi civil_apply_plan. Không có công cụ arbitrary C#/LISP/reload trong server này.
 
-Bridge thêm ba POST route:
+Các route POST cho trợ lý gồm ba route hình học `/assistant/road-preview`, `/assistant/road-apply`, `/assistant/road-read` và các route sau:
 
 - /assistant/context: chỉ đọc.
 - /assistant/profile: chỉ đọc, nhận handle.

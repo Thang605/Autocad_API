@@ -149,6 +149,8 @@ namespace MyFirstProject.Shared.Mcp
             switch (p)
             {
                 case "/health":
+                case "/assistant/road-preview":
+                case "/assistant/road-read":
                 case "/assistant/context":
                 case "/assistant/profile":
                 case "/status":
@@ -169,6 +171,7 @@ namespace MyFirstProject.Shared.Mcp
                     return clearBeforeDraw ? McpOperationRisk.Destructive : McpOperationRisk.SafeWrite;
 
                 case "/table":
+                case "/assistant/road-apply":
                 case "/assistant/profile-shift":
                     return McpOperationRisk.SafeWrite;
 

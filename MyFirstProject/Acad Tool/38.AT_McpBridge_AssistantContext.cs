@@ -89,7 +89,7 @@ public partial class AT_McpBridgeServer
             coordinate_system = coordinateSystem, coordinate_space = "WCS; station = raw station",
             selected, selection_count = ids.Length, selection_truncated = ids.Length > 100,
             selection_available = isActive, relationships = relations, relationships_truncated = truncated,
-            warnings, supported_write_workflows = new[] { "profile_shift_with_approval_and_readback" }
+            warnings, supported_write_workflows = new[] { "profile_shift_with_approval_and_readback", "alignment_create", "intersection_wizard_with_readback" }
         };
     }
 

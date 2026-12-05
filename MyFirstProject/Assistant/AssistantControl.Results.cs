@@ -24,7 +24,9 @@ public sealed partial class AssistantControl
         {
             text.AppendLine("Thao tác gần nhất (xem Chi tiết để đối soát):");
             foreach (JsonObject operation in history.OfType<JsonObject>().Take(5))
-                text.AppendLine($"• {operation.Text("profile_name")}: delta {operation["delta"]}, {StatusLabel(operation.Text("status"))}");
+                text.AppendLine(operation.Text("kind") is "alignment" or "intersection" ?
+                    $"• {operation.Text("name")} ({StatusLabel(operation.Text("status"))})" :
+                    $"• {operation.Text("profile_name")}: delta {operation["delta"]}, {StatusLabel(operation.Text("status"))}");
         }
         return text.ToString().TrimEnd();
     }
@@ -32,6 +34,7 @@ public sealed partial class AssistantControl
     private static string ResultSummary(JsonObject result)
     {
         string status = result.Text("status"), message = result.Text("message");
+        if (result.Text("kind") is "alignment" or "intersection" && message.Length > 0) return message;
         if (status == "verified")
             return $"Đã đọc lại và đối chiếu {result["verified_pvi_count"]} PVI với kế hoạch.\n" +
                 (result["undo_recorded"]?.GetValue<bool>() == true ? "Bridge có ghi nhận Undo." : "Bridge không ghi nhận Undo cho thao tác này.");
@@ -46,6 +49,7 @@ public sealed partial class AssistantControl
 
     private static string StatusLabel(string status) => status switch
     {
+        "wizard_pending" => "chờ hoàn tất trình tạo nút và đối soát",
         "verified" => "đã kiểm chứng", "verification_failed" => "kiểm chứng chưa đạt",
         "unknown_commit" or "submitted" or "unverified" => "cần đối soát",
         "refused" => "bị từ chối", "cancelled" => "đã hủy", "error" => "có lỗi", _ => status
@@ -53,6 +57,7 @@ public sealed partial class AssistantControl
 
     private static string ToolLabel(string name) => name switch
     {
+        "civil_plan_alignment" or "civil_plan_crossing_road" => "Tạo tim tuyến", "civil_plan_intersection" => "Tạo nút giao",
         "civil_context" => "Ngữ cảnh", "civil_inspect" => "Dữ liệu Civil 3D",
         "civil_profile" => "Trắc dọc", "civil_surface_check" => "Kiểm tra Surface/Corridor",
         "civil_property_sets" => "Property Set", "civil_plan_profile_shift" => "Kế hoạch dịch Profile",

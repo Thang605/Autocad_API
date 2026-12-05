@@ -44,18 +44,35 @@ public sealed class McpTools(ToolEngine engine)
         Run("civil_property_sets", new() { ["action"] = action,
             ["handles"] = new JsonArray((handles ?? []).Select(x => (JsonNode?)JsonValue.Create(x)).ToArray()), ["page"] = page }, cancellationToken);
 
+    [McpServerTool(Name = "civil_plan_alignment", ReadOnly = true),
+     Description("Xem trước tạo tim tuyến thật từ 2–256 điểm WCS [[X,Y],...], đơn vị bản vẽ. Hỏi tọa độ và tên nếu thiếu.")]
+    public Task<string> PlanAlignment(string name, double[][] points, CancellationToken cancellationToken = default) =>
+        Run("civil_plan_alignment", new() { ["name"] = name, ["points"] = System.Text.Json.JsonSerializer.SerializeToNode(points) }, cancellationToken);
+
+    [McpServerTool(Name = "civil_plan_crossing_road", ReadOnly = true),
+     Description("Xem trước tim tuyến mới thẳng cắt tuyến chính primary (Handle) ở raw station. angle tính bằng độ, ngược chiều kim đồng hồ từ tiếp tuyến theo chiều tăng lý trình. before và after là chiều dài hai phía theo hướng tuyến mới, một phía bằng 0 cho chữ T. Hỏi tham số thiếu; cần duyệt riêng tim tuyến trước nút giao.")]
+    public Task<string> PlanCrossingRoad(string name, string primary, double station, double angle, double before, double after,
+        CancellationToken cancellationToken = default) => Run("civil_plan_crossing_road", new() { ["name"] = name,
+            ["primary"] = primary, ["station"] = station, ["angle"] = angle, ["before"] = before, ["after"] = after }, cancellationToken);
+
+    [McpServerTool(Name = "civil_plan_intersection", ReadOnly = true),
+     Description("Xem trước nút giao cùng mức cho hai Handle tim tuyến thực đã cắt nhau. location là [X,Y] WCS nếu có nhiều điểm giao. Sau duyệt người dùng hoàn tất Create Intersection trong CAD, dùng Đối soát để xác nhận.")]
+    public Task<string> PlanIntersection(string primary, string secondary, double[]? location = null,
+        CancellationToken cancellationToken = default) => Run("civil_plan_intersection", new() { ["primary"] = primary,
+            ["secondary"] = secondary, ["location"] = System.Text.Json.JsonSerializer.SerializeToNode(location) }, cancellationToken);
+
     [McpServerTool(Name = "civil_plan_profile_shift", ReadOnly = true),
      Description("Lập kế hoạch dịch PVI của Profile FG theo Handle, delta theo đơn vị bản vẽ. start/end là raw station, null = toàn tuyến. Chỉ xem trước; chưa ghi. Cần người dùng duyệt trước civil_apply_plan.")]
     public Task<string> PlanProfile(string handle, double delta, double? start = null, double? end = null, CancellationToken cancellationToken = default) =>
         Run("civil_plan_profile_shift", new() { ["handle"] = handle, ["delta"] = delta, ["start"] = start, ["end"] = end }, cancellationToken);
 
     [McpServerTool(Name = "civil_apply_plan", ReadOnly = false, Destructive = true),
-     Description("GHI BẢN VẼ: chỉ gọi sau khi người dùng đã xem và duyệt plan_id chính xác. Ghi một lần, đọc lại mọi PVI; kết quả kèm Undo thực tế. Không tự retry.")]
+     Description("Áp dụng đúng kế hoạch đã được người dùng duyệt một lần. Kiểm chứng PVI hoặc hình học tuyến; với nút giao mở trình Autodesk và chờ đối soát sau khi hoàn tất.")]
     public Task<string> ApplyPlan(string plan_id, bool approved, CancellationToken cancellationToken = default) =>
         Run("civil_apply_plan", new() { ["plan_id"] = plan_id, ["approved"] = approved }, cancellationToken);
 
     [McpServerTool(Name = "civil_reconcile", ReadOnly = true),
-     Description("Tra journal và đọc lại Profile cho operation_id khi timeout/mất kết nối; tuyệt đối không gửi lại thao tác ghi.")]
+     Description("Tra journal và đọc lại kết quả PVI, tuyến hoặc nút giao cho operation_id. Dùng sau khi hoàn tất trình tạo nút hoặc mất phản hồi.")]
     public Task<string> Reconcile(string operation_id, CancellationToken cancellationToken = default) =>
         Run("civil_reconcile", new() { ["operation_id"] = operation_id }, cancellationToken);
 

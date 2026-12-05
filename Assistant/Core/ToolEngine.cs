@@ -31,6 +31,8 @@ public sealed class ToolEngine(IBridgeClient bridge, ProfilePlans plans, Library
             return connection;
         }
         if (_documentId.Length == 0) throw new InvalidOperationException("Dùng civil_connect trước để chọn đúng phiên/bản vẽ.");
+        if (name is "civil_plan_alignment" or "civil_plan_crossing_road" or "civil_plan_intersection")
+            return await plans.PrepareRoadAsync(_documentId, name, args, ct);
         if (name == "civil_plan_profile_shift")
             return await plans.PrepareAsync(_documentId, args.Text("handle"), args["delta"]!.GetValue<double>(),
                 args["start"]?.GetValue<double>(), args["end"]?.GetValue<double>(), ct);

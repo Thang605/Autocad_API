@@ -125,6 +125,19 @@ public sealed partial class AssistantControl : UserControl
 
     private void ShowPlan(JsonObject plan)
     {
+        bool road = plan.Text("kind") is "alignment" or "intersection";
+        string[] headers = road ? ["Điểm", "X (WCS)", "Y (WCS)", "Đơn vị"] : ["PVI", "Lý trình", "Trước", "Sau"];
+        for (int i = 0; i < headers.Length; i++) _grid.Columns[i].HeaderText = headers[i];
+        _grid.AccessibleName = road ? "Tọa độ kế hoạch" : "PVI trước và sau thay đổi";
+        if (road)
+        {
+            _planTitle.Text = plan.Text("name") + "\n" + plan.Text("effect");
+            _grid.Rows.Clear();
+            int index = 0;
+            foreach (var point in plan["points"]!.AsArray())
+                _grid.Rows.Add(++index, point![0]?.ToString(), point[1]?.ToString(), plan.Text("units"));
+            return;
+        }
         _planTitle.Text = $"Profile: {plan.Text("profile_name")} | Handle {plan.Text("handle")} | " +
             $"Revision {plan["revision"]}\n{plan.Text("effect")}";
         _grid.Rows.Clear();

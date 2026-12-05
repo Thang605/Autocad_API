@@ -48,6 +48,9 @@ try
     // 1. McpBridgePolicy
     // =========================================================================
     Console.WriteLine("\n--- [1] McpBridgePolicy ---");
+    Check(McpBridgePolicy.ClassifyRequest("/assistant/road-preview", null) == McpOperationRisk.Read, "Road preview is read only");
+    Check(McpBridgePolicy.ClassifyRequest("/assistant/road-read", null) == McpOperationRisk.Read, "Road verification is read only");
+    Check(McpBridgePolicy.ClassifyRequest("/assistant/road-apply", null) == McpOperationRisk.SafeWrite, "Road apply needs write access");
     Check(McpBridgePolicy.ClassifyRequest("/assistant/context", null) == McpOperationRisk.Read, "Assistant context is read only");
     Check(McpBridgePolicy.ClassifyRequest("/assistant/profile", null) == McpOperationRisk.Read, "Assistant profile snapshot is read only");
     Check(McpBridgePolicy.ClassifyRequest("/assistant/profile-shift", null) == McpOperationRisk.SafeWrite, "Assistant profile shift requires write permission");
