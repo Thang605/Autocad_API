@@ -15,17 +15,20 @@ public sealed class ChatProvider(HttpClient http, AssistantSettings settings, Fu
     public async Task<JsonObject> CompleteAsync(JsonArray messages, JsonArray tools, CancellationToken ct)
     {
         settings.Validate();
-        string key = (environment ?? Environment.GetEnvironmentVariable)(settings.ApiKeyEnvironmentVariable) ?? "";
+        string key = environment != null ? environment(settings.ApiKeyEnvironmentVariable) ?? ""
+            : ApiKeyEnvironment.Read(settings.ApiKeyEnvironmentVariable) ?? "";
         Uri endpoint = new(settings.Endpoint);
         if (!endpoint.IsLoopback && string.IsNullOrWhiteSpace(key))
             throw new InvalidOperationException("Chưa có API key trong biến môi trường " + settings.ApiKeyEnvironmentVariable + ".");
         using var request = new HttpRequestMessage(HttpMethod.Post, endpoint);
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         if (key.Length > 0) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
         var body = new JsonObject { ["model"] = settings.Model, ["messages"] = messages.DeepClone(),
-            ["tools"] = tools.DeepClone(), ["tool_choice"] = "auto", ["parallel_tool_calls"] = false };
+            ["tools"] = tools.DeepClone(), ["tool_choice"] = "auto", ["parallel_tool_calls"] = false, ["stream"] = false };
+        if (settings.ReasoningEffort is not ("" or "auto")) body["reasoning_effort"] = settings.ReasoningEffort;
         request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(TimeSpan.FromSeconds(90));
+        timeout.CancelAfter(TimeSpan.FromSeconds(settings.ProviderTimeoutSeconds));
         using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
         if (!response.IsSuccessStatusCode)
             throw new InvalidOperationException($"Nhà cung cấp AI trả HTTP {(int)response.StatusCode}. Kiểm tra endpoint, model và API key.");

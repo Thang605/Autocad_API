@@ -13,8 +13,12 @@ public partial class CauHinhTroLyAIForm
         Settings = new AssistantSettings
         {
             Endpoint = _endpoint.Text.Trim(), Model = _model.Text.Trim(),
+            ReasoningEffort = _reasoning.SelectedItem?.ToString() ?? "auto",
+            ProviderTimeoutSeconds = (int)_timeout.Value,
             ApiKeyEnvironmentVariable = _keyVariable.Text.Trim(), HostPath = _host.Text.Trim(),
             MaxSteps = (int)_steps.Value,
+            Voice = new VoiceSettings { Enabled = _voiceEnabled.Checked, SpeakReplies = _speakReplies.Checked,
+                InstallRoot = _voiceRoot.Text.Trim(), MaxRecordingSeconds = (int)_recordingLimit.Value },
             LibraryRoots = _roots.Lines.Select(x => x.Trim()).Where(x => x.Length > 0).Distinct().ToArray()
         }
     };
@@ -24,7 +28,12 @@ public partial class CauHinhTroLyAIForm
         _last ??= new() { Settings = AssistantSettings.Load() };
         AssistantSettings settings = _last.Settings;
         _endpoint.Text = settings.Endpoint; _model.Text = settings.Model;
+        _reasoning.SelectedItem = settings.ReasoningEffort.Length == 0 ? "auto" : settings.ReasoningEffort;
+        PersistentState.SetValueSafe(_timeout, settings.ProviderTimeoutSeconds);
         _keyVariable.Text = settings.ApiKeyEnvironmentVariable; _host.Text = settings.HostPath;
+        _voiceEnabled.Checked = settings.Voice.Enabled; _speakReplies.Checked = settings.Voice.SpeakReplies;
+        _voiceRoot.Text = settings.Voice.InstallRoot;
+        PersistentState.SetValueSafe(_recordingLimit, settings.Voice.MaxRecordingSeconds);
         _roots.Lines = settings.LibraryRoots;
         PersistentState.SetValueSafe(_steps, settings.MaxSteps);
         PersistentState.RestoreFormSize(this, _lastFormSize);

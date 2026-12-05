@@ -2,11 +2,12 @@ using System.Text.Json.Nodes;
 
 namespace Civil3D.Assistant.Host;
 
-public sealed class AssistantRuntime(AssistantSettings settings, string settingsPath, int pid, HttpClient http,
-    string? sessionDirectory = null, string? journalDirectory = null)
+public sealed partial class AssistantRuntime(AssistantSettings settings, string settingsPath, int pid, HttpClient http,
+    string? sessionDirectory = null, string? journalDirectory = null, Voice.IVoiceSession? voice = null,
+    IAssistantTools? toolConnection = null, TextReader? input = null, TextWriter? output = null)
 {
     private readonly object _outputLock = new();
-    private McpConnection? _tools;
+    private IAssistantTools? _tools = toolConnection;
     private Conversation? _conversation;
     private CancellationTokenSource? _activeCancellation;
     private Task _active = Task.CompletedTask;
@@ -16,7 +17,7 @@ public sealed class AssistantRuntime(AssistantSettings settings, string settings
         Emit(new() { ["type"] = "ready", ["text"] = "Trợ lý sẵn sàng. Kết nối để đọc ngữ cảnh Civil 3D." });
         try
         {
-            while (await Console.In.ReadLineAsync() is { } line)
+            while (await (input ?? Console.In).ReadLineAsync() is { } line)
             {
                 JsonObject request;
                 try
@@ -27,6 +28,7 @@ public sealed class AssistantRuntime(AssistantSettings settings, string settings
                 catch (Exception) { EmitError("Yêu cầu giao diện không hợp lệ."); continue; }
                 string action = request.Text("action");
                 if (action == "cancel") { _activeCancellation?.Cancel(); continue; }
+                if (action == "voice_stop") { _voice.StopRecording(); continue; }
                 if (!_active.IsCompleted) { EmitError("Đang xử lý; chờ kết quả hoặc bấm Dừng."); continue; }
                 _activeCancellation?.Dispose();
                 _activeCancellation = new CancellationTokenSource();
@@ -37,7 +39,7 @@ public sealed class AssistantRuntime(AssistantSettings settings, string settings
         {
             _activeCancellation?.Cancel();
             await _active;
-            if (_tools != null) await _tools.DisposeAsync();
+            if (_tools is IAsyncDisposable disposable) await disposable.DisposeAsync();
             _activeCancellation?.Dispose();
         }
     }
@@ -48,6 +50,7 @@ public sealed class AssistantRuntime(AssistantSettings settings, string settings
         try
         {
             string action = request.Text("action");
+            _spokenReply = "";
             if (_tools == null)
             {
                 _tools = await McpConnection.StartAsync(settingsPath, ct, sessionDirectory, journalDirectory);
@@ -55,11 +58,12 @@ public sealed class AssistantRuntime(AssistantSettings settings, string settings
                 Emit(new() { ["type"] = "connection", ["result"] = connected.Copy() });
                 if (connected.Text("status") != "ok")
                 {
-                    await _tools.DisposeAsync(); _tools = null;
+                    if (_tools is IAsyncDisposable disposable) await disposable.DisposeAsync();
+                    _tools = null;
                     return;
                 }
-                _conversation = new(new ChatProvider(http, settings), _tools, settings.MaxSteps, Emit);
             }
+            _conversation ??= new(new ChatProvider(http, settings), _tools, settings.MaxSteps, ReceiveConversation);
             switch (action)
             {
                 case "connect":
@@ -70,6 +74,13 @@ public sealed class AssistantRuntime(AssistantSettings settings, string settings
                     settings.Validate();
                     await _conversation!.AskAsync(request.Text("text"), ct);
                     break;
+                case "voice_start":
+                    settings.Validate();
+                    string transcript = await _voice.ListenAsync(VoiceState, ct);
+                    Emit(new() { ["type"] = "transcript", ["text"] = transcript });
+                    VoiceState("thinking");
+                    await _conversation!.AskAsync(transcript, ct);
+                    break;
                 case "approve": await _conversation!.DecideAsync(true, ct); break;
                 case "reject": await _conversation!.DecideAsync(false, ct); break;
                 case "reconcile":
@@ -78,12 +89,15 @@ public sealed class AssistantRuntime(AssistantSettings settings, string settings
                     break;
                 default: throw new ArgumentException("Hành động không hợp lệ.");
             }
+            await SpeakReplyAsync(ct);
         }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        { EmitError("Hết thời gian chờ phản hồi. Xem kết quả và đối soát nếu đã có thao tác ghi."); }
         catch (OperationCanceledException) { _conversation?.ResetAfterCancellation(); }
         catch (Exception ex) { EmitError(ex.Message); }
-        finally { Emit(new() { ["type"] = "busy", ["value"] = false }); }
+        finally { VoiceState("idle"); Emit(new() { ["type"] = "busy", ["value"] = false }); }
     }
 
     private void EmitError(string message) => Emit(new() { ["type"] = "error", ["text"] = message });
-    private void Emit(JsonObject item) { lock (_outputLock) Console.WriteLine(item.ToJsonString()); }
+    private void Emit(JsonObject item) { lock (_outputLock) (output ?? Console.Out).WriteLine(item.ToJsonString()); }
 }

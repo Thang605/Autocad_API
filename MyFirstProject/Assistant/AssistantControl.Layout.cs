@@ -52,7 +52,7 @@ public sealed partial class AssistantControl
         _stop.Click += async (_, _) => await SendAsync("cancel");
         var chat = new TabPage("Hội thoại");
         chat.Controls.Add(_history); chat.Controls.Add(_input);
-        chat.Controls.Add(FormBuilder.ButtonBar(_send, _stop));
+        chat.Controls.Add(FormBuilder.ButtonBar(_send, BuildMicrophoneButton(), _stop));
 
         _planTitle = new Label { Dock = DockStyle.Top, AutoSize = true, UseMnemonic = false,
             Text = "Chưa có kế hoạch.", Padding = new Padding(4), AccessibleName = "Mô tả kế hoạch" };

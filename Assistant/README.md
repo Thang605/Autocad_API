@@ -42,7 +42,7 @@ Sau khi người phụ trách tích hợp/nạp plugin vào Civil 3D:
 1. Bật bridge bằng AT_Khoi_Dong_Mcp_Bridge. Có thể dùng ReadOnly để tra cứu, SafeWrite cho quy trình Profile. Trợ lý không tự nâng quyền bridge.
 2. Mở lệnh **CT_Cau_Hinh_Tro_Ly_AI**, hoặc nút **Cấu hình** trong tab Trợ lý AI.
 3. Nhập endpoint đầy đủ, ví dụ endpoint kết thúc bằng /v1/chat/completions, và model hỗ trợ tool calling. Endpoint từ xa phải dùng HTTPS; HTTP chỉ cho loopback.
-4. Chỉ nhập **tên biến môi trường** chứa API key, mặc định CIVIL3D_AI_API_KEY. Không nhập khóa vào endpoint/ô tên biến/file cấu hình. Khóa phải có trong môi trường mà Civil 3D kế thừa; nếu mới đặt biến User, khởi động lại Civil 3D để nhận biến.
+4. Chỉ nhập **tên biến môi trường** chứa API key, mặc định CIVIL3D_AI_API_KEY. Không nhập khóa vào endpoint/ô tên biến/file cấu hình. Host ưu tiên biến Process; khi không có thì đọc biến User Windows, kể cả khi Civil 3D đã mở trước lúc lưu khóa. Chọn mức suy luận nhà cung cấp hỗ trợ; Auto không gửi tham số, Max gửi reasoning_effort=max. Thời gian chờ AI mặc định 300 giây, điều chỉnh được trong Form.
 5. Thêm thư mục tài liệu, mỗi dòng một thư mục, nếu cần. Có thể để trống endpoint để chỉ dùng kết nối/ngữ cảnh.
 6. Chọn bản vẽ muốn làm việc, bấm **Kết nối lại**. Phiên chat giữ bản vẽ này khi người dùng chuyển tab DWG. Bấm **Ngữ cảnh** để đọc lựa chọn hiện tại.
 7. Ví dụ: “Đọc thông tin Profile đang chọn, cho tôi kế hoạch nâng 0,25 đơn vị trong khoảng lý trình 100 đến 300.” AI phải hỏi thêm khi thiếu dữ liệu; raw station được dùng trong công cụ.
@@ -54,6 +54,32 @@ Gửi chat sẽ gửi ngữ cảnh bản vẽ và dữ liệu công cụ liên q
 Cấu hình lưu tại %LOCALAPPDATA%\Civil3D_Tools_AI\settings.json, không lưu API key. Journal trợ lý ở thư mục operations bên cạnh, chứa snapshot PVI và mã thao tác, không chứa pairing token. Lịch sử chat hiển thị được giữ trong phiên plugin, có giới hạn bộ nhớ.
 
 Nếu journal thuộc phiên CAD đã đóng/khởi động lại, không thể lấy journal trong RAM của phiên cũ. Trợ lý giữ trạng thái chưa rõ và chặn ghi tiếp. Người phụ trách phải kiểm tra DWG thực tế, ghi nhận kết quả rồi lưu trữ riêng bản ghi operations đó trước khi tiếp tục; không xóa bản ghi chỉ để tự động chạy lại.
+
+## Voice tiếng Việt
+
+Đã thêm **Nói → Nói xong → nhận văn bản → AI → đọc trả lời**. Đây là thoại theo lượt, không phải cuộc gọi liên tục/full duplex. Micro chỉ mở sau khi bấm Nói và kết nối bridge thành công; tự kết thúc sau 30 giây (cấu hình 3–60 giây). Dừng hủy thu âm hoặc ngắt đọc. Ngắt giọng đọc không làm mất kế hoạch đang chờ duyệt. Kế hoạch vẫn cần nút Duyệt thay đổi; lời nói không tự cấp quyền ghi.
+
+Cài bộ chạy cục bộ, không cần tài khoản dịch vụ âm thanh:
+
+~~~powershell
+powershell -ExecutionPolicy Bypass -NoProfile -File .\Assistant\Install-VietnameseVoice.ps1
+~~~
+
+Sau đó bật voice và đọc trả lời trong Form cấu hình. Bộ cài lấy Whisper.cpp 1.8.3, model đa ngôn ngữ large-v3-turbo Q5 và Piper Windows với model tiếng Việt vais1000 tương thích (ghim phiên bản). Binaries/model ở LocalAppData, kiểm tra SHA-256, không nằm trong Git. Giấy phép và thẻ model ở thư mục licenses của gói cài. Chỉ host ngoài CAD dùng NAudio; plugin không nạp thư viện âm thanh vào AutoCAD.
+
+Âm thanh được xử lý cục bộ và xóa khỏi thư mục tạm sau mỗi lượt khi host kết thúc bình thường; host bị cưỡng bức dừng có thể để lại thư mục tạm. Chỉ văn bản nhận dạng và ngữ cảnh được gửi tới nhà cung cấp AI. Dùng micro/loa mặc định của Windows. Không thay đổi ngôn ngữ Windows và không tự thu âm khi mở palette.
+
+Đã thử tổng hợp rồi nhận dạng lại câu tiếng Việt bằng engine thật, không mở micro/loa. Còn nhầm thuật ngữ như “trắc dọc” thành “chắc dọc”; mẫu tổng hợp có sai số từ 16,7% khi bỏ dấu và dấu câu. Đây không phải đánh giá giọng nói thực hoặc cam kết độ chính xác. Kiểm tra lời nhận dạng và bảng PVI trước khi duyệt; cần nghiệm thu với micro thật và giọng người dùng.
+
+Kiểm tra riêng (mặc định không chạy dịch vụ AI thật hoặc mở thiết bị âm thanh):
+
+~~~powershell
+dotnet run --project tests/AssistantChecks/AssistantChecks.csproj -c Debug -- --voice-smoke
+# Chỉ chạy khi được phép gọi 9Router thật; CAD luôn là fixture riêng:
+dotnet run --project tests/AssistantChecks/AssistantChecks.csproj -c Debug -- --real-provider 'C:\CadBuild\Autocad2026_API\worktrees\Autocad 2026_API_Codex\MyFirstProject\bin\Debug\AssistantHost\Civil3D.Assistant.Host.exe'
+~~~
+
+Nguồn: [Whisper models](https://github.com/ggml-org/whisper.cpp/blob/master/models/README.md), [Piper Windows](https://github.com/rhasspy/piper/releases/tag/2023.11.14-2), [model tiếng Việt tương thích](https://huggingface.co/rhasspy/piper-voices/blob/v1.0.0/vi/vi_VN/vais1000/medium/MODEL_CARD).
 
 ## MCP cho client bên ngoài
 
@@ -112,7 +138,7 @@ AssistantUiChecks khởi tạo WinForms control thật ngoài CAD, render các �
 
 ## Giới hạn và nghiệm thu host
 
-- Chưa kiểm thử provider trả phí hoặc model thật; cần endpoint/model/key do người dùng chọn.
+- Đã kiểm thử 9Router thật với dữ liệu CAD giả lập: combo Civil3D-Premium-Max, provider báo model gpt-6.2-astra, ba lượt inference có reasoning_effort=max, xem trước không ghi, duyệt ghi một lần và đọc lại đủ ba PVI. Kiểm chứng được tham số gửi tới 9Router, không đo được mức tính toán suy luận bên trong upstream. Chưa ép lỗi để nghiệm thu từng model dự phòng.
 - Chưa nạp DLL hoặc chạy CAD thật. Antigravity phụ trách phần này theo AGENTS.md.
 - Quy trình ghi hoàn chỉnh hiện là dịch Profile FG; các thao tác tạo Alignment/Corridor, chỉnh SampleLine, gắn Property Set, xuất PDF và arbitrary code chưa được mở cho AI.
 - Không tự thay đổi hệ tọa độ/đơn vị, Rebuild Corridor, lưu DWG hay thực hiện Undo.

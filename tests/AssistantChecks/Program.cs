@@ -4,8 +4,20 @@ string root = Path.Combine(Path.GetTempPath(), "Civil3D-AssistantChecks-" + Guid
 Directory.CreateDirectory(root);
 try
 {
+    if (args.Length == 2 && args[0] == "--real-provider")
+    {
+        await RealProviderChecks.Run(Path.Combine(root, "real-provider"), Path.GetFullPath(args[1]));
+        return;
+    }
+    if (args.Contains("--voice-smoke"))
+    {
+        await VoiceChecks.AudioSmoke(Path.Combine(root, "voice"));
+        Console.WriteLine($"RESULT: {Checks.Passed} local voice checks passed; no microphone, speaker, CAD or AI provider used.");
+        return;
+    }
     await PlanChecks.Run(root);
     await ProviderChecks.Run();
+    await VoiceRuntimeChecks.Run();
     string library = Path.Combine(root, "library");
     Directory.CreateDirectory(library);
     File.WriteAllText(Path.Combine(library, "huong-dan.md"), "# Tài liệu thử\nCao độ thiết kế Profile được kiểm tra.\n");

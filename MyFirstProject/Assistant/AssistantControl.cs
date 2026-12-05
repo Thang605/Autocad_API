@@ -32,10 +32,13 @@ public sealed partial class AssistantControl : UserControl
     {
         _generation++;
         _contextSummary = "";
+        _recording = false; _voiceEnabled = false;
         _process?.Dispose(); _process = null; _hasPlan = false; SetBusy(false);
         try
         {
             var settings = AssistantSettings.Load();
+            _voiceEnabled = settings.Voice.Enabled;
+            SetVoiceState("idle");
             _status.Text = settings.Endpoint.Length == 0 ? "Chưa cấu hình AI. Có thể kết nối để đọc ngữ cảnh." :
                 "AI: " + settings.Model + " — bấm Kết nối để chọn bản vẽ hiện hành.";
         }
@@ -58,7 +61,7 @@ public sealed partial class AssistantControl : UserControl
                 _input.Clear(); _lastInput = "";
             }
             if (action is "approve" or "reject") _hasPlan = false;
-            if (action != "cancel") SetBusy(true);
+            if (action is not ("cancel" or "voice_stop")) SetBusy(true);
             await _process.SendAsync(new() { ["action"] = action, ["text"] = text,
                 ["operation_id"] = _operations.Text });
         }
@@ -75,6 +78,8 @@ public sealed partial class AssistantControl : UserControl
     private void HandleMessage(JsonObject item)
     {
         string type = item.Text("type");
+        if (type == "voice") { SetVoiceState(item.Text("state")); return; }
+        if (type == "transcript") { Append("Bạn (giọng nói)", item.Text("text")); return; }
         if (type == "busy") { SetBusy(item["value"]?.GetValue<bool>() == true); return; }
         if (type == "progress") { _status.Text = item.Text("text"); return; }
         if (type == "cancelled") _hasPlan = false;
@@ -103,7 +108,7 @@ public sealed partial class AssistantControl : UserControl
             if (type == "result") _hasPlan = false;
         }
         else Append(type == "message" ? "Trợ lý" : "Trạng thái", item.Text("text"));
-        if (type == "disconnected") { _hasPlan = false; SetBusy(false); }
+        if (type == "disconnected") { _hasPlan = false; SetVoiceState("idle"); SetBusy(false); }
     }
 
     private void ShowContext(JsonObject context)
@@ -158,6 +163,7 @@ public sealed partial class AssistantControl : UserControl
         _configureButton.Enabled = !busy; _reconcile.Enabled = !busy;
         _approve.Enabled = !busy && _hasPlan; _reject.Enabled = !busy && _hasPlan;
         _stop.Enabled = busy; _input.ReadOnly = busy || _hasPlan;
+        UpdateVoiceButton();
         if (!busy && _contextSummary.Length > 0)
             _status.Text = (_hasPlan ? "Chờ duyệt kế hoạch | " : "Sẵn sàng | ") + _contextSummary;
     }

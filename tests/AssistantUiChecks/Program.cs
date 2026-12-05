@@ -24,12 +24,23 @@ internal static class Program
             var context = JsonNode.Parse("{\"type\":\"context\",\"result\":{\"status\":\"ok\",\"document_name\":\"Synthetic.dwg\",\"insertion_units\":\"Meters\",\"selection_count\":1,\"active\":true}}")!.AsObject();
             Receive(control, context);
             Capture(control, Path.Combine(output, "chat.png"));
+            var microphone = Descendants(control).OfType<Button>().Single(b => b.Text == "Nói");
+            Receive(control, new() { ["type"] = "busy", ["value"] = true });
+            Receive(control, new() { ["type"] = "voice", ["state"] = "recording" });
+            if (microphone.Text != "Nói xong" || !microphone.Enabled)
+                throw new Exception("Recording must keep stop-recording button available while busy");
+            Capture(control, Path.Combine(output, "recording.png"));
+            Receive(control, new() { ["type"] = "voice", ["state"] = "transcribing" });
+            if (microphone.Enabled) throw new Exception("Cannot start second recording during transcription");
+            Receive(control, new() { ["type"] = "voice", ["state"] = "idle" });
+            Receive(control, new() { ["type"] = "busy", ["value"] = false });
             var plan = JsonNode.Parse("{\"type\":\"approval\",\"plan\":{\"profile_name\":\"Trắc dọc thiết kế\",\"handle\":\"AB\",\"revision\":12,\"effect\":\"Dịch cao độ 0,25. Corridor chưa Rebuild.\",\"changes\":[{\"index\":0,\"station\":0,\"before\":10,\"after\":10.25},{\"index\":1,\"station\":100,\"before\":20,\"after\":20.25}]}}")!.AsObject();
             Receive(control, plan); Receive(control, new() { ["type"] = "busy", ["value"] = false });
             var grid = Descendants(control).OfType<DataGridView>().Single();
             if (grid.Rows.Count != 2) throw new Exception("Plan must display all PVI changes");
             var approve = Descendants(control).OfType<Button>().Single(b => b.Text == "Duyệt thay đổi");
             if (!approve.Enabled) throw new Exception("Approval must be enabled only after preview");
+            if (microphone.Enabled) throw new Exception("Pending preview must block new voice requests");
             foreach (var button in Descendants(control).OfType<Button>())
                 if (button.Height < 40 || button.UseMnemonic) throw new Exception("Button accessibility/height invalid");
             Capture(control, Path.Combine(output, "plan.png"));

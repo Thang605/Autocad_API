@@ -6,16 +6,21 @@ public sealed class AssistantSettings
 {
     public string Endpoint { get; set; } = "";
     public string Model { get; set; } = "";
+    public string ReasoningEffort { get; set; } = "";
+    public int ProviderTimeoutSeconds { get; set; } = 300;
     public string HostPath { get; set; } = "";
     public string ApiKeyEnvironmentVariable { get; set; } = "CIVIL3D_AI_API_KEY";
     public string[] LibraryRoots { get; set; } = [];
     public int MaxSteps { get; set; } = 12;
+    public VoiceSettings Voice { get; set; } = new();
     public static string DefaultPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "Civil3D_Tools_AI", "settings.json");
 
     public void Validate(bool requireProvider = true)
     {
+        if (Voice == null) throw new InvalidOperationException("Cấu hình voice không hợp lệ.");
+        Voice.Validate();
         if (requireProvider || Endpoint.Length > 0)
         {
             if (!Uri.TryCreate(Endpoint, UriKind.Absolute, out var uri) ||
@@ -26,6 +31,10 @@ public sealed class AssistantSettings
                 throw new InvalidOperationException("Chưa cấu hình model AI.");
         }
         if (MaxSteps is < 1 or > 30) throw new InvalidOperationException("Số bước phải từ 1 đến 30.");
+        if (ReasoningEffort is not ("" or "auto" or "minimal" or "low" or "medium" or "high" or "xhigh" or "max"))
+            throw new InvalidOperationException("Mức suy luận không hợp lệ.");
+        if (ProviderTimeoutSeconds is < 30 or > 1800)
+            throw new InvalidOperationException("Thời gian chờ AI phải từ 30 đến 1800 giây.");
         if (ApiKeyEnvironmentVariable.Any(c => !(char.IsAsciiLetterOrDigit(c) || c == '_')))
             throw new InvalidOperationException("Tên biến môi trường API key không hợp lệ.");
         if (HostPath.Length > 0 && (!Path.IsPathFullyQualified(HostPath) || !File.Exists(HostPath)))

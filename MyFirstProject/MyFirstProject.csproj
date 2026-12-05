@@ -101,6 +101,7 @@
 
   <ItemGroup>
     <Compile Include="../Assistant/Core/AssistantSettings.cs" Link="Assistant/AssistantSettings.cs" />
+    <Compile Include="../Assistant/Core/VoiceSettings.cs" Link="Assistant/VoiceSettings.cs" />
     <Compile Include="../Assistant/Core/JsonData.cs" Link="Assistant/JsonData.cs" />
     <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
       <_Parameter1>Civil3DAssistantHost</_Parameter1>

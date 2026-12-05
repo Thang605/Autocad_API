@@ -37,6 +37,19 @@ internal static class ProviderChecks
         var provider = new ChatProvider(http, settings, _ => "TEST_SECRET");
         await provider.CompleteAsync(new(), new(), default);
         Checks.That(handler.LastAuthorization == "Bearer TEST_SECRET", "provider receives configured key only via authorization");
+        Checks.That(!handler.LastRequest!.ContainsKey("reasoning_effort"), "automatic reasoning leaves provider default unchanged");
+        Checks.That(handler.LastRequest!["stream"]!.GetValue<bool>() == false,
+            "nonstreaming is explicit so 9Router returns a single JSON completion");
+        settings.ReasoningEffort = "max";
+        await provider.CompleteAsync(new(), new(), default);
+        Checks.That(handler.LastRequest!.Text("reasoning_effort") == "max", "Max reaches the actual HTTP request body");
+        var targets = new List<EnvironmentVariableTarget>();
+        string? inherited = ApiKeyEnvironment.Read("TEST_KEY", (_, target) =>
+        { targets.Add(target); return target == EnvironmentVariableTarget.Process ? "PROCESS_KEY" : "USER_KEY"; });
+        Checks.That(inherited == "PROCESS_KEY" && targets.Count == 1, "explicit process key takes precedence over persisted user key");
+        if (OperatingSystem.IsWindows())
+            Checks.That(ApiKeyEnvironment.Read("TEST_KEY", (_, target) => target == EnvironmentVariableTarget.User ? "USER_KEY" : null) == "USER_KEY",
+                "host can read new user key without restarting an older CAD process");
         Checks.That(handler.LastRequest!.Text("model") == "test-model" &&
             handler.LastRequest!["parallel_tool_calls"]!.GetValue<bool>() == false, "provider receives model and sequential tool calling request");
         handler.Status = HttpStatusCode.Unauthorized;
