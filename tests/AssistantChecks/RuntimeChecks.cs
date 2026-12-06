@@ -26,6 +26,7 @@ internal static class RuntimeChecks
             using var reader = new StreamReader(request.Request.InputStream);
             var body = JsonData.Object(await reader.ReadToEndAsync());
             Checks.That(body.Text("model") == "synthetic-model", "standalone runtime calls configured HTTP provider");
+            Checks.That(body.Text("reasoning_effort") == "high", "UI effort override reaches provider through standalone host");
             var message = MockProviderHandler.Tool("civil_plan_profile_shift", new() { ["handle"] = "AB", ["delta"] = 0.5 }, "full-runtime-plan");
             var response = new JsonObject { ["choices"] = new JsonArray(new JsonObject { ["message"] = message }) };
             byte[] data = Encoding.UTF8.GetBytes(response.ToJsonString());
@@ -50,7 +51,7 @@ internal static class RuntimeChecks
             var events = await ReadUntilIdle(process, timeout.Token);
             Checks.That(events.Any(e => e.Text("type") == "connection" && e["result"]!["status"]!.GetValue<string>() == "ok") && providerRequests == 0,
                 "standalone UI protocol connects through child MCP without invoking AI");
-            await process.StandardInput.WriteLineAsync("{\"action\":\"chat\",\"text\":\"Nâng trắc dọc 0,5 đơn vị\"}"); await process.StandardInput.FlushAsync();
+            await process.StandardInput.WriteLineAsync("{\"action\":\"chat\",\"text\":\"Nâng trắc dọc 0,5 đơn vị\",\"reasoning_effort\":\"high\"}"); await process.StandardInput.FlushAsync();
             events = await ReadUntilIdle(process, timeout.Token);
             Checks.That(events.Any(e => e.Text("type") == "approval") && bridge.State.Writes == 0,
                 "real assistant process returns preview over UI stdio before mutation");

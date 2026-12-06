@@ -6,7 +6,7 @@ public sealed class AssistantSettings
 {
     public string Endpoint { get; set; } = "";
     public string Model { get; set; } = "";
-    public string ReasoningEffort { get; set; } = "";
+    public string ReasoningEffort { get; set; } = "medium";
     public int ProviderTimeoutSeconds { get; set; } = 300;
     public string HostPath { get; set; } = "";
     public string ApiKeyEnvironmentVariable { get; set; } = "CIVIL3D_AI_API_KEY";
@@ -31,8 +31,7 @@ public sealed class AssistantSettings
                 throw new InvalidOperationException("Chưa cấu hình model AI.");
         }
         if (MaxSteps is < 1 or > 30) throw new InvalidOperationException("Số bước phải từ 1 đến 30.");
-        if (ReasoningEffort is not ("" or "auto" or "minimal" or "low" or "medium" or "high" or "xhigh" or "max"))
-            throw new InvalidOperationException("Mức suy luận không hợp lệ.");
+        ValidateReasoningEffort(ReasoningEffort);
         if (ProviderTimeoutSeconds is < 30 or > 1800)
             throw new InvalidOperationException("Thời gian chờ AI phải từ 30 đến 1800 giây.");
         if (ApiKeyEnvironmentVariable.Any(c => !(char.IsAsciiLetterOrDigit(c) || c == '_')))
@@ -44,6 +43,12 @@ public sealed class AssistantSettings
                 Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar) == Path.GetPathRoot(path)?.TrimEnd(Path.DirectorySeparatorChar) ||
                 (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
                 throw new InvalidOperationException("Thư mục tài liệu phải tồn tại và có đường dẫn tuyệt đối.");
+    }
+
+    public static void ValidateReasoningEffort(string effort)
+    {
+        if (effort is not ("" or "auto" or "minimal" or "low" or "medium" or "high" or "xhigh" or "max"))
+            throw new InvalidOperationException("Mức suy luận không hợp lệ.");
     }
 
     public static AssistantSettings Load(string? path = null) =>

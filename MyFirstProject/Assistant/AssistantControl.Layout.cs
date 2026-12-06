@@ -29,7 +29,7 @@ public sealed partial class AssistantControl
         _reconnect = FormBuilder.ActionButton("Kết nối lại", minWidth: 110);
         _refresh = FormBuilder.ActionButton("Ngữ cảnh", minWidth: 95);
         _configureButton = FormBuilder.ActionButton("Cấu hình", minWidth: 95);
-        toolbar.Controls.AddRange([_reconnect, _refresh, _configureButton]);
+        toolbar.Controls.AddRange([_reconnect, _refresh, _configureButton, BuildReasoningButton()]);
         _reconnect.Click += async (_, _) => { ReloadConfiguration(); await SendAsync("connect"); };
         _refresh.Click += async (_, _) => await SendAsync("context");
         _configureButton.Click += (_, _) => _configure();

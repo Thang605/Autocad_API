@@ -51,6 +51,15 @@ public sealed partial class AssistantRuntime(AssistantSettings settings, string 
         {
             string action = request.Text("action");
             _spokenReply = "";
+            // The palette sends its saved selection for each new turn. Keep the existing
+            // provider/conversation so changing effort never resets history or approval state.
+            if (action is "chat" or "voice_start" && request.ContainsKey("reasoning_effort"))
+            {
+                string effort = request["reasoning_effort"]?.GetValue<string>()
+                    ?? throw new ArgumentException("Mức suy luận không hợp lệ.");
+                AssistantSettings.ValidateReasoningEffort(effort);
+                settings.ReasoningEffort = effort;
+            }
             if (_tools == null)
             {
                 _tools = await McpConnection.StartAsync(settingsPath, ct, sessionDirectory, journalDirectory);

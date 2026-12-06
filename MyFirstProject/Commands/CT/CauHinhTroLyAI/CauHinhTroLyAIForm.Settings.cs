@@ -25,7 +25,10 @@ public partial class CauHinhTroLyAIForm
 
     private void RestoreLastSettings()
     {
-        _last ??= new() { Settings = AssistantSettings.Load() };
+        var saved = AssistantSettings.Load();
+        _last ??= new() { Settings = saved };
+        // A quick selection in the palette must not be overwritten by this form's cache.
+        _last.Settings.ReasoningEffort = saved.ReasoningEffort;
         AssistantSettings settings = _last.Settings;
         _endpoint.Text = settings.Endpoint; _model.Text = settings.Model;
         _reasoning.SelectedItem = settings.ReasoningEffort.Length == 0 ? "auto" : settings.ReasoningEffort;

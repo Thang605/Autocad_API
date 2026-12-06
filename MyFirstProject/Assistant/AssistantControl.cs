@@ -11,6 +11,7 @@ public sealed partial class AssistantControl : UserControl
 {
     private AssistantProcess? _process;
     private readonly Action _configure;
+    private readonly string _settingsPath;
     private bool _busy, _hasPlan;
     private int _generation;
     private string _contextSummary = "";
@@ -18,9 +19,10 @@ public sealed partial class AssistantControl : UserControl
     private static int _lastTab;
     private readonly ToolTip _tips = new() { AutoPopDelay = 10000, InitialDelay = 400, ReshowDelay = 100, ShowAlways = true };
 
-    public AssistantControl(Action configure)
+    public AssistantControl(Action configure, string? settingsPath = null)
     {
         _configure = configure;
+        _settingsPath = settingsPath ?? AssistantSettings.DefaultPath;
         BuildLayout();
         _input.Text = _lastInput; _history.Text = _lastHistory; _operations.Text = _lastOperation;
         _details.Text = _lastDetails;
@@ -36,7 +38,8 @@ public sealed partial class AssistantControl : UserControl
         _process?.Dispose(); _process = null; _hasPlan = false; SetBusy(false);
         try
         {
-            var settings = AssistantSettings.Load();
+            var settings = AssistantSettings.Load(_settingsPath);
+            ShowReasoningEffort(settings.ReasoningEffort);
             _voiceEnabled = settings.Voice.Enabled;
             SetVoiceState("idle");
             _status.Text = settings.Endpoint.Length == 0 ? "Chưa cấu hình AI. Có thể kết nối để đọc ngữ cảnh." :
@@ -51,7 +54,7 @@ public sealed partial class AssistantControl : UserControl
         {
             if (_process == null)
             {
-                _process = new AssistantProcess();
+                _process = new AssistantProcess(_settingsPath);
                 int generation = _generation;
                 _process.Received += item => ReceiveFromProcess(item, generation);
             }
@@ -62,8 +65,7 @@ public sealed partial class AssistantControl : UserControl
             }
             if (action is "approve" or "reject") _hasPlan = false;
             if (action is not ("cancel" or "voice_stop")) SetBusy(true);
-            await _process.SendAsync(new() { ["action"] = action, ["text"] = text,
-                ["operation_id"] = _operations.Text });
+            await _process.SendAsync(BuildRequest(action, text));
         }
         catch (Exception ex) { Append("Lỗi", ex.Message); SetBusy(false); }
     }
@@ -85,7 +87,7 @@ public sealed partial class AssistantControl : UserControl
         if (type == "cancelled") _hasPlan = false;
         if (type == "approval" && item["plan"] is JsonObject plan)
         {
-            _hasPlan = true; ShowPlan(plan); _tabs.SelectedIndex = 1;
+            _hasPlan = true; SetBusy(_busy); ShowPlan(plan); _tabs.SelectedIndex = 1;
             Append("Xem trước", "Kế hoạch đã sẵn sàng. Xem bảng trước/sau và bấm Duyệt thay đổi hoặc Bỏ kế hoạch.");
             return;
         }
@@ -177,6 +179,7 @@ public sealed partial class AssistantControl : UserControl
         _approve.Enabled = !busy && _hasPlan; _reject.Enabled = !busy && _hasPlan;
         _stop.Enabled = busy; _input.ReadOnly = busy || _hasPlan;
         UpdateVoiceButton();
+        UpdateReasoningButton();
         if (!busy && _contextSummary.Length > 0)
             _status.Text = (_hasPlan ? "Chờ duyệt kế hoạch | " : "Sẵn sàng | ") + _contextSummary;
     }
@@ -188,7 +191,7 @@ public sealed partial class AssistantControl : UserControl
             _lastInput = _input.Text; _lastHistory = _history.Text;
             _lastOperation = _operations.Text; _lastTab = _tabs.SelectedIndex;
             _lastDetails = _details.Text;
-            _process?.Dispose(); _process = null; _tips.Dispose();
+            _process?.Dispose(); _process = null; _tips.Dispose(); _reasoningMenu.Dispose();
         }
         base.Dispose(disposing);
     }

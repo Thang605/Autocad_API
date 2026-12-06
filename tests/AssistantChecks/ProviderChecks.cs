@@ -37,7 +37,13 @@ internal static class ProviderChecks
         var provider = new ChatProvider(http, settings, _ => "TEST_SECRET");
         await provider.CompleteAsync(new(), new(), default);
         Checks.That(handler.LastAuthorization == "Bearer TEST_SECRET", "provider receives configured key only via authorization");
-        Checks.That(!handler.LastRequest!.ContainsKey("reasoning_effort"), "automatic reasoning leaves provider default unchanged");
+        Checks.That(handler.LastRequest!.Text("reasoning_effort") == "medium", "new settings use medium in the actual provider request");
+        foreach (string automatic in new[] { "", "auto" })
+        {
+            settings.ReasoningEffort = automatic;
+            await provider.CompleteAsync(new(), new(), default);
+            Checks.That(!handler.LastRequest!.ContainsKey("reasoning_effort"), "explicit automatic reasoning leaves provider default unchanged");
+        }
         Checks.That(handler.LastRequest!["stream"]!.GetValue<bool>() == false,
             "nonstreaming is explicit so 9Router returns a single JSON completion");
         settings.ReasoningEffort = "max";

@@ -6,7 +6,7 @@ using Civil3D.Assistant;
 
 namespace MyFirstProject.Assistant;
 
-internal sealed class AssistantProcess : IDisposable
+internal sealed class AssistantProcess(string settingsPath) : IDisposable
 {
     private Process? _process;
     private readonly SemaphoreSlim _write = new(1, 1);
@@ -25,7 +25,7 @@ internal sealed class AssistantProcess : IDisposable
         };
         start.ArgumentList.Add("--assistant"); start.ArgumentList.Add("--pid");
         start.ArgumentList.Add(Environment.ProcessId.ToString());
-        start.ArgumentList.Add("--settings"); start.ArgumentList.Add(AssistantSettings.DefaultPath);
+        start.ArgumentList.Add("--settings"); start.ArgumentList.Add(settingsPath);
         _process = Process.Start(start) ?? throw new InvalidOperationException("Không mở được Assistant Host.");
         _ = ReadAsync(_process);
         _ = _process.StandardError.ReadToEndAsync();
@@ -55,9 +55,9 @@ internal sealed class AssistantProcess : IDisposable
         catch (Exception ex) when (ex is IOException or ObjectDisposedException or System.Text.Json.JsonException) { }
     }
 
-    private static string LocateHost()
+    private string LocateHost()
     {
-        string configured = AssistantSettings.Load().HostPath;
+        string configured = AssistantSettings.Load(settingsPath).HostPath;
         if (configured.Length > 0 && File.Exists(configured)) return configured;
         Assembly assembly = typeof(AssistantProcess).Assembly;
         string beside = Path.Combine(Path.GetDirectoryName(assembly.Location)!, "AssistantHost", "Civil3D.Assistant.Host.exe");

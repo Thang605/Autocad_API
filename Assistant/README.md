@@ -53,6 +53,14 @@ Gửi chat sẽ gửi ngữ cảnh bản vẽ và dữ liệu công cụ liên q
 
 Cấu hình lưu tại %LOCALAPPDATA%\Civil3D_Tools_AI\settings.json, không lưu API key. Journal trợ lý ở thư mục operations bên cạnh, chứa snapshot PVI và mã thao tác, không chứa pairing token. Lịch sử chat hiển thị được giữ trong phiên plugin, có giới hạn bộ nhớ.
 
+### Đổi nhanh mức suy luận
+
+Mở **AT_Show_Palette** rồi chọn tab **Trợ lý AI**. Nút **Suy luận: Trung bình ▾** cho phép chọn Trung bình (`medium`), Cao (`high`), Rất cao (`xhigh`) hoặc Tối đa (`max`). Cấu hình mới mặc định Trung bình để ưu tiên tốc độ; các cấu hình cũ có giá trị rõ ràng vẫn được giữ. Đổi mức không đổi model, endpoint, API key hay giọng nói.
+
+Lựa chọn được lưu và áp dụng từ câu hỏi gõ/giọng nói kế tiếp, giữ nguyên hội thoại và kết nối hiện tại. Nút khóa trong lúc xử lý hoặc chờ duyệt kế hoạch. Khi cần Auto, Minimal hoặc Low, dùng **Cấu hình**; mức này vẫn hiển thị đúng trên nút. Nếu nhà cung cấp không hỗ trợ mức đã chọn, lỗi được hiển thị và không tự đổi sang mô hình khác.
+
+Nút mới cần DLL và AssistantHost được build cùng phiên bản. Khi nạp thủ công vào phiên Civil 3D mới, dùng **NETLOAD** chọn `Civil3D_Tools.dll` trong thư mục output Codex ở trên, rồi **AT_Show_Palette**. Bật **AT_Khoi_Dong_Mcp_Bridge** nếu trợ lý chưa kết nối. Không nạp chồng DLL vào phiên đang có kế hoạch chưa duyệt.
+
 Nếu journal thuộc phiên CAD đã đóng/khởi động lại, không thể lấy journal trong RAM của phiên cũ. Trợ lý giữ trạng thái chưa rõ và chặn ghi tiếp. Người phụ trách phải kiểm tra DWG thực tế, ghi nhận kết quả rồi lưu trữ riêng bản ghi operations đó trước khi tiếp tục; không xóa bản ghi chỉ để tự động chạy lại.
 
 ## Voice tiếng Việt
