@@ -48,6 +48,13 @@ try
     // 1. McpBridgePolicy
     // =========================================================================
     Console.WriteLine("\n--- [1] McpBridgePolicy ---");
+    Check(McpBridgePolicy.ClassifyRequest("/assistant/road-preview", null) == McpOperationRisk.Read, "Road preview is read only");
+    Check(McpBridgePolicy.ClassifyRequest("/assistant/road-read", null) == McpOperationRisk.Read, "Road verification is read only");
+    Check(McpBridgePolicy.ClassifyRequest("/assistant/road-apply", null) == McpOperationRisk.SafeWrite, "Road apply needs write access");
+    Check(McpBridgePolicy.ClassifyRequest("/assistant/context", null) == McpOperationRisk.Read, "Assistant context is read only");
+    Check(McpBridgePolicy.ClassifyRequest("/assistant/profile", null) == McpOperationRisk.Read, "Assistant profile snapshot is read only");
+    Check(McpBridgePolicy.ClassifyRequest("/assistant/profile-shift", null) == McpOperationRisk.SafeWrite, "Assistant profile shift requires write permission");
+    Check(!McpBridgePolicy.EvaluateAccess(McpAccessMode.ReadOnly, McpOperationRisk.SafeWrite, "/assistant/profile-shift").Allowed, "ReadOnly rejects Assistant writes");
     string tok1 = McpBridgePolicy.GenerateSessionToken();
     string tok2 = McpBridgePolicy.GenerateSessionToken();
     Check(tok1.Length == 64 && tok2.Length == 64 && tok1 != tok2, "GenerateSessionToken sinh chuỗi 64 hex duy nhất");

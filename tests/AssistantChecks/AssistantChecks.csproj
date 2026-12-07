@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Assistant/Core/Civil3D.Assistant.Core.csproj" />
+    <ProjectReference Include="../../Assistant/Host/Civil3D.Assistant.Host.csproj" />
+  </ItemGroup>
+</Project>

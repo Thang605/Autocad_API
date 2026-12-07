@@ -223,7 +223,8 @@ namespace Civil3DCsharp
             return new
             {
                 status = "ok", bridge_version = BridgeVersion, build_id = _buildId, assembly_version = _assemblyVersion,
-                pid = Environment.ProcessId, port = _activePort, auth_required = true, access_mode = CurrentAccessMode.ToString(),
+                pid = Environment.ProcessId, port = _activePort, started_utc = _startedUtc,
+                assistant_api = 1, auth_required = true, access_mode = CurrentAccessMode.ToString(),
                 queue = new { capacity = stats.Capacity, queued = stats.QueuedCount, has_in_flight = stats.HasInFlight, is_stopped = stats.IsStopped },
                 cmdactive = cmdActive
             };

@@ -131,8 +131,8 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
 
         private void ApplyPendingSplitters()
         {
-            int desiredMain = _pendingMainSplitter > 0 ? _pendingMainSplitter : LogicalToDeviceUnits(420);
-            int desiredResults = _pendingResultSplitter > 0 ? _pendingResultSplitter : LogicalToDeviceUnits(250);
+            int desiredMain = LogicalToDeviceUnits(_pendingMainSplitter > 0 ? _pendingMainSplitter : 420);
+            int desiredResults = LogicalToDeviceUnits(_pendingResultSplitter > 0 ? _pendingResultSplitter : 250);
             ConfigureSplitterSafe(splitMain, LogicalToDeviceUnits(400), LogicalToDeviceUnits(480), desiredMain);
             ConfigureSplitterSafe(splitResults, LogicalToDeviceUnits(130), LogicalToDeviceUnits(150), desiredResults);
             pnlLeftScroll.AutoScrollPosition = Point.Empty;
@@ -144,9 +144,15 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
             int usable = total - splitter.SplitterWidth;
             if (usable <= 40) return;
 
-            // Chỉ hạ mức tối thiểu khi không còn đủ chỗ cho cả hai panel.
-            int safeMin1 = Math.Min(panel1Min, usable * panel1Min / (panel1Min + panel2Min));
-            int safeMin2 = Math.Min(panel2Min, usable - safeMin1);
+            int safeMin1 = panel1Min;
+            int safeMin2 = panel2Min;
+            int minimumTotal = panel1Min + panel2Min;
+            // Chỉ hạ mức tối thiểu theo tỷ lệ khi không còn đủ chỗ cho cả hai panel.
+            if (minimumTotal > 0 && usable < minimumTotal)
+            {
+                safeMin1 = (int)((long)usable * panel1Min / minimumTotal);
+                safeMin2 = usable - safeMin1;
+            }
             int maxDistance = usable - safeMin2;
 
             splitter.Panel1MinSize = 0;

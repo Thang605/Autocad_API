@@ -155,8 +155,9 @@ namespace MyFirstProject.Commands.AT.KiemTraPropertySet
             _lastFormSize = PersistentState.CaptureFormSize(this, _lastFormSize);
             if (WindowState == FormWindowState.Normal && IsHandleCreated && splitMain.Width > 100 && splitResults.Height > 100)
             {
-                _lastMainSplitter = splitMain.SplitterDistance;
-                _lastResultSplitter = splitResults.SplitterDistance;
+                int dpi = DeviceDpi > 0 ? DeviceDpi : 96;
+                _lastMainSplitter = (int)Math.Round(splitMain.SplitterDistance * 96d / dpi);
+                _lastResultSplitter = (int)Math.Round(splitResults.SplitterDistance * 96d / dpi);
             }
         }
     }

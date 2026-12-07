@@ -39,6 +39,7 @@ namespace Civil3DCsharp
 
         public void Terminate()
         {
+            MyFirstProject.Assistant.AssistantPalette.Stop();
             MyFirstProject.Shared.Civil.ZoomContextMenuManager.Unregister();
             MyFirstProject.Civil_Tool_2.FeatureLineDynamicSyncManager.Stop();
             AT_McpBridgeServer.StopBridge();
