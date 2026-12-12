@@ -27,3 +27,21 @@ Làm trên bản sao của DWG người dùng chỉ định hoặc bản bàn gi
 Rebuild, lưu, mở lại DWG. Kiểm tra trạng thái corridor, các cấu kiện thực sinh, grip, section qua giao tim, sai lệch mép so với ranh và Z của mặt Top so với profile. Ghi rõ vị trí, đơn vị và sai số thực đo. Diên Lạc đã kiểm tra tim cách 0,25 m và đối chiếu trong 1 mm; áp dụng dung sai theo yêu cầu từng hồ sơ. Khi bàn giao qua Zalo, đóng DWG chính và các Xref cần thiết trong một ZIP, đặt cùng thư mục với đường dẫn tương đối. Giải nén sang vị trí khác, mở DWG và kiểm tra từng Xref resolve từ thư mục mới.
 
 Ví dụ Diên Lạc có bốn region rẽ tại hai nút N4-2, N5-2 với DN2. Dốc dọc hai nhánh 0% do anh Thắng chỉ định. Mép ngoài đoạn thẳng cách tim 4,00 m mỗi bên ở N4-2 và 6,50 m ở N5-2. Xác định lại các trị số này từ hồ sơ khi làm tuyến khác.
+## Mã C# tham khảo cho AI
+
+[Mở dự án Civil 3D 2027](scripts/DienLac/DienLac.csproj). Đây là mã của các lần chỉnh sửa nối tiếp trên hồ sơ Diên Lạc. Chọn lệnh theo trạng thái DWG. Các lệnh tạo mới baseline, region, layer và target cần chạy trên bản sao đúng giai đoạn; chạy lại trên bản đã có các đối tượng đó có thể gây trùng tên.
+
+| Tình huống | Tệp cần đọc | Điều cần đối chiếu |
+|---|---|---|
+| Đã có tim, cần tạo đường đỏ và thân nhánh | FlatRoads.cs | Cao độ đầu nhánh, độ dốc đã duyệt, ranh giới, assembly. |
+| Dựng hai nhánh N4-2, N5-2 và bốn cung rẽ | FourTurns.cs, TurnTargets.cs | Thứ tự hai tim cha, góc phần tư, bán kính, target của từng cấu kiện. |
+| Khớp grip ở cả hai đầu region và bàn giao Xref | Portable.cs, GripFix.cs | Hai bước kế tiếp thay thế các region nửa mặt cắt của lần dựng đầu. |
+| Sửa mặt Top, section qua giao tim và mép hè | MatchElevation.cs, ThroughNode.cs, StraightEdge.cs | So sánh XYZ điểm thực sinh với đường đỏ và ranh bình đồ. |
+| Bổ sung D6 và Tỉnh lộ 2 theo profile mới | NodePlan.cs, NewJunctions.cs, JunctionVerge.cs, ExactKN.cs | Đọc cung bó vỉa trước khi dựng. Kiểm tra giao tim hình học: điểm đầu alignment KN lệch giao điểm thực. |
+| Kiểm tra sau khi mở lại | RefreshRoads.cs, VerifyCompletion.cs, JoinsReport.cs, SampleSurface.cs | REFRESHROADS làm thay đổi mô hình. ROADREPORT, CHECKNEWJOINS và CHECKTOP phục vụ đo kiểm. Đọc sai số từng dòng trong log. |
+
+### Áp dụng cho bản vẽ khác
+
+Thay tên đối tượng, handle CAD, profile, bề rộng, bán kính, giới hạn lý trình, tên target PKT, số lượng region dự kiến và ngưỡng kiểm tra theo bản vẽ. Giữ nguyên bản nguồn để so sánh. Chỉ nội suy đoạn ngắn khi đã có hai cao độ khống chế phù hợp. Các mã kiểm tra N4-2 và N5-2 dùng các giá trị riêng của Diên Lạc.
+
+Trên Windows có .NET 10 SDK và Civil 3D 2027, chạy `dotnet build DienLac.csproj` từ thư mục dự án. Có thể truyền `-p:Civil3DRoot="đường dẫn cài AutoCAD 2027"`. Dùng NETLOAD để nạp DLL trong Civil 3D có đủ PKT, rồi chạy lệnh ghi trong thuộc tính CommandMethod của tệp đã chọn. Các lệnh đọc bản vẽ đang hoạt động. Nhiều lệnh ghi log ngay cạnh DLL và bắt ngoại lệ, nên cần đọc log trước khi lưu bản DWG hoặc tiếp tục lệnh sau.
