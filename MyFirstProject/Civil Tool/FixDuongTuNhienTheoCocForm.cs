@@ -85,7 +85,7 @@ namespace MyFirstProject.Civil_Tool
         private static string _lastProfileStyleName = "0.TN";
         private static string _lastLabelSetStyleName = "_No Labels";
         private static bool _lastChangeSourceStyle = true;
-        private static Size _lastFormSize = new Size(980, 750);
+        private static Size _lastFormSize = new Size(1040, 780);
 
         #endregion
 
@@ -206,7 +206,7 @@ namespace MyFirstProject.Civil_Tool
             this.Text = "Sửa Đường Tự Nhiên Theo Cọc (CTP_Fix_DuongTuNhien_TheoCoc)";
             this.Font = regularFont;
             this.Size = _lastFormSize;
-            this.MinimumSize = new Size(920, 680);
+            this.MinimumSize = new Size(980, 760);
             this.StartPosition = FormStartPosition.CenterScreen;
             this.BackColor = DrawingColor.FromArgb(248, 249, 251);
 
@@ -236,7 +236,7 @@ namespace MyFirstProject.Civil_Tool
                 Font = boldFont,
                 ForeColor = DrawingColor.FromArgb(30, 41, 59),
                 Location = new WinFormsPoint(18, 56),
-                Size = new Size(930, 95),
+                Size = new Size(930, 130),
                 Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
             };
 
@@ -262,7 +262,7 @@ namespace MyFirstProject.Civil_Tool
                 Text = "🎯 Pick tim...",
                 Font = regularFont,
                 Location = new WinFormsPoint(300, 22),
-                Size = new Size(90, 26),
+                Size = new Size(98, 40),
                 BackColor = DrawingColor.White,
                 FlatStyle = FlatStyle.System
             };
@@ -290,7 +290,7 @@ namespace MyFirstProject.Civil_Tool
                 Text = "🎯 Pick TN...",
                 Font = regularFont,
                 Location = new WinFormsPoint(695, 22),
-                Size = new Size(90, 26),
+                Size = new Size(98, 40),
                 BackColor = DrawingColor.White,
                 FlatStyle = FlatStyle.System
             };
@@ -300,7 +300,7 @@ namespace MyFirstProject.Civil_Tool
             {
                 Text = "Nhóm cọc:",
                 Font = regularFont,
-                Location = new WinFormsPoint(12, 60),
+                Location = new WinFormsPoint(12, 72),
                 Size = new Size(72, 23)
             };
 
@@ -308,7 +308,7 @@ namespace MyFirstProject.Civil_Tool
             {
                 Font = regularFont,
                 DropDownStyle = ComboBoxStyle.DropDownList,
-                Location = new WinFormsPoint(85, 57),
+                Location = new WinFormsPoint(85, 69),
                 Size = new Size(210, 25)
             };
             cmbGroup.SelectedIndexChanged += CmbGroup_SelectedIndexChanged;
@@ -318,7 +318,7 @@ namespace MyFirstProject.Civil_Tool
                 Text = "Chưa chọn tim tuyến và đường tự nhiên.",
                 Font = smallFont,
                 ForeColor = DrawingColor.FromArgb(70, 80, 95),
-                Location = new WinFormsPoint(305, 61),
+                Location = new WinFormsPoint(305, 73),
                 Size = new Size(610, 22),
                 Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
             };
@@ -335,8 +335,8 @@ namespace MyFirstProject.Civil_Tool
                 Text = " 2. Lựa chọn phạm vi đoạn cần fix ",
                 Font = boldFont,
                 ForeColor = DrawingColor.FromArgb(30, 41, 59),
-                Location = new WinFormsPoint(18, 156),
-                Size = new Size(930, 100),
+                Location = new WinFormsPoint(18, 191),
+                Size = new Size(930, 108),
                 Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
             };
 
@@ -355,14 +355,14 @@ namespace MyFirstProject.Civil_Tool
                 Text = "Theo đoạn cọc / lý trình lựa chọn:",
                 Font = regularFont,
                 Location = new WinFormsPoint(350, 22),
-                Size = new Size(240, 24)
+                Size = new Size(330, 24)
             };
             radRange.CheckedChanged += RadRangeMode_CheckedChanged;
 
             pnlRange = new WinFormsPanel
             {
                 Location = new WinFormsPoint(10, 48),
-                Size = new Size(910, 45),
+                Size = new Size(910, 52),
                 Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
                 Enabled = false
             };
@@ -371,7 +371,7 @@ namespace MyFirstProject.Civil_Tool
             {
                 Text = "Từ cọc:",
                 Font = regularFont,
-                Location = new WinFormsPoint(5, 12),
+                Location = new WinFormsPoint(5, 14),
                 Size = new Size(52, 23)
             };
 
@@ -379,7 +379,7 @@ namespace MyFirstProject.Civil_Tool
             {
                 Font = regularFont,
                 DropDownStyle = ComboBoxStyle.DropDownList,
-                Location = new WinFormsPoint(60, 9),
+                Location = new WinFormsPoint(60, 11),
                 Size = new Size(165, 25)
             };
             cmbStartStake.SelectedIndexChanged += CmbStartStake_SelectedIndexChanged;
@@ -388,8 +388,8 @@ namespace MyFirstProject.Civil_Tool
             {
                 Text = "🎯",
                 Font = regularFont,
-                Location = new WinFormsPoint(228, 8),
-                Size = new Size(34, 26),
+                Location = new WinFormsPoint(228, 5),
+                Size = new Size(40, 40),
                 BackColor = DrawingColor.White,
                 FlatStyle = FlatStyle.System
             };
@@ -399,7 +399,7 @@ namespace MyFirstProject.Civil_Tool
             {
                 Text = "Đến cọc:",
                 Font = regularFont,
-                Location = new WinFormsPoint(275, 12),
+                Location = new WinFormsPoint(275, 14),
                 Size = new Size(60, 23)
             };
 
@@ -407,7 +407,7 @@ namespace MyFirstProject.Civil_Tool
             {
                 Font = regularFont,
                 DropDownStyle = ComboBoxStyle.DropDownList,
-                Location = new WinFormsPoint(338, 9),
+                Location = new WinFormsPoint(338, 11),
                 Size = new Size(165, 25)
             };
             cmbEndStake.SelectedIndexChanged += CmbEndStake_SelectedIndexChanged;
@@ -416,8 +416,8 @@ namespace MyFirstProject.Civil_Tool
             {
                 Text = "🎯",
                 Font = regularFont,
-                Location = new WinFormsPoint(506, 8),
-                Size = new Size(34, 26),
+                Location = new WinFormsPoint(506, 5),
+                Size = new Size(40, 40),
                 BackColor = DrawingColor.White,
                 FlatStyle = FlatStyle.System
             };
@@ -427,7 +427,7 @@ namespace MyFirstProject.Civil_Tool
             {
                 Text = "Lý trình:",
                 Font = smallFont,
-                Location = new WinFormsPoint(550, 13),
+                Location = new WinFormsPoint(550, 15),
                 Size = new Size(48, 20)
             };
 
@@ -437,8 +437,8 @@ namespace MyFirstProject.Civil_Tool
                 DecimalPlaces = 2,
                 Minimum = -10000000m,
                 Maximum = 10000000m,
-                Location = new WinFormsPoint(600, 9),
-                Size = new Size(80, 25)
+                Location = new WinFormsPoint(600, 11),
+                Size = new Size(90, 25)
             };
             numStartStation.ValueChanged += NumStation_ValueChanged;
 
@@ -446,7 +446,7 @@ namespace MyFirstProject.Civil_Tool
             {
                 Text = "➜",
                 Font = boldFont,
-                Location = new WinFormsPoint(685, 12),
+                Location = new WinFormsPoint(695, 15),
                 Size = new Size(20, 20)
             };
 
@@ -456,8 +456,8 @@ namespace MyFirstProject.Civil_Tool
                 DecimalPlaces = 2,
                 Minimum = -10000000m,
                 Maximum = 10000000m,
-                Location = new WinFormsPoint(708, 9),
-                Size = new Size(80, 25)
+                Location = new WinFormsPoint(718, 11),
+                Size = new Size(90, 25)
             };
             numEndStation.ValueChanged += NumStation_ValueChanged;
 
@@ -465,8 +465,8 @@ namespace MyFirstProject.Civil_Tool
             {
                 Text = "Nối thêm PVI 2 đầu",
                 Font = smallFont,
-                Location = new WinFormsPoint(795, 11),
-                Size = new Size(120, 22),
+                Location = new WinFormsPoint(815, 15),
+                Size = new Size(135, 22),
                 Checked = true
             };
 
@@ -487,8 +487,8 @@ namespace MyFirstProject.Civil_Tool
                 Text = " 3. Danh sách cọc trong đoạn lựa chọn ",
                 Font = boldFont,
                 ForeColor = DrawingColor.FromArgb(30, 41, 59),
-                Location = new WinFormsPoint(18, 262),
-                Size = new Size(930, 260),
+                Location = new WinFormsPoint(18, 305),
+                Size = new Size(930, 275),
                 Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right
             };
 
@@ -497,7 +497,7 @@ namespace MyFirstProject.Civil_Tool
                 Text = "☑ Chọn tất cả",
                 Font = regularFont,
                 Location = new WinFormsPoint(12, 23),
-                Size = new Size(105, 27),
+                Size = new Size(105, 40),
                 BackColor = DrawingColor.White,
                 FlatStyle = FlatStyle.System
             };
@@ -508,7 +508,7 @@ namespace MyFirstProject.Civil_Tool
                 Text = "☐ Bỏ chọn hết",
                 Font = regularFont,
                 Location = new WinFormsPoint(122, 23),
-                Size = new Size(105, 27),
+                Size = new Size(115, 40),
                 BackColor = DrawingColor.White,
                 FlatStyle = FlatStyle.System
             };
@@ -518,8 +518,8 @@ namespace MyFirstProject.Civil_Tool
             {
                 Text = "⇄ Đảo chọn",
                 Font = regularFont,
-                Location = new WinFormsPoint(232, 23),
-                Size = new Size(95, 27),
+                Location = new WinFormsPoint(242, 23),
+                Size = new Size(100, 40),
                 BackColor = DrawingColor.White,
                 FlatStyle = FlatStyle.System
             };
@@ -529,8 +529,8 @@ namespace MyFirstProject.Civil_Tool
             {
                 Text = "⚡ Áp dụng đoạn lọc",
                 Font = regularFont,
-                Location = new WinFormsPoint(332, 23),
-                Size = new Size(130, 27),
+                Location = new WinFormsPoint(352, 23),
+                Size = new Size(135, 40),
                 BackColor = DrawingColor.White,
                 FlatStyle = FlatStyle.System
             };
@@ -541,16 +541,17 @@ namespace MyFirstProject.Civil_Tool
                 Text = "Chưa có cọc nào được chọn.",
                 Font = boldFont,
                 ForeColor = DrawingColor.FromArgb(16, 76, 140),
-                Location = new WinFormsPoint(475, 27),
-                Size = new Size(445, 22),
+                Location = new WinFormsPoint(495, 27),
+                Size = new Size(430, 40),
                 Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
-                TextAlign = ContentAlignment.MiddleRight
+                TextAlign = ContentAlignment.MiddleRight,
+                AutoEllipsis = true
             };
 
             dgvPreview = new WinFormsDataGridView
             {
-                Location = new WinFormsPoint(12, 56),
-                Size = new Size(905, 192),
+                Location = new WinFormsPoint(12, 68),
+                Size = new Size(905, 195),
                 Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right
             };
             SetupDataGridViewColumns();
@@ -566,7 +567,7 @@ namespace MyFirstProject.Civil_Tool
                 Text = " 4. Thiết lập Profile kết quả (Fix Profile) ",
                 Font = boldFont,
                 ForeColor = DrawingColor.FromArgb(30, 41, 59),
-                Location = new WinFormsPoint(18, 528),
+                Location = new WinFormsPoint(18, 590),
                 Size = new Size(930, 115),
                 Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right
             };
@@ -656,7 +657,7 @@ namespace MyFirstProject.Civil_Tool
                 Text = "Sẵn sàng thực hiện.",
                 Font = regularFont,
                 ForeColor = DrawingColor.FromArgb(50, 60, 75),
-                Location = new WinFormsPoint(20, 658),
+                Location = new WinFormsPoint(20, 721),
                 Size = new Size(670, 30),
                 Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
                 TextAlign = ContentAlignment.MiddleLeft
@@ -666,8 +667,8 @@ namespace MyFirstProject.Civil_Tool
             {
                 Text = "🚀 Thực Hiện Fix",
                 Font = boldFont,
-                Location = new WinFormsPoint(700, 654),
-                Size = new Size(140, 36),
+                Location = new WinFormsPoint(700, 715),
+                Size = new Size(150, 40),
                 Anchor = AnchorStyles.Bottom | AnchorStyles.Right,
                 BackColor = DrawingColor.FromArgb(16, 76, 140),
                 ForeColor = DrawingColor.White,
@@ -680,8 +681,8 @@ namespace MyFirstProject.Civil_Tool
             {
                 Text = "Đóng",
                 Font = regularFont,
-                Location = new WinFormsPoint(848, 654),
-                Size = new Size(100, 36),
+                Location = new WinFormsPoint(858, 715),
+                Size = new Size(100, 40),
                 Anchor = AnchorStyles.Bottom | AnchorStyles.Right,
                 BackColor = DrawingColor.White,
                 FlatStyle = FlatStyle.System

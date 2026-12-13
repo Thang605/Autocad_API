@@ -32,7 +32,7 @@ $uniqueAssemblyName = "Civil3D_Tools_$randomName"
 & $dotnetExe build $csprojFile -c Debug /p:AssemblyName=$uniqueAssemblyName
 
 if ($LASTEXITCODE -eq 0) {
-    $dllPath = "C:\CadBuild\Autocad2026_API\MyFirstProject\bin\Debug\$uniqueAssemblyName.dll"
+    $dllPath = "C:\Dropbox\0.AI AGENT\6.C#\Autocad 2026_API\MyFirstProject\bin\Debug\$uniqueAssemblyName.dll"
     $escapedDllPath = $dllPath.Replace("\", "\\")
     
     # Generate auto-load LISP file

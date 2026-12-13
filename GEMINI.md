@@ -8,7 +8,7 @@
 - Trong worktree Codex chạy `.\BuildProject.ps1`. Khi gọi `autocad_execute_lisp`, không viết comment `;` trong chuỗi `lisp_code` nhiều dòng.
 
 ## Hạ tầng build/reload
-- Output ngoài Dropbox: `C:\CadBuild\Autocad2026_API\{ProjectName}\bin\{Config}\`; `AppendTargetFrameworkToOutputPath=false`, không có thư mục TFM.
+- Output ngoài Dropbox: `C:\Dropbox\0.AI AGENT\6.C#\Autocad 2026_API\{ProjectName}\bin\{Config}\`; `AppendTargetFrameworkToOutputPath=false`, không có thư mục TFM.
 - SDK ưu tiên `$env:USERPROFILE\.dotnet`; khi gọi dotnet trực tiếp đặt `DOTNET_ROOT` và thêm vào `PATH`.
 - Nếu `CAD_Reloader.dll` bị AutoCAD khóa, build tạm bằng `/p:OutputPath="C:\CadBuild\...\Debug_new"`. `CAD_Reloader` dùng `NETRELOAD`/`RELOAD`/`NETRELOADUI`; `NetReload` dùng `NRL`; không đăng ký lệnh trùng.
 - PowerShell nối lệnh bằng `;`, không dùng `&&`.

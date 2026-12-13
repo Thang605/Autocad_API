@@ -23,7 +23,7 @@ dotnet build MyFirstProject.sln -c Debug
 dotnet build MyFirstProject.sln -c Release
 ```
 
-Theo `Directory.Build.props`, output nằm ngoài Dropbox tại `C:\CadBuild\Autocad2026_API\<tên dự án>\bin\<cấu hình>\`. Cả ba DLL đều hướng tới x64; solution hỗ trợ cấu hình `Any CPU` và `x64`.
+Theo `Directory.Build.props`, output nằm ngoài Dropbox tại `C:\Dropbox\0.AI AGENT\6.C#\Autocad 2026_API\<tên dự án>\bin\<cấu hình>\`. Cả ba DLL đều hướng tới x64; solution hỗ trợ cấu hình `Any CPU` và `x64`.
 
 Để tạo riêng DLL plugin có tên duy nhất phục vụ nạp lại, chạy:
 

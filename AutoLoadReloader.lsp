@@ -214,7 +214,7 @@
   (vl-load-com)
   (setvar "SECURELOAD" 0)
   (setq repoDir (ALR:GetRepoDir))
-  (setq binDir "C:/CadBuild/Autocad2026_API/MyFirstProject/bin/Debug")
+  (setq binDir "C:/Dropbox/0.AI AGENT/6.C#/Autocad 2026_API/MyFirstProject/bin/Debug")
   (setq ps1Path (strcat repoDir "/BuildProject.ps1"))
 
   ;; Tìm file DLL mới nhất trên đĩa
@@ -258,7 +258,7 @@
 
   ;; Tự động nạp file DLL MyFirstProject mới nhất hiện có
   (setq repoDir (ALR:GetRepoDir))
-  (setq binDir "C:/CadBuild/Autocad2026_API/MyFirstProject/bin/Debug")
+  (setq binDir "C:/Dropbox/0.AI AGENT/6.C#/Autocad 2026_API/MyFirstProject/bin/Debug")
   (setq targetDll (ALR:FindLatestDll binDir repoDir))
   (if targetDll
     (ALR:LoadDll targetDll)

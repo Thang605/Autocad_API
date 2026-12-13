@@ -4,7 +4,7 @@
 - **In-Process C# HTTP Bridge**: `38.AT_KhoiDongMcpBridge.cs` in `Civil3D_Tools` (`MyFirstProject`). Runs `HttpListener` on `http://127.0.0.1:18888`. Marshals requests to AutoCAD Main UI Thread via `Control.Invoke`, locks documents via `doc.LockDocument()`, and executes database transactions with `OpenMode.ForWrite` or `OpenMode.ForRead`.
 - **External Python MCP Server**: `C:\Dropbox\0.AI AGENT\11.Autocad Drawing\autocad_mcp_server.py`. Exposes MCP tools over stdio to Antigravity. Communicates with C# bridge via HTTP POST JSON payloads.
 - **Tool Schemas**: `C:\Users\hoang\.gemini\antigravity\mcp\autocad-mcp\*.json`. Defines tool parameters and contracts for Antigravity.
-- **Build Infrastructure**: `BuildProject.ps1` using .NET 10 (`net10.0-windows`), compiling output outside Dropbox to `C:\CadBuild\Autocad2026_API\`.
+- **Build Infrastructure**: `BuildProject.ps1` using .NET 10 (`net10.0-windows`), compiling output outside Dropbox to `C:\Dropbox\0.AI AGENT\6.C#\Autocad 2026_API\`.
 
 ## Feature Inventory
 | # | Feature | Description | Milestone | Source |

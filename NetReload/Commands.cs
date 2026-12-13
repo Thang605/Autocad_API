@@ -20,7 +20,7 @@ namespace NetReload
 		// Thư mục output nằm NGOÀI Dropbox (xem Directory.Build.props ở gốc solution).
 		// Nếu để trong C:\Dropbox thì mỗi lần reload Dropbox phải hash + upload DLL ~1.7 MB
 		// và Kaspersky phải quét lại -> lag cả máy theo chu kỳ vài giây.
-		private const string BuildRoot = @"C:\CadBuild\Autocad2026_API";
+		private const string BuildRoot = @"C:\Dropbox\0.AI AGENT\6.C#\Autocad 2026_API";
 
 		// Release: bản Debug không tối ưu, chạy chậm hơn rõ rệt trong Civil 3D.
 		// Đổi lại "Debug" nếu cần đặt breakpoint.
@@ -150,7 +150,7 @@ namespace NetReload
 
 				// 4. Copy to reload staging directory (ngoài Dropbox)
 				// Dùng tên "_reload" để không lẫn với output của chính project NetReload
-				// (C:\CadBuild\Autocad2026_API\NetReload\bin\...).
+				// (C:\Dropbox\0.AI AGENT\6.C#\Autocad 2026_API\NetReload\bin\...).
 				string netReloadDir = Path.Combine(BuildRoot, "_reload");
 				if (!Directory.Exists(netReloadDir))
 				{

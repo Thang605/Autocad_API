@@ -1,23 +1,14 @@
 <Project>
 
   <!--
-    Đưa toàn bộ output build (bin + obj) ra NGOÀI thư mục Dropbox.
-
-    Lý do: khi bin/obj nằm trong C:\Dropbox, mỗi lần build/NRL sẽ ghi thêm
-    DLL ~1.7 MB + PDB ~0.7 MB. Dropbox phải hash + upload, Kaspersky phải quét,
-    và mọi File.Exists() từ AssemblyResolve handler phải đi qua filter driver
-    của cả hai -> giật/lag máy theo chu kỳ vài giây khi đang chạy Civil 3D.
-
-    Directory.Build.props được MSBuild import TRƯỚC Sdk.props, nên đây là chỗ
-    duy nhất đặt được BaseIntermediateOutputPath (obj) một cách hợp lệ.
+    Đưa output build (bin + obj) vào chính thư mục dự án trong Dropbox để
+    Dropbox đồng bộ đầy đủ DLL/PDB và các file reload giữa các máy.
   -->
   <PropertyGroup Condition="'$(OS)' == 'Windows_NT'">
-    <CheckoutName>$([System.IO.Path]::GetFileName($([System.IO.Path]::GetDirectoryName('$(MSBuildThisFileDirectory)'))))</CheckoutName>
-    <CadBuildRoot Condition="'$(CadBuildRoot)' == '' and $([System.IO.File]::Exists('$(MSBuildThisFileDirectory).git'))">C:\CadBuild\Autocad2026_API\worktrees\$(CheckoutName)\</CadBuildRoot>
-    <CadBuildRoot Condition="'$(CadBuildRoot)' == ''">C:\CadBuild\Autocad2026_API\</CadBuildRoot>
+    <CadBuildRoot Condition="'$(CadBuildRoot)' == ''">$(MSBuildThisFileDirectory)</CadBuildRoot>
 
-    <BaseOutputPath>$(CadBuildRoot)$(MSBuildProjectName)\bin\</BaseOutputPath>
-    <BaseIntermediateOutputPath>$(CadBuildRoot)$(MSBuildProjectName)\obj\</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(CadBuildRoot)\$(MSBuildProjectName)\bin\</BaseOutputPath>
+    <BaseIntermediateOutputPath>$(CadBuildRoot)\$(MSBuildProjectName)\obj\</BaseIntermediateOutputPath>
   </PropertyGroup>
 
   <PropertyGroup>

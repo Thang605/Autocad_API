@@ -165,7 +165,7 @@ namespace CAD_Reloader
         /// </summary>
         public static string ResolveLatestTargetDll()
         {
-            string buildDir = @"C:\CadBuild\Autocad2026_API\MyFirstProject\bin\Debug";
+            string buildDir = @"C:\Dropbox\0.AI AGENT\6.C#\Autocad 2026_API\MyFirstProject\bin\Debug";
 
             // 1. Kiểm tra file last_dll.txt từ thư mục Repo hiện tại
             string repoRoot = ProjectBuildEngine.ResolveRepoRootDir();
@@ -218,7 +218,7 @@ namespace CAD_Reloader
     /// </summary>
     public static class ProjectBuildEngine
     {
-        private const string BuildRoot = @"C:\CadBuild\Autocad2026_API";
+        private const string BuildRoot = @"C:\Dropbox\0.AI AGENT\6.C#\Autocad 2026_API";
         private const string Configuration = "Debug";
         private const int KeepRecentBuilds = 5;
 
