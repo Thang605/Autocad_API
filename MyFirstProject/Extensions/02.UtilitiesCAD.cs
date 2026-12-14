@@ -32,63 +32,78 @@ namespace MyFirstProject.Extensions
             try
             {
                 //start here
-                UserInput userInput = new();
                 BlockTable bt = (BlockTable)tr.GetObject(A.Doc.Database.BlockTableId, OpenMode.ForRead);
-                //Point3d point3D = userInput.g_point("Specify a point for the position of table:");
-                TableStyle tableStyle = new();
+                Point3d position = UserInput.GPoint("\n Chọn vị trí điểm" + " đặt bảng: \n");
                 ATable table = new();
-                table.SetSize(numberRow + 1, numberColumn);
-                table.SetRowHeight(5);
-                table.SetColumnWidth(18);
-                table.Position = UserInput.GPoint("\n Chọn vị trí điểm" + " đặt bảng: \n");
-
-                //input title and header
-                //title
-                table.Cells[0, 0].TextHeight = 2;
-                table.Cells[0, 0].TextString = "Bảng tọa độ cọc: đường " + title;
-                table.Cells[0, 0].Alignment = CellAlignment.MiddleCenter;
-
-                // header
-                table.Cells[1, 0].TextHeight = 2;
-                table.Cells[1, 0].TextString = "Tên cọc";
-                table.Cells[1, 0].Alignment = CellAlignment.MiddleCenter;
-
-                table.Cells[1, 1].TextHeight = 2;
-                table.Cells[1, 1].TextString = "Tọa độ Y";
-                table.Cells[1, 1].Alignment = CellAlignment.MiddleCenter;
-
-                table.Cells[1, 2].TextHeight = 2;
-                table.Cells[1, 2].TextString = "Tọa độ X";
-                table.Cells[1, 2].Alignment = CellAlignment.MiddleCenter;
-
-                // add data to table
-                for (int i = 2; i < numberRow + 1; i++)
+                bool appended = false;
+                try
                 {
+                    table.SuppressRegenerateTable(true);
+                    try
+                    {
+                        table.SetSize(numberRow + 1, numberColumn);
+                        table.SetRowHeight(5);
+                        table.SetColumnWidth(18);
+                        table.Position = position;
 
-                    table.Cells[i, 0].TextHeight = 2;
-                    table.Cells[i, 0].TextString = samplelineIds[i - 1];
-                    table.Cells[i, 0].Alignment = CellAlignment.MiddleCenter;
+                        //input title and header
+                        //title
+                        table.Cells[0, 0].TextHeight = 2;
+                        table.Cells[0, 0].TextString = "Bảng tọa độ cọc: đường " + title;
+                        table.Cells[0, 0].Alignment = CellAlignment.MiddleCenter;
 
-                    table.Cells[i, 1].TextHeight = 2;
-                    table.Cells[i, 1].TextString = eastings[i - 1];
-                    table.Cells[i, 1].Alignment = CellAlignment.MiddleCenter;
+                        // header
+                        table.Cells[1, 0].TextHeight = 2;
+                        table.Cells[1, 0].TextString = "Tên cọc";
+                        table.Cells[1, 0].Alignment = CellAlignment.MiddleCenter;
 
-                    table.Cells[i, 2].TextHeight = 2;
-                    table.Cells[i, 2].TextString = northings[i - 1];
-                    table.Cells[i, 2].Alignment = CellAlignment.MiddleCenter;
+                        table.Cells[1, 1].TextHeight = 2;
+                        table.Cells[1, 1].TextString = "Tọa độ Y";
+                        table.Cells[1, 1].Alignment = CellAlignment.MiddleCenter;
 
+                        table.Cells[1, 2].TextHeight = 2;
+                        table.Cells[1, 2].TextString = "Tọa độ X";
+                        table.Cells[1, 2].Alignment = CellAlignment.MiddleCenter;
+
+                        // add data to table
+                        for (int i = 2; i < numberRow + 1; i++)
+                        {
+
+                            table.Cells[i, 0].TextHeight = 2;
+                            table.Cells[i, 0].TextString = samplelineIds[i - 1];
+                            table.Cells[i, 0].Alignment = CellAlignment.MiddleCenter;
+
+                            table.Cells[i, 1].TextHeight = 2;
+                            table.Cells[i, 1].TextString = eastings[i - 1];
+                            table.Cells[i, 1].Alignment = CellAlignment.MiddleCenter;
+
+                            table.Cells[i, 2].TextHeight = 2;
+                            table.Cells[i, 2].TextString = northings[i - 1];
+                            table.Cells[i, 2].Alignment = CellAlignment.MiddleCenter;
+
+                        }
+                    }
+                    finally
+                    {
+                        table.SuppressRegenerateTable(false);
+                    }
+
+                    //draw table
+                    table.GenerateLayout();
+                    BlockTableRecord btr = (BlockTableRecord)tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForWrite);
+                    btr.AppendEntity(table);
+                    tr.AddNewlyCreatedDBObject(table, true);
+                    appended = true;
+
+                    tr.Commit();
                 }
-
-                //draw table
-                table.GenerateLayout();
-                BlockTableRecord btr = (BlockTableRecord)tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForWrite);
-                btr.AppendEntity(table);
-                tr.AddNewlyCreatedDBObject(table, true);
-
-
-
-
-                tr.Commit();
+                finally
+                {
+                    if (!appended)
+                    {
+                        table.Dispose();
+                    }
+                }
             }
             catch (Autodesk.AutoCAD.Runtime.Exception e)
             {
@@ -103,68 +118,86 @@ namespace MyFirstProject.Extensions
             try
             {
                 //start here
-                UserInput userInput = new();
                 BlockTable bt = (BlockTable)tr.GetObject(A.Doc.Database.BlockTableId, OpenMode.ForRead);
-                //Point3d point3D = userInput.g_point("Specify a point for the position of table:");
-                TableStyle tableStyle = new();
+                Point3d position = UserInput.GPoint("\n Chọn vị trí điểm" + " đặt bảng: \n");
                 ATable table = new();
-                table.SetSize(numberRow + 1, numberColumn);
-                table.SetRowHeight(5);
-                table.SetColumnWidth(18);
-                table.Position = UserInput.GPoint("\n Chọn vị trí điểm" + " đặt bảng: \n");
-
-                //input title and header
-                //title
-                table.Cells[0, 0].TextHeight = 2;
-                table.Cells[0, 0].TextString = "Bảng tọa độ cọc: đường " + title;
-                table.Cells[0, 0].Alignment = CellAlignment.MiddleCenter;
-
-                // header
-                table.Cells[1, 0].TextHeight = 2;
-                table.Cells[1, 0].TextString = "Tên cọc";
-                table.Cells[1, 0].Alignment = CellAlignment.MiddleCenter;
-
-                table.Cells[1, 1].TextHeight = 2;
-                table.Cells[1, 1].TextString = "Tọa độ Y";
-                table.Cells[1, 1].Alignment = CellAlignment.MiddleCenter;
-
-                table.Cells[1, 2].TextHeight = 2;
-                table.Cells[1, 2].TextString = "Tọa độ X";
-                table.Cells[1, 2].Alignment = CellAlignment.MiddleCenter;
-
-                table.Cells[1, 3].TextHeight = 2;
-                table.Cells[1, 3].TextString = "Lý trình";
-                table.Cells[1, 3].Alignment = CellAlignment.MiddleCenter;
-
-                // add data to table
-                for (int i = 2; i < numberRow + 1; i++)
+                bool appended = false;
+                try
                 {
+                    table.SuppressRegenerateTable(true);
+                    try
+                    {
+                        table.SetSize(numberRow + 1, numberColumn);
+                        table.SetRowHeight(5);
+                        table.SetColumnWidth(18);
+                        table.Position = position;
 
-                    table.Cells[i, 0].TextHeight = 2;
-                    table.Cells[i, 0].TextString = samplelineIds[i - 1];
-                    table.Cells[i, 0].Alignment = CellAlignment.MiddleCenter;
+                        //input title and header
+                        //title
+                        table.Cells[0, 0].TextHeight = 2;
+                        table.Cells[0, 0].TextString = "Bảng tọa độ cọc: đường " + title;
+                        table.Cells[0, 0].Alignment = CellAlignment.MiddleCenter;
 
-                    table.Cells[i, 1].TextHeight = 2;
-                    table.Cells[i, 1].TextString = eastings[i - 1];
-                    table.Cells[i, 1].Alignment = CellAlignment.MiddleCenter;
+                        // header
+                        table.Cells[1, 0].TextHeight = 2;
+                        table.Cells[1, 0].TextString = "Tên cọc";
+                        table.Cells[1, 0].Alignment = CellAlignment.MiddleCenter;
 
-                    table.Cells[i, 2].TextHeight = 2;
-                    table.Cells[i, 2].TextString = northings[i - 1];
-                    table.Cells[i, 2].Alignment = CellAlignment.MiddleCenter;
+                        table.Cells[1, 1].TextHeight = 2;
+                        table.Cells[1, 1].TextString = "Tọa độ Y";
+                        table.Cells[1, 1].Alignment = CellAlignment.MiddleCenter;
 
-                    table.Cells[i, 3].TextHeight = 2;
-                    table.Cells[i, 3].TextString = stations[i - 1];
-                    table.Cells[i, 3].Alignment = CellAlignment.MiddleCenter;
+                        table.Cells[1, 2].TextHeight = 2;
+                        table.Cells[1, 2].TextString = "Tọa độ X";
+                        table.Cells[1, 2].Alignment = CellAlignment.MiddleCenter;
 
+                        table.Cells[1, 3].TextHeight = 2;
+                        table.Cells[1, 3].TextString = "Lý trình";
+                        table.Cells[1, 3].Alignment = CellAlignment.MiddleCenter;
+
+                        // add data to table
+                        for (int i = 2; i < numberRow + 1; i++)
+                        {
+
+                            table.Cells[i, 0].TextHeight = 2;
+                            table.Cells[i, 0].TextString = samplelineIds[i - 1];
+                            table.Cells[i, 0].Alignment = CellAlignment.MiddleCenter;
+
+                            table.Cells[i, 1].TextHeight = 2;
+                            table.Cells[i, 1].TextString = eastings[i - 1];
+                            table.Cells[i, 1].Alignment = CellAlignment.MiddleCenter;
+
+                            table.Cells[i, 2].TextHeight = 2;
+                            table.Cells[i, 2].TextString = northings[i - 1];
+                            table.Cells[i, 2].Alignment = CellAlignment.MiddleCenter;
+
+                            table.Cells[i, 3].TextHeight = 2;
+                            table.Cells[i, 3].TextString = stations[i - 1];
+                            table.Cells[i, 3].Alignment = CellAlignment.MiddleCenter;
+
+                        }
+                    }
+                    finally
+                    {
+                        table.SuppressRegenerateTable(false);
+                    }
+
+                    //draw table
+                    table.GenerateLayout();
+                    BlockTableRecord btr = (BlockTableRecord)tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForWrite);
+                    btr.AppendEntity(table);
+                    tr.AddNewlyCreatedDBObject(table, true);
+                    appended = true;
+
+                    tr.Commit();
                 }
-
-                //draw table
-                table.GenerateLayout();
-                BlockTableRecord btr = (BlockTableRecord)tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForWrite);
-                btr.AppendEntity(table);
-                tr.AddNewlyCreatedDBObject(table, true);
-
-                tr.Commit();
+                finally
+                {
+                    if (!appended)
+                    {
+                        table.Dispose();
+                    }
+                }
             }
             catch (Autodesk.AutoCAD.Runtime.Exception e)
             {
