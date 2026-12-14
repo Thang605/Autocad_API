@@ -114,6 +114,7 @@ namespace MyFirstProject
                     Name = group.Key,
                     Commands = group.Select(c => new PaletteCommandInfo
                     {
+                        Category = null!,
                         Label = c.Label,
                         Command = c.Command,
                         Description = c.Description,
@@ -130,7 +131,7 @@ namespace MyFirstProject
             }
 
             string json = JsonSerializer.Serialize(root, JsonOptions);
-            File.WriteAllText(jsonPath, json, System.Text.Encoding.UTF8);
+            File.WriteAllText(jsonPath, json, new System.Text.UTF8Encoding(false));
         }
 
         /// <summary>

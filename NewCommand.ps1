@@ -82,13 +82,38 @@ $namespace   = "MyFirstProject.Commands.$prefix.$BaseName"
 
 if (-not (Test-Path $projectDir)) { throw "Không tìm thấy thư mục project: $projectDir" }
 
+$paletteFile     = Join-Path (Join-Path $projectDir "Menu form") "ToolPaletteDataReader.cs"
+$paletteJsonFile = Join-Path (Join-Path $projectDir "Menu form") "ToolPalette.json"
+
 # Tên lệnh không được trùng với lệnh đã có (bỏ qua thư mục đích khi -Force).
 $pattern = 'CommandMethod\("' + [regex]::Escape($Name) + '"'
 $dupes = Get-ChildItem -Path $repoRoot -Recurse -Filter *.cs -File |
-    Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' -and -not $_.FullName.StartsWith($commandDir) } |
+    Where-Object { $_.FullName -notmatch '[\\/](bin|obj|worktrees|CadBuild)[\\/]' -and -not $_.FullName.StartsWith($commandDir) } |
     Select-String -Pattern $pattern -List
 if ($dupes) {
     throw "Lệnh '$Name' đã tồn tại tại: $($dupes[0].Path)"
+}
+
+if ($Register) {
+    $utf8NoBomCheck = [System.Text.UTF8Encoding]::new($false, $true)
+    if (Test-Path $paletteFile) {
+        $readerContent = $utf8NoBomCheck.GetString([System.IO.File]::ReadAllBytes($paletteFile)).TrimStart([char]0xFEFF)
+        $readerDupPattern = 'Add\(\s*[CA]\d+\s*,\s*"[^"]*"\s*,\s*"' + [regex]::Escape($Name) + '"'
+        if ([regex]::IsMatch($readerContent, $readerDupPattern)) {
+            throw "Lệnh '$Name' đã được đăng ký trong ToolPaletteDataReader.cs (từ chối đăng ký trùng)."
+        }
+    }
+    if (Test-Path $paletteJsonFile) {
+        $jsonContentCheck = $utf8NoBomCheck.GetString([System.IO.File]::ReadAllBytes($paletteJsonFile)).TrimStart([char]0xFEFF)
+        $jsonObjCheck = $jsonContentCheck | ConvertFrom-Json
+        foreach ($catCheck in $jsonObjCheck.categories) {
+            foreach ($cmdCheck in $catCheck.commands) {
+                if ($cmdCheck.command -ceq $Name) {
+                    throw "Lệnh '$Name' đã được đăng ký trong ToolPalette.json (từ chối đăng ký trùng)."
+                }
+            }
+        }
+    }
 }
 
 if ((Test-Path $commandDir) -and -not $Force) {
@@ -447,13 +472,36 @@ Write-Host "Đã tạo khung lệnh tại: $commandDir" -ForegroundColor Green
 $prefixDefault = @{ "CTA" = "C1"; "CTP" = "C2"; "CTC" = "C3"; "CTS" = "C4"; "CTT" = "C6" }
 if ([string]::IsNullOrWhiteSpace($Group) -and $prefixDefault.ContainsKey($prefix)) { $Group = $prefixDefault[$prefix] }
 
+$emDash = [char]0x2014
+$groupCategoryMap = [ordered]@{
+    "C1"  = "Civil $emDash 1. Tuyến (Alignment)"
+    "C2"  = "Civil $emDash 2. Trắc dọc (Profile)"
+    "C3"  = "Civil $emDash 3. Hành lang (Corridor)"
+    "C4"  = "Civil $emDash 4. Cọc & Lý trình (Sample Line)"
+    "C5"  = "Civil $emDash 5. Trắc ngang (Section View)"
+    "C6"  = "Civil $emDash 6. Bề mặt & Feature Line (Surface)"
+    "C7"  = "Civil $emDash 7. Điểm (CogoPoint)"
+    "C8"  = "Civil $emDash 8. Thoát nước (Pipe Network)"
+    "C9"  = "Civil $emDash 9. Thửa đất (Parcel)"
+    "C10" = "Civil $emDash 10. BIM Property Sets & Thông tin"
+    "A1"  = "AutoCAD $emDash 1. Layer, Tỷ lệ & Chuẩn hóa"
+    "A2"  = "AutoCAD $emDash 2. Đo Độ dài, Diện tích & Độ dốc"
+    "A3"  = "AutoCAD $emDash 3. Biên tập Text & Đánh số"
+    "A4"  = "AutoCAD $emDash 4. 3D Solid & Hình học"
+    "A5"  = "AutoCAD $emDash 5. Block & Thư viện mẫu"
+    "A6"  = "AutoCAD $emDash 6. Viewport, Layout & Xoay"
+    "A7"  = "AutoCAD $emDash 7. Quản lý Xref"
+    "A8"  = "AutoCAD $emDash 8. Bảng biểu, Xuất dữ liệu & In ấn"
+    "A9"  = "AutoCAD $emDash 9. Hệ thống, Palette & Nạp lại Code"
+}
+
 $titleArg = ConvertTo-CSharpString $Title
 $descArg  = ConvertTo-CSharpString $Description
 
 function Add-LineAfterLast([string]$path, [string]$matchRegex, [string]$newLine) {
     $bytes   = [System.IO.File]::ReadAllBytes($path)
     $hasBom  = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
-    $text    = (New-Object System.Text.UTF8Encoding($false)).GetString($bytes)
+    $text    = [System.Text.UTF8Encoding]::new($false, $true).GetString($bytes)
     if ($hasBom) { $text = $text.Substring(1) }
     $eol     = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
     $lines   = [System.Collections.Generic.List[string]]::new([string[]]($text -split "`r?`n"))
@@ -464,16 +512,76 @@ function Add-LineAfterLast([string]$path, [string]$matchRegex, [string]$newLine)
 
     $indent = ([regex]::Match($lines[$last], '^\s*')).Value
     $lines.Insert($last + 1, $indent + $newLine)
-    [System.IO.File]::WriteAllText($path, ($lines -join $eol), (New-Object System.Text.UTF8Encoding($hasBom)))
+    [System.IO.File]::WriteAllText($path, ($lines -join $eol), [System.Text.UTF8Encoding]::new($hasBom))
     return $true
 }
 
-$paletteFile = Join-Path (Join-Path $projectDir "Menu form") "ToolPaletteDataReader.cs"
+function Add-CommandToPaletteJson([string]$jsonPath, [string]$categoryName, [string]$label, [string]$commandName, [string]$desc) {
+    if (-not (Test-Path $jsonPath)) {
+        throw "Không tìm thấy file JSON: $jsonPath"
+    }
+    $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+    $utf8Strict = [System.Text.UTF8Encoding]::new($false, $true)
+    $rawText = $utf8Strict.GetString([System.IO.File]::ReadAllBytes($jsonPath)).TrimStart([char]0xFEFF)
+    $root = $rawText | ConvertFrom-Json
+
+    foreach ($cat in $root.categories) {
+        foreach ($cmd in $cat.commands) {
+            if ($cmd.command -ceq $commandName) {
+                throw "Lệnh '$commandName' đã tồn tại trong ToolPalette.json (từ chối đăng ký trùng)."
+            }
+        }
+    }
+
+    $targetCat = $null
+    foreach ($cat in $root.categories) {
+        if ($cat.name -ceq $categoryName) {
+            $targetCat = $cat
+            break
+        }
+    }
+    if ($null -eq $targetCat) {
+        throw "Không tìm thấy nhóm '$categoryName' trong ToolPalette.json."
+    }
+
+    $newCmds = [System.Collections.Generic.List[object]]::new()
+    foreach ($existing in $targetCat.commands) {
+        $newCmds.Add($existing)
+    }
+    $newCmds.Add([pscustomobject]@{
+        label       = $label
+        command     = $commandName
+        description = $desc
+    })
+    $targetCat.commands = $newCmds.ToArray()
+
+    $updatedJson = ($root | ConvertTo-Json -Depth 10) + [Environment]::NewLine
+    [System.IO.File]::WriteAllText($jsonPath, $updatedJson, $utf8NoBom)
+}
+
 $paletteLine = "Add(<Nhom>, `"$titleArg`", `"$Name`", `"$descArg`");"
 
 if ($Register -and -not [string]::IsNullOrWhiteSpace($Group)) {
+    if (-not $groupCategoryMap.Contains($Group)) {
+        throw "Nhóm '$Group' không nằm trong danh sách 19 nhóm hợp lệ (C1..C10, A1..A9)."
+    }
+
+    $readerTextNow = [System.Text.UTF8Encoding]::new($false, $true).GetString([System.IO.File]::ReadAllBytes($paletteFile)).TrimStart([char]0xFEFF)
+    $readerDupNow = 'Add\(\s*[CA]\d+\s*,\s*"[^"]*"\s*,\s*"' + [regex]::Escape($Name) + '"'
+    if ([regex]::IsMatch($readerTextNow, $readerDupNow)) {
+        throw "Lệnh '$Name' đã tồn tại trong ToolPaletteDataReader.cs (từ chối đăng ký trùng)."
+    }
+
     $okPal = Add-LineAfterLast $paletteFile ('^\s*Add\(\s*' + $Group + '\s*,') $paletteLine.Replace('<Nhom>', $Group)
-    if ($okPal) { Write-Host "  + ToolPaletteDataReader.cs ($Group)" } else { Write-Warning "Không tìm thấy nhóm $Group trong ToolPaletteDataReader.cs - hãy thêm tay." }
+    if ($okPal) {
+        Write-Host "  + ToolPaletteDataReader.cs ($Group)"
+        $targetCategoryName = $groupCategoryMap[$Group]
+        Add-CommandToPaletteJson -jsonPath $paletteJsonFile -categoryName $targetCategoryName -label $Title -commandName $Name -desc $Description
+        Write-Host "  + ToolPalette.json ($targetCategoryName)"
+    }
+    else {
+        throw "Không tìm thấy nhóm $Group trong ToolPaletteDataReader.cs."
+    }
 }
 else {
     if ($Register) { Write-Warning "Tiền tố $prefix chưa có nhóm mặc định - chạy lại với -Group (C1..C10 / A1..A9) hoặc thêm tay:" }
