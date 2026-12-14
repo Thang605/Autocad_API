@@ -1,4 +1,6 @@
 ﻿# BuildProject.ps1
+# Khi thiếu bộ nhớ: .\BuildProject.ps1 -LowMemory (giảm song song, có thể chậm hơn).
+param([switch]$LowMemory)
 $ErrorActionPreference = "Stop"
 
 # Detect dotnet executable & directory dynamically
@@ -18,9 +20,21 @@ if (Test-Path $userDotnet) {
     $dotnetExe = "dotnet"
 }
 
+$buildEnvironment = @{}
 if ($dotnetDir) {
-    $env:DOTNET_ROOT = $dotnetDir
-    $env:PATH = "$dotnetDir;" + $env:PATH
+    $buildEnvironment.DOTNET_ROOT = $dotnetDir
+    $buildEnvironment.PATH = "$dotnetDir;" + $env:PATH
+}
+if ($LowMemory) {
+    $buildEnvironment += @{
+        DOTNET_PROCESSOR_COUNT = '1'
+        DOTNET_gcServer = '0'
+        DOTNET_GCConserveMemory = '7'
+        UseSharedCompilation = 'false'
+        BuildInParallel = 'false'
+        MSBUILDDISABLENODEREUSE = '1'
+        DOTNET_CLI_USE_MSBUILD_SERVER = '0'
+    }
 }
 
 $repoRoot = $PSScriptRoot
@@ -32,14 +46,28 @@ $csproj = "$projectDir\MyFirstProject.csproj"
 # Build the out-of-process AI/MCP host separately from the CAD plugin.
 $assistantProject = Join-Path $repoRoot 'Assistant/Host/Civil3D.Assistant.Host.csproj'
 $assistantOutput = Join-Path $buildRoot 'MyFirstProject/bin/Debug/AssistantHost'
-& $dotnetExe publish $assistantProject -c Debug --no-self-contained -o $assistantOutput "/p:CadBuildRoot=$buildRoot" /nowarn:NU1510
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-# Generate unique assembly name
-$randomName = [System.IO.Path]::GetRandomFileName().Replace(".", "")
-$uniqueAssemblyName = "Civil3D_Tools_$randomName"
+# Chỉ áp dụng trong lúc chạy dotnet, kể cả khi gọi trực tiếp từ PowerShell.
+$previousEnvironment = @{}
+try {
+    foreach ($key in $buildEnvironment.Keys) {
+        $previousEnvironment[$key] = [Environment]::GetEnvironmentVariable($key)
+        [Environment]::SetEnvironmentVariable($key, $buildEnvironment[$key])
+    }
 
-& $dotnetExe build $csproj -c Debug /p:AssemblyName=$uniqueAssemblyName "/p:CadBuildRoot=$buildRoot" /p:Clean=false /nowarn:MSB3061,NU1510
+    & $dotnetExe publish $assistantProject -c Debug --no-self-contained -o $assistantOutput "/p:CadBuildRoot=$buildRoot" /nowarn:NU1510
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    # Generate unique assembly name
+    $randomName = [System.IO.Path]::GetRandomFileName().Replace(".", "")
+    $uniqueAssemblyName = "Civil3D_Tools_$randomName"
+
+    & $dotnetExe build $csproj -c Debug /p:AssemblyName=$uniqueAssemblyName "/p:CadBuildRoot=$buildRoot" /p:Clean=false /nowarn:MSB3061,NU1510
+} finally {
+    foreach ($key in $previousEnvironment.Keys) {
+        [Environment]::SetEnvironmentVariable($key, $previousEnvironment[$key])
+    }
+}
 
 if ($LASTEXITCODE -eq 0) {
     $binDebugDir = Join-Path $buildRoot "MyFirstProject/bin/Debug"

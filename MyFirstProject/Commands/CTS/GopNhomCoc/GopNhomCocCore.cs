@@ -67,7 +67,7 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
         public MergeActionKind Action { get; set; }
         public string Note { get; set; } = string.Empty;
         public SampleLineSnapshot? SourceSnapshot { get; init; }
-        public ObjectId OverwriteTargetId { get; init; } = ObjectId.Null;
+        public ObjectId OverwriteTargetId { get; set; } = ObjectId.Null;
     }
 
     internal sealed class MergePlan
@@ -104,13 +104,54 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
     {
         private sealed class KeptEntry
         {
-            public double Station { get; set; }
-            public string ResolvedName { get; set; } = string.Empty;
-            public string GroupName { get; set; } = string.Empty;
-            public bool IsTargetExisting { get; set; }
-            public ObjectId TargetObjectId { get; set; } = ObjectId.Null;
-            public bool HasSectionViews { get; set; }
+            public int Order { get; init; }
+            public SampleLineSnapshot? OriginalTarget { get; init; }
             public MergePlanRow PlannedRow { get; set; } = null!;
+        }
+
+        /// <summary>Tra theo lý trình nhưng vẫn ưu tiên cọc được giữ trước, kể cả khi ghi đè dịch vị trí.</summary>
+        private sealed class StationIndex
+        {
+            private readonly List<KeptEntry> entries = new();
+            private readonly SortedSet<(double Station, int Order)> positions = new();
+
+            public void Add(MergePlanRow row, SampleLineSnapshot? target = null)
+            {
+                int order = entries.Count;
+                entries.Add(new KeptEntry { Order = order, PlannedRow = row, OriginalTarget = target });
+                positions.Add((row.Station, order));
+            }
+
+            public void Replace(KeptEntry entry, MergePlanRow row)
+            {
+                if (entry.PlannedRow.Station != row.Station)
+                {
+                    positions.Remove((entry.PlannedRow.Station, entry.Order));
+                    positions.Add((row.Station, entry.Order));
+                }
+                entry.PlannedRow = row;
+            }
+
+            public KeptEntry? FindConflict(double station, double tol, bool anyMatch)
+            {
+                if (double.IsNaN(station) || double.IsNaN(tol)) return null;
+
+                // Nới biên tìm kiếm cho sai số làm tròn của cả phép trừ và phép tính cận.
+                // Quyết định trùng vẫn dùng đúng phép so sánh cũ, không làm tròn lý trình.
+                double margin = Math.BitIncrement(tol);
+                double low = double.IsFinite(margin) ? Math.BitDecrement(station - margin) : double.NegativeInfinity;
+                double high = double.IsFinite(margin) ? Math.BitIncrement(station + margin) : double.PositiveInfinity;
+                int first = int.MaxValue;
+                foreach (var pos in positions.GetViewBetween((low, 0), (high, int.MaxValue)))
+                {
+                    if (pos.Order < first && Math.Abs(pos.Station - station) <= tol)
+                    {
+                        first = pos.Order;
+                        if (anyMatch || first == 0) break;
+                    }
+                }
+                return first == int.MaxValue ? null : entries[first];
+            }
         }
 
         public static MergePlan BuildMergePlan(
@@ -124,14 +165,16 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
         {
             double tol = Math.Max(0.0, stationTolerance);
             var rows = new List<MergePlanRow>(targetExistingLines.Count + sourceLinesOrdered.Count);
-            var keptEntries = new List<KeptEntry>(targetExistingLines.Count + sourceLinesOrdered.Count);
+            var keptEntries = new StationIndex();
             var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             SeedTargetEntries(targetExistingLines, rows, keptEntries, usedNames);
 
             foreach (SampleLineSnapshot src in sourceLinesOrdered)
             {
-                KeptEntry? conflict = FindConflict(keptEntries, src.Station, tol);
+                // Giữ cả hai chỉ cần biết có trùng, không sử dụng thông tin cọc được ưu tiên.
+                bool anyMatch = duplicatePolicy == DuplicateStationPolicy.KeepBoth;
+                KeptEntry? conflict = keptEntries.FindConflict(src.Station, tol, anyMatch);
                 if (conflict == null)
                 {
                     AddNonConflictingSource(src, rows, keptEntries, usedNames);
@@ -142,13 +185,15 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                 }
             }
 
+            // Loại các dòng đích đã ghi đè một lần, không dịch cả danh sách sau mỗi lần thay.
+            rows.RemoveAll(r => r.SourceSnapshot == null && r.Action == MergeActionKind.SkipDuplicate);
             return FinalizePlan(rows, targetDisplayName, sourceGroupsToDelete);
         }
 
         private static void SeedTargetEntries(
             IReadOnlyList<SampleLineSnapshot> targetLines,
             List<MergePlanRow> rows,
-            List<KeptEntry> keptEntries,
+            StationIndex keptEntries,
             HashSet<string> usedNames)
         {
             foreach (SampleLineSnapshot tgt in targetLines.OrderBy(x => x.Station).ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
@@ -163,39 +208,17 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                     LeftWidth = tgt.LeftWidth,
                     RightWidth = tgt.RightWidth,
                     Action = MergeActionKind.KeepTarget,
-                    Note = "Giữ nguyên (nhóm đích)",
-                    SourceSnapshot = tgt
+                    Note = "Giữ nguyên (nhóm đích)"
                 };
                 rows.Add(row);
-                keptEntries.Add(new KeptEntry
-                {
-                    Station = tgt.Station,
-                    ResolvedName = resolved,
-                    GroupName = tgt.GroupName,
-                    IsTargetExisting = true,
-                    TargetObjectId = tgt.Id,
-                    HasSectionViews = tgt.HasSectionViews,
-                    PlannedRow = row
-                });
+                keptEntries.Add(row, tgt);
             }
-        }
-
-        private static KeptEntry? FindConflict(List<KeptEntry> entries, double station, double tol)
-        {
-            for (int i = 0; i < entries.Count; i++)
-            {
-                if (Math.Abs(entries[i].Station - station) <= tol)
-                {
-                    return entries[i];
-                }
-            }
-            return null;
         }
 
         private static void AddNonConflictingSource(
             SampleLineSnapshot src,
             List<MergePlanRow> rows,
-            List<KeptEntry> keptEntries,
+            StationIndex keptEntries,
             HashSet<string> usedNames)
         {
             string resolved = ResolveUniqueName(src.Name, usedNames);
@@ -207,7 +230,7 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                 renamed ? $"Đổi tên từ '{src.Name}' để tránh trùng" : "Thêm mới");
 
             rows.Add(row);
-            keptEntries.Add(CreateEntry(src, resolved, row));
+            keptEntries.Add(row);
         }
 
         private static void HandleConflict(
@@ -215,7 +238,7 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
             KeptEntry conflict,
             DuplicateStationPolicy policy,
             List<MergePlanRow> rows,
-            List<KeptEntry> keptEntries,
+            StationIndex keptEntries,
             HashSet<string> usedNames)
         {
             if (policy == DuplicateStationPolicy.Skip)
@@ -224,7 +247,7 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                     src,
                     "-",
                     MergeActionKind.SkipDuplicate,
-                    $"Bỏ qua (trùng lý trình với '{conflict.ResolvedName}' tại {FormatStation(conflict.Station)})"));
+                    $"Bỏ qua (trùng lý trình với '{conflict.PlannedRow.ResolvedName}' tại {FormatStation(conflict.PlannedRow.Station)})"));
                 return;
             }
 
@@ -238,48 +261,45 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                     renamed ? MergeActionKind.AddRenamed : MergeActionKind.AddNew,
                     renamed ? $"Trùng lý trình — giữ cả hai, đổi tên từ '{src.Name}'" : "Trùng lý trình — giữ cả hai");
                 rows.Add(row);
-                keptEntries.Add(CreateEntry(src, resolved, row));
+                keptEntries.Add(row);
                 return;
             }
 
-            ApplyOverwriteConflict(src, conflict, rows, usedNames);
+            ApplyOverwriteConflict(src, conflict, rows, keptEntries, usedNames);
         }
 
         private static void ApplyOverwriteConflict(
             SampleLineSnapshot src,
             KeptEntry conflict,
             List<MergePlanRow> rows,
+            StationIndex keptEntries,
             HashSet<string> usedNames)
         {
-            usedNames.Remove(conflict.ResolvedName);
+            MergePlanRow previous = conflict.PlannedRow;
+            usedNames.Remove(previous.ResolvedName);
             string resolved = ResolveUniqueName(src.Name, usedNames);
             bool renamed = !string.Equals(resolved, src.Name, StringComparison.OrdinalIgnoreCase);
+            var action = renamed ? MergeActionKind.AddRenamed : MergeActionKind.AddNew;
+            string note = $"Ghi đè cọc từ nhóm '{previous.SourceGroupName}'";
 
-            if (conflict.IsTargetExisting)
+            // Đích thật thuộc về vị trí được giữ, không chỉ thuộc về nguồn ghi đè đầu tiên.
+            if (conflict.OriginalTarget is SampleLineSnapshot target)
             {
-                rows.Remove(conflict.PlannedRow);
-                string note = conflict.HasSectionViews
+                action = MergeActionKind.Overwrite;
+                string targetNote = target.HasSectionViews
                     ? "Ghi đè cọc đích (lưu ý cọc cũ đang có SectionView)"
-                    : $"Ghi đè cọc đích '{conflict.ResolvedName}'";
-                if (renamed) note += $" — đổi tên từ '{src.Name}'";
-
-                var row = CreateSourceRow(src, resolved, MergeActionKind.Overwrite, note, conflict.TargetObjectId);
-                rows.Add(row);
-                UpdateEntry(conflict, src, resolved, row);
+                    : $"Ghi đè cọc đích '{target.Name}'";
+                note = previous.SourceSnapshot == null ? targetNote : $"{note} — {targetNote}";
             }
-            else
-            {
-                conflict.PlannedRow.Action = MergeActionKind.SkipDuplicate;
-                conflict.PlannedRow.ResolvedName = "-";
-                conflict.PlannedRow.Note = $"Bị ghi đè bởi nhóm '{src.GroupName}'";
+            if (renamed) note += $" — đổi tên từ '{src.Name}'";
 
-                string note = $"Ghi đè cọc từ nhóm '{conflict.GroupName}'";
-                if (renamed) note += $" — đổi tên từ '{src.Name}'";
-
-                var row = CreateSourceRow(src, resolved, renamed ? MergeActionKind.AddRenamed : MergeActionKind.AddNew, note);
-                rows.Add(row);
-                UpdateEntry(conflict, src, resolved, row);
-            }
+            previous.Action = MergeActionKind.SkipDuplicate;
+            previous.OverwriteTargetId = ObjectId.Null;
+            previous.ResolvedName = "-";
+            previous.Note = $"Bị ghi đè bởi nhóm '{src.GroupName}'";
+            var row = CreateSourceRow(src, resolved, action, note, conflict.OriginalTarget?.Id ?? ObjectId.Null);
+            rows.Add(row);
+            keptEntries.Replace(conflict, row);
         }
 
         private static MergePlanRow CreateSourceRow(
@@ -302,29 +322,6 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                 SourceSnapshot = src,
                 OverwriteTargetId = overwriteTargetId
             };
-        }
-
-        private static KeptEntry CreateEntry(SampleLineSnapshot src, string resolved, MergePlanRow row) =>
-            new()
-            {
-                Station = src.Station,
-                ResolvedName = resolved,
-                GroupName = src.GroupName,
-                IsTargetExisting = false,
-                TargetObjectId = ObjectId.Null,
-                HasSectionViews = false,
-                PlannedRow = row
-            };
-
-        private static void UpdateEntry(KeptEntry entry, SampleLineSnapshot src, string resolved, MergePlanRow row)
-        {
-            entry.Station = src.Station;
-            entry.ResolvedName = resolved;
-            entry.GroupName = src.GroupName;
-            entry.IsTargetExisting = false;
-            entry.TargetObjectId = ObjectId.Null;
-            entry.HasSectionViews = false;
-            entry.PlannedRow = row;
         }
 
         private static MergePlan FinalizePlan(

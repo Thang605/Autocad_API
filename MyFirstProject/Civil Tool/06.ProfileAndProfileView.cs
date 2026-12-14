@@ -254,7 +254,7 @@ namespace Civil3DCsharp
 
             try
             {
-                ed.WriteMessage("\n=== SỬA ĐƯỜNG TỰ NHIÊN THEO CỌC (CTP_Fix_DuongTuNhien_TheoCoc) ===");
+                ed.WriteMessage("\n=== SỬA ĐƯỜNG TỰ NHIÊN THEO CỌC (CTP_Fix_Duong_Tu_Nhien_Theo_Coc) ===");
 
                 ObjectId preselectedProfileId = ObjectId.Null;
                 ObjectId preselectedAlignmentId = ObjectId.Null;

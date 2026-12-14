@@ -151,7 +151,8 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                     result.SyncedSourceCount = SyncSectionSources(db, targetGroup, snapshot.SampledSources);
                 }
 
-                EraseOverwrittenTargetLines(trWrite, db, plan, result.Warnings);
+                // Mọi lỗi ghi đè phải thoát khỏi trWrite trước Commit để khôi phục cả các cọc đã xóa.
+                EraseOverwrittenTargetLines(trWrite, db, targetGroup.ObjectId, plan);
 
                 HashSet<ObjectId> failedSourceGroupIds = CreateMergedSampleLines(
                     trWrite, db, targetGroup.ObjectId, plan, result, createdSampleLineIds);
@@ -363,24 +364,30 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
         private static void EraseOverwrittenTargetLines(
             Transaction tr,
             Database db,
-            MergePlan plan,
-            List<string> warnings)
+            ObjectId targetGroupId,
+            MergePlan plan)
         {
             foreach (MergePlanRow row in plan.Rows)
             {
-                if (row.Action != MergeActionKind.Overwrite || !PersistentState.IsAlive(row.OverwriteTargetId, db))
-                    continue;
+                if (row.Action != MergeActionKind.Overwrite) continue;
 
                 try
                 {
-                    if (tr.GetObject(row.OverwriteTargetId, OpenMode.ForWrite, false, true) is SampleLine oldSl)
-                    {
-                        oldSl.Erase(true);
-                    }
+                    if (row.SourceSnapshot == null)
+                        throw new InvalidOperationException("Thiếu dữ liệu cọc thay thế.");
+                    if (!PersistentState.IsAlive(row.OverwriteTargetId, db) ||
+                        tr.GetObject(row.OverwriteTargetId, OpenMode.ForWrite, false, true) is not SampleLine oldSl ||
+                        oldSl.GroupId != targetGroupId)
+                        throw new InvalidOperationException("Cọc cần xóa không còn hợp lệ hoặc không thuộc nhóm đích.");
+
+                    oldSl.Erase(true);
+                    if (!oldSl.IsErased)
+                        throw new InvalidOperationException("Không thể xóa cọc đích.");
                 }
                 catch (Exception ex)
                 {
-                    warnings.Add($"Không thể xóa cọc đích tại {GopNhomCocCore.FormatStation(row.Station)}: {ex.Message}");
+                    throw new InvalidOperationException(
+                        $"Hủy gộp vì không thể ghi đè cọc tại {GopNhomCocCore.FormatStation(row.Station)}: {ex.Message}", ex);
                 }
             }
         }
@@ -409,6 +416,9 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                         throw new InvalidOperationException("Không thể khởi tạo đối tượng SampleLine.");
 
                     ApplySampleLineProperties(db, newSl, snap, row.ResolvedName);
+                    if (row.Action == MergeActionKind.Overwrite && (newSl.IsErased || newSl.GroupId != targetGroupId))
+                        throw new InvalidOperationException("Cọc thay thế không tồn tại trong nhóm đích.");
+
                     createdIds.Add(newSlId);
 
                     if (row.Action == MergeActionKind.Overwrite) result.OverwrittenCount++;
@@ -422,6 +432,10 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                 }
                 catch (Exception ex)
                 {
+                    if (row.Action == MergeActionKind.Overwrite)
+                        throw new InvalidOperationException(
+                            $"Hủy gộp vì không thể tạo cọc thay thế '{snap.Name}' tại {GopNhomCocCore.FormatStation(snap.Station)}: {ex.Message}", ex);
+
                     result.ErrorCount++;
                     failedSourceGroupIds.Add(snap.GroupId);
                     result.Warnings.Add($"Lỗi tạo cọc '{snap.Name}' ({GopNhomCocCore.FormatStation(snap.Station)}): {ex.Message}");
