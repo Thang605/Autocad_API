@@ -1,5 +1,5 @@
 // (C) Copyright 2026 by T27
-// Form Sửa Đường Tự Nhiên Theo Cọc (CTP_Fix_DuongTuNhien_TheoCoc)
+// Form Sửa Đường Tự Nhiên Theo Cọc (CTP_Fix_Duong_Tu_Nhien_Theo_Coc)
 // Cho phép lựa chọn linh hoạt phạm vi đoạn cần fix (toàn tuyến hoặc theo đoạn cọc / lý trình),
 // chọn lọc cọc trong DataGridView, kiểm soát tạo Profile mới hoặc cập nhật Profile có sẵn.
 
@@ -203,8 +203,11 @@ namespace MyFirstProject.Civil_Tool
             this.SuspendLayout();
 
             // Form Properties
-            this.Text = "Sửa Đường Tự Nhiên Theo Cọc (CTP_Fix_DuongTuNhien_TheoCoc)";
+            this.Text = "Sửa Đường Tự Nhiên Theo Cọc (CTP_Fix_Duong_Tu_Nhien_Theo_Coc)";
             this.Font = regularFont;
+            this.AutoScroll = true;
+            this.AutoScaleMode = AutoScaleMode.Dpi;
+            this.AutoScaleDimensions = new SizeF(96F, 96F);
             this.Size = _lastFormSize;
             this.MinimumSize = new Size(980, 760);
             this.StartPosition = FormStartPosition.CenterScreen;

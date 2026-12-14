@@ -81,10 +81,18 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                 if (alignment == null)
                     throw new InvalidOperationException("Không thể mở tuyến để đọc dữ liệu.");
 
-                var allGroups = LoadAlignmentGroups(trRead, db, alignment);
+                var allGroups = LoadAlignmentGroupsStrict(trRead, db, alignment);
                 var sourceEntries = ResolveSourceGroupEntries(allGroups, options);
                 if (sourceEntries.Count == 0)
                     throw new InvalidOperationException("Không có nhóm cọc nguồn hợp lệ để gộp.");
+                if (options.DeleteSourceGroups)
+                {
+                    foreach (var entry in sourceEntries)
+                    {
+                        if (!entry.IsForWrite || entry.Group.IsReadOnlyReferenceObject)
+                            throw new InvalidOperationException($"Nhóm cọc nguồn '{entry.Group.Name}' không thể mở để xóa an toàn.");
+                    }
+                }
 
                 string targetDisplayName;
                 List<SampleLineSnapshot> targetExistingLines;
@@ -208,17 +216,26 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
             }
         }
 
-        private static List<(SampleLineGroup Group, bool IsForWrite)> LoadAlignmentGroups(Transaction tr, Database db, CivAlignment alignment)
+        private static List<(SampleLineGroup Group, bool IsForWrite)> LoadAlignmentGroupsStrict(
+            Transaction tr,
+            Database db,
+            CivAlignment alignment)
         {
             var groups = new List<(SampleLineGroup Group, bool IsForWrite)>();
-            foreach (ObjectId grpId in alignment.GetSampleLineGroupIds())
+            foreach (ObjectId groupId in alignment.GetSampleLineGroupIds())
             {
-                if (!PersistentState.IsAlive(grpId, db)) continue;
-                SampleLineGroup? grp = OpenPreferWrite<SampleLineGroup>(tr, grpId, out bool isForWrite);
-                if (grp != null) groups.Add((grp, isForWrite));
+                if (!PersistentState.IsAlive(groupId, db))
+                    throw new InvalidOperationException("Tuyến chứa nhóm cọc đã bị xóa hoặc không còn hợp lệ.");
+
+                SampleLineGroup? group = OpenPreferWrite<SampleLineGroup>(tr, groupId, out bool isForWrite);
+                if (group == null)
+                    throw new InvalidOperationException("Không thể mở một nhóm cọc trên tuyến để chụp snapshot an toàn.");
+
+                groups.Add((group, isForWrite));
             }
             return groups;
         }
+
 
         private static List<(SampleLineGroup Group, bool IsForWrite)> ResolveSourceGroupEntries(
             List<(SampleLineGroup Group, bool IsForWrite)> allGroups,
@@ -232,7 +249,9 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
             foreach (ObjectId id in options.SourceGroupIds)
             {
                 if (id == excludeId || !seen.Add(id)) continue;
-                if (byId.TryGetValue(id, out var entry)) selected.Add(entry);
+                if (!byId.TryGetValue(id, out var entry))
+                    throw new InvalidOperationException("Một nhóm cọc nguồn đã chọn không tồn tại hoặc không thể mở trên tuyến.");
+                selected.Add(entry);
             }
             return selected;
         }
@@ -416,8 +435,7 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                         throw new InvalidOperationException("Không thể khởi tạo đối tượng SampleLine.");
 
                     ApplySampleLineProperties(db, newSl, snap, row.ResolvedName);
-                    if (row.Action == MergeActionKind.Overwrite && (newSl.IsErased || newSl.GroupId != targetGroupId))
-                        throw new InvalidOperationException("Cọc thay thế không tồn tại trong nhóm đích.");
+                    VerifySampleLineReplacement(newSl, snap, row.ResolvedName, targetGroupId);
 
                     createdIds.Add(newSlId);
 
@@ -445,20 +463,36 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
             return failedSourceGroupIds;
         }
 
-        private static ObjectId CreateSingleSampleLine(ObjectId targetGroupId, SampleLineSnapshot snap)
+        private static void VerifySampleLineReplacement(
+            SampleLine sampleLine,
+            SampleLineSnapshot snapshot,
+            string resolvedName,
+            ObjectId targetGroupId)
         {
-            string tempName = "__SLM_" + Guid.NewGuid().ToString("N").Substring(0, 8);
+            if (sampleLine.IsErased || sampleLine.GroupId != targetGroupId)
+                throw new InvalidOperationException("Cọc thay thế không tồn tại trong nhóm đích.");
+            if (sampleLine.Station != snapshot.Station)
+                throw new InvalidOperationException("Không thể xác minh lý trình cọc thay thế.");
+            if (!string.Equals(sampleLine.Name, resolvedName, StringComparison.Ordinal))
+                throw new InvalidOperationException("Không thể xác minh tên cọc thay thế.");
+            if (snapshot.Vertices2d.Count >= 2 && sampleLine.Vertices.Count < 2)
+                throw new InvalidOperationException("Không thể xác minh hình dạng cọc thay thế.");
+        }
+
+        private static ObjectId CreateSingleSampleLine(ObjectId targetGroupId, SampleLineSnapshot snap)
+        { + Guid.NewGuid().ToString("N").Substring(0, 8);
             if (snap.Vertices2d.Count >= 2)
             {
+                var pts = new Point2dCollection();
+                foreach (Point2d pt in snap.Vertices2d) pts.Add(pt);
                 try
                 {
-                    var pts = new Point2dCollection();
-                    foreach (Point2d pt in snap.Vertices2d) pts.Add(pt);
                     return SampleLine.Create(tempName, targetGroupId, pts);
                 }
-                catch
+                catch (Exception ex)
                 {
-                    // Fallback dùng lý trình nếu tập đỉnh gốc không hợp lệ khi chuyển nhóm.
+                    throw new InvalidOperationException(
+                        "Không thể tạo SampleLine theo hình dạng đỉnh đã chụp; không dùng fallback lý trình để tránh mất hình dạng.", ex);
                 }
             }
 
@@ -468,35 +502,35 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
         private static void ApplySampleLineProperties(Database db, SampleLine newSl, SampleLineSnapshot snap, string resolvedName)
         {
             AssignUniqueNameSafe(newSl, resolvedName);
+            VerifyProperty("Name", newSl.Name, resolvedName, snap);
 
-            try
-            {
-                if (!string.IsNullOrEmpty(snap.Description) && !string.Equals(newSl.Description, snap.Description, StringComparison.Ordinal))
-                    newSl.Description = snap.Description;
-            }
-            catch { }
+            if (!string.Equals(newSl.Description, snap.Description, StringComparison.Ordinal))
+                newSl.Description = snap.Description;
+            VerifyProperty("Description", newSl.Description, snap.Description, snap);
 
-            try
-            {
-                if (PersistentState.IsAlive(snap.LayerId, db) && newSl.LayerId != snap.LayerId)
-                    newSl.LayerId = snap.LayerId;
-            }
-            catch { }
+            if (PersistentState.IsAlive(snap.LayerId, db) && newSl.LayerId != snap.LayerId)
+                newSl.LayerId = snap.LayerId;
+            if (PersistentState.IsAlive(snap.LayerId, db) && newSl.LayerId != snap.LayerId)
+                throw new InvalidOperationException("Không thể xác minh Layer của SampleLine sau khi gán.");
 
-            try
+            if (PersistentState.IsAlive(snap.StyleId, db))
             {
                 ObjectId currentStyle = ((Autodesk.Civil.DatabaseServices.Entity)newSl).StyleId;
-                if (PersistentState.IsAlive(snap.StyleId, db) && currentStyle != snap.StyleId)
-                    newSl.StyleId = snap.StyleId;
+                if (currentStyle != snap.StyleId) newSl.StyleId = snap.StyleId;
+                if (((Autodesk.Civil.DatabaseServices.Entity)newSl).StyleId != snap.StyleId)
+                    throw new InvalidOperationException("Không thể xác minh Style của SampleLine sau khi gán.");
             }
-            catch { }
 
-            try
-            {
-                if (newSl.LockToStation != snap.LockToStation)
-                    newSl.LockToStation = snap.LockToStation;
-            }
-            catch { }
+            if (newSl.LockToStation != snap.LockToStation)
+                newSl.LockToStation = snap.LockToStation;
+            if (newSl.LockToStation != snap.LockToStation)
+                throw new InvalidOperationException("Không thể xác minh LockToStation của SampleLine sau khi gán.");
+        }
+
+        private static void VerifyProperty(string propertyName, string actual, string expected, SampleLineSnapshot snap)
+        {
+            if (!string.Equals(actual, expected, StringComparison.Ordinal))
+                throw new InvalidOperationException($"Không thể xác minh {propertyName} của SampleLine '{snap.Name}' sau khi gán.");
         }
 
         private static void AssignUniqueNameSafe(SampleLine sl, string desiredName)
@@ -517,8 +551,9 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                 }
                 catch { }
             }
-        }
 
+            throw new InvalidOperationException($"Không thể gán tên SampleLine '{desiredName}'.");
+        }
         private static int CreateLabelGroups(
             Transaction tr,
             Database db,

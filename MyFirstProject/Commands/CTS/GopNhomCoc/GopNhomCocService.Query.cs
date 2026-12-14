@@ -173,16 +173,19 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
             {
                 CivAlignment? alignment = OpenPreferWrite<CivAlignment>(tr, options.AlignmentId, out _);
                 if (alignment == null)
-                {
-                    tr.Commit();
-                    return new MergePlan();
-                }
+                    throw new InvalidOperationException("Không thể mở tuyến để xem trước dữ liệu.");
 
-                var validGroupSet = new HashSet<ObjectId>();
-                foreach (ObjectId gId in alignment.GetSampleLineGroupIds())
+                var allGroups = new List<(SampleLineGroup Group, bool IsForWrite)>();
+                foreach (ObjectId groupId in alignment.GetSampleLineGroupIds())
                 {
-                    if (PersistentState.IsAlive(gId, db)) validGroupSet.Add(gId);
+                    if (!PersistentState.IsAlive(groupId, db))
+                        throw new InvalidOperationException("Tuyến chứa nhóm cọc không còn hợp lệ.");
+                    SampleLineGroup? group = OpenPreferWrite<SampleLineGroup>(tr, groupId, out bool isForWrite);
+                    if (group == null)
+                        throw new InvalidOperationException("Không thể mở nhóm cọc để xem trước an toàn.");
+                    allGroups.Add((group, isForWrite));
                 }
+                var validGroupSet = allGroups.Select(x => x.Group.ObjectId).ToHashSet();
 
                 var targetLines = new List<SampleLineSnapshot>();
                 string targetDisplayName = options.TargetMode == MergeTargetMode.NewGroup
@@ -190,15 +193,14 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                     : options.TargetGroupName;
 
                 ObjectId excludeTargetId = ObjectId.Null;
-                if (options.TargetMode == MergeTargetMode.ExistingGroup && validGroupSet.Contains(options.TargetGroupId))
+                if (options.TargetMode == MergeTargetMode.ExistingGroup)
                 {
-                    SampleLineGroup? tgtGroup = OpenPreferWrite<SampleLineGroup>(tr, options.TargetGroupId, out _);
-                    if (tgtGroup != null)
-                    {
-                        excludeTargetId = tgtGroup.ObjectId;
-                        targetDisplayName = tgtGroup.Name ?? string.Empty;
-                        targetLines = ReadGroupSampleLineSnapshots(tr, db, tgtGroup);
-                    }
+                    if (!validGroupSet.Contains(options.TargetGroupId))
+                        throw new InvalidOperationException("Nhóm cọc đích không tồn tại hoặc không thể mở.");
+                    SampleLineGroup tgtGroup = allGroups.First(x => x.Group.ObjectId == options.TargetGroupId).Group;
+                    excludeTargetId = tgtGroup.ObjectId;
+                    targetDisplayName = tgtGroup.Name ?? string.Empty;
+                    targetLines = ReadGroupSampleLineSnapshots(tr, db, tgtGroup);
                 }
 
                 var sourceLines = new List<SampleLineSnapshot>();
@@ -207,13 +209,13 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
 
                 foreach (ObjectId srcGroupId in options.SourceGroupIds)
                 {
-                    if (!validGroupSet.Contains(srcGroupId) || srcGroupId == excludeTargetId || !seenSource.Add(srcGroupId))
+                    if (srcGroupId == excludeTargetId || !seenSource.Add(srcGroupId))
                         continue;
+                    if (!validGroupSet.Contains(srcGroupId))
+                        throw new InvalidOperationException("Một nhóm cọc nguồn đã chọn không tồn tại hoặc không thể mở.");
 
-                    SampleLineGroup? srcGroup = OpenPreferWrite<SampleLineGroup>(tr, srcGroupId, out bool isForWrite);
-                    if (srcGroup == null) continue;
-
-                    sourceGroupInfos.Add(ReadGroupInfo(tr, db, srcGroup, isForWrite));
+                    SampleLineGroup srcGroup = allGroups.First(x => x.Group.ObjectId == srcGroupId).Group;
+                    sourceGroupInfos.Add(ReadGroupInfo(tr, db, srcGroup, true));
                     sourceLines.AddRange(ReadGroupSampleLineSnapshots(tr, db, srcGroup));
                 }
 
@@ -315,9 +317,13 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
 
             foreach (ObjectId slId in group.GetSampleLineIds())
             {
-                if (!PersistentState.IsAlive(slId, db)) continue;
+                if (!PersistentState.IsAlive(slId, db))
+                    throw new InvalidOperationException($"Nhóm cọc '{groupName}' chứa SampleLine đã bị xóa hoặc không còn hợp lệ.");
+
                 SampleLine? sl = OpenPreferWrite<SampleLine>(tr, slId, out _);
-                if (sl == null) continue;
+                if (sl == null)
+                    throw new InvalidOperationException($"Không thể mở SampleLine trong nhóm cọc '{groupName}' để chụp snapshot.");
+
                 list.Add(ReadSampleLineSnapshot(sl, group.ObjectId, groupName));
             }
 

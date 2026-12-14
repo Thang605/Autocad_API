@@ -259,7 +259,6 @@ namespace Civil3DCsharp
                 ObjectId preselectedProfileId = ObjectId.Null;
                 ObjectId preselectedAlignmentId = ObjectId.Null;
 
-                // Kiểm tra xem người dùng có chọn trước Profile hoặc Alignment trên bản vẽ không
                 var psr = ed.SelectImplied();
                 if (psr.Status == PromptStatus.OK && psr.Value != null && psr.Value.Count > 0)
                 {
@@ -283,7 +282,6 @@ namespace Civil3DCsharp
                     }
                 }
 
-                // Hiển thị Form lựa chọn đoạn cần fix
                 using (var form = new MyFirstProject.Civil_Tool.FixDuongTuNhienTheoCocForm(preselectedProfileId, preselectedAlignmentId))
                 {
                     Autodesk.AutoCAD.ApplicationServices.Application.ShowModalDialog(form);
@@ -291,10 +289,9 @@ namespace Civil3DCsharp
             }
             catch (System.Exception ex)
             {
-                ed.WriteMessage($"\n❌ Lỗi thực thi lệnh CTP_Fix_DuongTuNhien_TheoCoc: {ex.Message}\n");
+                ed.WriteMessage($"\n❌ Lỗi thực thi lệnh CTP_Fix_Duong_Tu_Nhien_Theo_Coc: {ex.Message}\n");
             }
         }
-
         [CommandMethod("CTP_Gan_Nhan_Nut_Giao_Len_Trac_Doc")]
         public static void CTPGanNhanNutGiaoLenTracDoc()
         {
@@ -551,4 +548,3 @@ namespace Civil3DCsharp
         }
     }
 }
-
