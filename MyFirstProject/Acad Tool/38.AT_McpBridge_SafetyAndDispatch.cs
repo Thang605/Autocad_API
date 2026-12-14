@@ -237,14 +237,18 @@ namespace Civil3DCsharp
             McpOperationRecord? rec = _operationJournal.TryGet(opId);
             if (rec == null) { await WriteErrorResponseAsync(ctx.Response, 404, "operation_not_found", $"Không tìm thấy operation_id '{opId}' trong sổ theo dõi.").ConfigureAwait(false); return; }
             JsonNode? resultNode = null;
-            if (!string.IsNullOrWhiteSpace(rec.ResultJson)) { try { resultNode = JsonNode.Parse(rec.ResultJson); } catch { } }
+            if (!string.IsNullOrWhiteSpace(rec.ResultJson))
+            {
+                try { resultNode = JsonNode.Parse(SanitizeDiagnosticForLog(rec.ResultJson)); } catch { }
+            }
+            string? safeErrorMessage = rec.ErrorMessage != null ? SanitizeDiagnosticForLog(rec.ErrorMessage) : null;
             await WriteJsonResponseAsync(ctx.Response, 200, new
             {
                 status = "ok", bridge_version = BridgeVersion, build_id = _buildId, operation_id = rec.OperationId,
                 operation_status = rec.Status.ToString(), route = rec.Route, document_key = rec.DocumentKey,
                 created_utc = rec.CreatedUtc.ToString("O"), updated_utc = rec.UpdatedUtc.ToString("O"),
                 undo_recorded = rec.UndoRecorded, document_revision_before = rec.DocumentRevisionBefore,
-                document_revision_after = rec.DocumentRevisionAfter, error_code = rec.ErrorCode, error_message = rec.ErrorMessage,
+                document_revision_after = rec.DocumentRevisionAfter, error_code = rec.ErrorCode, error_message = safeErrorMessage,
                 result = resultNode
             }).ConfigureAwait(false);
         }
@@ -381,7 +385,7 @@ namespace Civil3DCsharp
             catch (System.Exception ex)
             {
                 bool refused = ex is McpHttpException hx && (hx.StatusCode is 400 or 403 or 404 or 409);
-                MarkJournalTerminal(opt, refused ? McpOperationStatus.Refused : McpOperationStatus.Failed, ex is McpHttpException hex ? hex.ErrorCode : ex.GetType().Name, ex.Message);
+                MarkJournalTerminal(opt, refused ? McpOperationStatus.Refused : McpOperationStatus.Failed, ex is McpHttpException hex ? hex.ErrorCode : ex.GetType().Name, SanitizeDiagnosticForLog(ex.Message));
                 slot.CompleteWithException(ex);
             }
         }
@@ -425,7 +429,10 @@ namespace Civil3DCsharp
         private static void MarkJournalTerminal(McpDispatchOptions opt, McpOperationStatus status, string? errCode, string? errMsg)
         {
             if (opt.TrackInJournal && !string.IsNullOrWhiteSpace(opt.OperationId))
-                _operationJournal.MarkCompleted(opt.OperationId, status, null, errorCode: errCode, errorMessage: errMsg);
+            {
+                string? safeErrMsg = errMsg != null ? SanitizeDiagnosticForLog(errMsg) : null;
+                _operationJournal.MarkCompleted(opt.OperationId, status, null, errorCode: errCode, errorMessage: safeErrMsg);
+            }
         }
 
         private static JsonObject EnrichPayload(object? payload, McpDispatchResult<object?> res, string? operationId, bool includeUndo)

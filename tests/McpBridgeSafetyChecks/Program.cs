@@ -1168,6 +1168,10 @@ try
     var stEmptyName = McpCivilEngineeringCore.EvaluateSharedStyleImpact("surface", "   ", new[] { u1 });
     Check(!stEmptyName.Ok && stEmptyName.ErrorCode == "invalid_style_name",
         "EvaluateSharedStyleImpact từ chối styleName rỗng");
+
+    var contractResult = McpBridgeContractChecks.RunAll();
+    passed += contractResult.Passed;
+    failures.AddRange(contractResult.Failures);
 }
 finally
 {
