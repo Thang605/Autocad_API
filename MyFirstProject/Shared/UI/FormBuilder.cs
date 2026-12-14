@@ -52,8 +52,9 @@ namespace MyFirstProject.Shared.UI
         /// </summary>
         public static void ApplyStandardStyle(Form form, string title, Size minimumSize)
         {
+            ArgumentNullException.ThrowIfNull(form);
             form.SuspendLayout();
-            form.Text = title;
+            form.Text = title ?? string.Empty;
             form.Font = StandardFonts.Regular;
             form.StartPosition = FormStartPosition.CenterParent;
             form.FormBorderStyle = FormBorderStyle.Sizable;
@@ -72,6 +73,9 @@ namespace MyFirstProject.Shared.UI
         /// </summary>
         public static void BuildBody(Form form, Control buttonBar, params Control[] sections)
         {
+            ArgumentNullException.ThrowIfNull(form);
+            ArgumentNullException.ThrowIfNull(buttonBar);
+
             var body = new Panel
             {
                 Dock = DockStyle.Fill,
@@ -79,11 +83,15 @@ namespace MyFirstProject.Shared.UI
                 Padding = new Padding(0, 0, 4, 0)
             };
 
-            // Dock = Top xử lý theo thứ tự ngược: control thêm sau nằm trên → thêm ngược để sections[0] ở trên cùng.
-            for (int i = sections.Length - 1; i >= 0; i--)
+            if (sections != null)
             {
-                sections[i].Dock = DockStyle.Top;
-                body.Controls.Add(sections[i]);
+                // Dock = Top xử lý theo thứ tự ngược: control thêm sau nằm trên → thêm ngược để sections[0] ở trên cùng.
+                for (int i = sections.Length - 1; i >= 0; i--)
+                {
+                    if (sections[i] == null) continue;
+                    sections[i].Dock = DockStyle.Top;
+                    body.Controls.Add(sections[i]);
+                }
             }
 
             // Fill phải thêm trước Bottom để chiếm phần còn lại sau khi thanh nút đã neo đáy.
@@ -139,9 +147,15 @@ namespace MyFirstProject.Shared.UI
             };
 
             // RightToLeft đặt control đầu tiên ở mép phải → thêm ngược để giữ thứ tự trái → phải.
-            for (int i = buttons.Length - 1; i >= 0; i--)
+            if (buttons != null)
             {
-                bar.Controls.Add(buttons[i]);
+                for (int i = buttons.Length - 1; i >= 0; i--)
+                {
+                    if (buttons[i] != null)
+                    {
+                        bar.Controls.Add(buttons[i]);
+                    }
+                }
             }
             return bar;
         }
@@ -211,9 +225,64 @@ namespace MyFirstProject.Shared.UI
         /// </summary>
         public static ToolTip CreateToolTip(Form form)
         {
+            ArgumentNullException.ThrowIfNull(form);
+            ObjectDisposedException.ThrowIf(form.IsDisposed, form);
+
             var toolTip = new ToolTip { AutoPopDelay = 15000, InitialDelay = 400, ReshowDelay = 200, ShowAlways = true };
-            form.Disposed += (s, e) => toolTip.Dispose();
+            form.Disposed += (_, _) => toolTip.Dispose();
             return toolTip;
+        }
+
+        /// <summary>
+        /// Gán thông tin Accessibility (AccessibleName / AccessibleDescription) cho Control.
+        /// </summary>
+        public static void SetAccessible(Control control, string accessibleName, string? accessibleDescription = null)
+        {
+            ArgumentNullException.ThrowIfNull(control);
+            if (!string.IsNullOrWhiteSpace(accessibleName))
+            {
+                control.AccessibleName = accessibleName;
+            }
+            if (!string.IsNullOrWhiteSpace(accessibleDescription))
+            {
+                control.AccessibleDescription = accessibleDescription;
+            }
+        }
+
+        /// <summary>
+        /// Bật con trỏ chờ (<c>UseWaitCursor = true</c>) trong phạm vi <c>using</c> và tự khôi phục khi kết thúc.
+        /// </summary>
+        public static IDisposable WaitCursor(Control control)
+        {
+            ArgumentNullException.ThrowIfNull(control);
+            return new WaitCursorScope(control);
+        }
+
+        private sealed class WaitCursorScope : IDisposable
+        {
+            private readonly Control _control;
+            private readonly bool _previous;
+            private bool _disposed;
+
+            public WaitCursorScope(Control control)
+            {
+                _control = control;
+                _previous = !control.IsDisposed && control.UseWaitCursor;
+                if (!control.IsDisposed)
+                {
+                    control.UseWaitCursor = true;
+                }
+            }
+
+            public void Dispose()
+            {
+                if (_disposed) return;
+                _disposed = true;
+                if (!_control.IsDisposed)
+                {
+                    _control.UseWaitCursor = _previous;
+                }
+            }
         }
     }
 }

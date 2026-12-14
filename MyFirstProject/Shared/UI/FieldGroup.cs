@@ -1,3 +1,4 @@
+using System;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
@@ -57,6 +58,7 @@ namespace MyFirstProject.Shared.UI
         /// <summary>Thêm 1 dòng: nhãn + control chính (giãn ngang) + control phụ tùy chọn (nút Pick...).</summary>
         public FieldGroup AddRow(string label, Control field, Control? trailing = null, string? tooltip = null)
         {
+            ArgumentNullException.ThrowIfNull(field);
             int row = NewRow();
 
             WinFormsLabel lbl = FormBuilder.Label(label);
@@ -65,6 +67,10 @@ namespace MyFirstProject.Shared.UI
             if (field is ComboBox || field is TextBox)
             {
                 field.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            }
+            if (string.IsNullOrWhiteSpace(field.AccessibleName) && !string.IsNullOrWhiteSpace(label))
+            {
+                field.AccessibleName = label.TrimEnd(':', ' ');
             }
             _table.Controls.Add(field, 1, row);
 
@@ -81,6 +87,7 @@ namespace MyFirstProject.Shared.UI
         /// <summary>Thêm 1 control chiếm trọn chiều ngang (CheckBox, ListView, ghi chú...).</summary>
         public FieldGroup AddFullRow(Control control, string? tooltip = null)
         {
+            ArgumentNullException.ThrowIfNull(control);
             int row = NewRow();
             _table.Controls.Add(control, 0, row);
             _table.SetColumnSpan(control, 3);
@@ -93,6 +100,7 @@ namespace MyFirstProject.Shared.UI
         /// </summary>
         public FieldGroup AddFullRow(Control control, int height, string? tooltip = null)
         {
+            ArgumentNullException.ThrowIfNull(control);
             control.Height = height;
             control.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
             return AddFullRow(control, tooltip);

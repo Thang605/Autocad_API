@@ -26,6 +26,7 @@ namespace MyFirstProject.Shared.UI
         private readonly WinFormsLabel _destinationStatus = FormBuilder.Label("");
         private readonly WinFormsLabel _error = FormBuilder.Label("");
         private readonly Button _execute = FormBuilder.ActionButton("Thực hiện", ButtonKind.Primary);
+        private ToolTip _toolTip = null!;
         private ObjectId[] _sourceIds = [];
         private ObjectId _targetId = ObjectId.Null;
         private Point3d _point;
@@ -78,19 +79,33 @@ namespace MyFirstProject.Shared.UI
         private void BuildLayout(string title, string description)
         {
             FormBuilder.ApplyStandardStyle(this, title, new Size(620, 430));
+            _toolTip = FormBuilder.CreateToolTip(this);
+
             var sourcePick = FormBuilder.ActionButton("Chọn đối tượng nguồn");
             sourcePick.Click += (_, _) => RunPick(PickSource);
-            sourcePick.AccessibleName = "Chọn đối tượng nguồn trên bản vẽ";
+            FormBuilder.SetAccessible(sourcePick, "Chọn đối tượng nguồn trên bản vẽ");
+            _toolTip.SetToolTip(sourcePick, _sourcePrompt);
+
             var destinationPick = FormBuilder.ActionButton(
                 _destination == CadSelectionDestination.Text ? "Chọn Text/MText đích" : "Chọn điểm");
             destinationPick.Click += (_, _) => RunPick(PickDestination);
+            FormBuilder.SetAccessible(destinationPick,
+                _destination == CadSelectionDestination.Text ? "Chọn Text/MText đích trên bản vẽ" : "Chọn điểm thao tác trên bản vẽ");
+            _toolTip.SetToolTip(destinationPick, _destinationPrompt);
+
             var cancel = FormBuilder.ActionButton("Hủy");
             cancel.DialogResult = DialogResult.Cancel;
+            FormBuilder.SetAccessible(cancel, "Hủy thao tác");
+
             _execute.Click += (_, _) => AcceptInputs();
+            FormBuilder.SetAccessible(_execute, "Thực hiện lệnh");
+            FormBuilder.SetAccessible(_sourceStatus, "Trạng thái đối tượng nguồn");
+            FormBuilder.SetAccessible(_destinationStatus, "Trạng thái đối tượng đích");
+
             AcceptButton = _execute;
             CancelButton = cancel;
             _error.ForeColor = Color.DarkRed;
-            _error.AccessibleName = "Thông báo xác thực đầu vào";
+            FormBuilder.SetAccessible(_error, "Thông báo xác thực đầu vào");
             var sections = new System.Collections.Generic.List<Control>
             {
                 BuildSection("Thông tin", FormBuilder.Label(description)),
@@ -180,16 +195,19 @@ namespace MyFirstProject.Shared.UI
         /// <summary>Closes only after validating all input values against the current drawing.</summary>
         private void AcceptInputs()
         {
-            try
+            using (FormBuilder.WaitCursor(this))
             {
-                if (!ValidateInputs()) return;
-                DialogResult = DialogResult.OK;
-                Close();
-            }
-            catch (Autodesk.AutoCAD.Runtime.Exception ex)
-            {
-                _document.Editor.WriteMessage(ex.Message);
-                Reject(ex.Message);
+                try
+                {
+                    if (!ValidateInputs()) return;
+                    DialogResult = DialogResult.OK;
+                    Close();
+                }
+                catch (Autodesk.AutoCAD.Runtime.Exception ex)
+                {
+                    _document.Editor.WriteMessage(ex.Message);
+                    Reject(ex.Message);
+                }
             }
         }
 

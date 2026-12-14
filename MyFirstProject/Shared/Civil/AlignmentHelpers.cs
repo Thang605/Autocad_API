@@ -39,6 +39,7 @@ namespace MyFirstProject.Shared.Civil
         /// </summary>
         public static Extents3d? TryGetAlignmentExtents(CivAlignment alignment)
         {
+            if (alignment == null) return null;
             Extents3d? bounds = alignment.Bounds;
             if (bounds.HasValue && IsValidExtents(bounds.Value))
             {
@@ -87,6 +88,7 @@ namespace MyFirstProject.Shared.Civil
         /// </summary>
         public static Extents3d? TryGetEntityExtents(CadEntity entity)
         {
+            if (entity == null) return null;
             if (entity is CivAlignment al)
             {
                 return TryGetAlignmentExtents(al);
@@ -124,6 +126,9 @@ namespace MyFirstProject.Shared.Civil
             double margin = 1.25,
             bool selectEntities = true)
         {
+            if (db == null || ed == null || ids == null) return false;
+            if (margin <= 0 || double.IsNaN(margin) || double.IsInfinity(margin)) margin = 1.25;
+
             List<ObjectId> aliveIds = PersistentState.FilterAlive(ids, db);
             if (aliveIds.Count == 0) return false;
 

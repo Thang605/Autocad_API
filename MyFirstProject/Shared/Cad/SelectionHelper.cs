@@ -54,6 +54,15 @@ namespace MyFirstProject.Shared.Cad
             bool zoom = false,
             double zoomMargin = 1.2)
         {
+            if (db == null || ed == null || ids == null)
+            {
+                return new SelectionApplyResult();
+            }
+            if (zoomMargin <= 0 || double.IsNaN(zoomMargin) || double.IsInfinity(zoomMargin))
+            {
+                zoomMargin = 1.2;
+            }
+
             List<ObjectId> aliveIds = PersistentState.FilterAlive(ids, db);
             var selectableIds = new List<ObjectId>(aliveIds.Count);
             int skippedOtherSpace = 0;
@@ -67,7 +76,7 @@ namespace MyFirstProject.Shared.Cad
                     ObjectId currentSpaceId = db.CurrentSpaceId;
                     foreach (ObjectId id in aliveIds)
                     {
-                        if (tr.GetObject(id, OpenMode.ForRead) is not Entity ent) continue;
+                        if (tr.GetObject(id, OpenMode.ForRead) is not Entity ent || ent.IsErased) continue;
 
                         if (ent.BlockId != currentSpaceId)
                         {

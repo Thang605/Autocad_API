@@ -17,6 +17,9 @@ namespace MyFirstProject.Shared.Cad
         /// </summary>
         public static void ZoomToExtents(Editor ed, Extents3d extents, double margin = 1.2)
         {
+            if (ed == null || !IsFinite(extents.MinPoint) || !IsFinite(extents.MaxPoint)) return;
+            if (margin <= 0 || double.IsNaN(margin) || double.IsInfinity(margin)) margin = 1.2;
+
             using (ViewTableRecord view = ed.GetCurrentView())
             {
                 // Ma trận DCS → WCS của view hiện hành, đảo lại để đưa khung bao về DCS.
@@ -55,6 +58,7 @@ namespace MyFirstProject.Shared.Cad
         /// </summary>
         public static bool ZoomToEntities(Editor ed, IEnumerable<ObjectId> ids, double margin = 1.2)
         {
+            if (ed == null || ed.Document == null || ids == null) return false;
             Database db = ed.Document.Database;
             Extents3d total = new Extents3d();
             bool hasAny = false;
@@ -63,11 +67,11 @@ namespace MyFirstProject.Shared.Cad
             {
                 foreach (ObjectId id in PersistentState.FilterAlive(ids, db))
                 {
-                    if (tr.GetObject(id, OpenMode.ForRead) is not Entity ent) continue;
+                    if (tr.GetObject(id, OpenMode.ForRead) is not Entity ent || ent.IsErased) continue;
 
                     // Entity.Bounds trả null thay vì ném eNullExtents như GeometricExtents.
                     Extents3d? bounds = ent.Bounds;
-                    if (!bounds.HasValue) continue;
+                    if (!bounds.HasValue || !IsFinite(bounds.Value.MinPoint) || !IsFinite(bounds.Value.MaxPoint)) continue;
 
                     if (hasAny)
                     {
@@ -86,5 +90,9 @@ namespace MyFirstProject.Shared.Cad
             ZoomToExtents(ed, total, margin);
             return true;
         }
+
+        private static bool IsFinite(Point3d p) =>
+            !double.IsNaN(p.X) && !double.IsNaN(p.Y) && !double.IsNaN(p.Z) &&
+            !double.IsInfinity(p.X) && !double.IsInfinity(p.Y) && !double.IsInfinity(p.Z);
     }
 }
