@@ -2,15 +2,20 @@
 # Tests production method bodies with simulated CAD objects; never attaches to AutoCAD.
 param([string]$SourcePath = '', [string]$OutputDirectory = '')
 $repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-if ([string]::IsNullOrWhiteSpace($SourcePath)) {
-    $SourcePath = Join-Path $repoRoot 'MyFirstProject/Acad Tool/34.AT_Clip3dSolid.cs'
-}
 if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
     $checkoutName = Split-Path $repoRoot -Leaf
     $OutputDirectory = Join-Path ([IO.Path]::GetTempPath()) ("CadClipRecoveryChecks/" + $checkoutName)
 }
 $ErrorActionPreference = 'Stop'
-$source = [IO.File]::ReadAllText($SourcePath)
+if ([string]::IsNullOrWhiteSpace($SourcePath)) {
+    $acadToolDir = Join-Path $repoRoot 'MyFirstProject/Acad Tool'
+    $sourceFiles = Get-ChildItem -LiteralPath $acadToolDir -Filter '34.AT_Clip3dSolid*.cs' -File | Sort-Object Name
+    if ($sourceFiles.Count -eq 0) { throw "Missing source files matching 34.AT_Clip3dSolid*.cs in $acadToolDir" }
+    $source = ($sourceFiles | ForEach-Object { [IO.File]::ReadAllText($_.FullName) }) -join [Environment]::NewLine
+}
+else {
+    $source = [IO.File]::ReadAllText($SourcePath)
+}
 $methodNames = @(
     'ProcessSolidIds',
     'ProcessSurfaceIds',

@@ -1,5 +1,3 @@
-﻿// (C) Copyright 2015 by  
-//
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -23,17 +21,14 @@ using CivSurface = Autodesk.Civil.DatabaseServices.TinSurface;
 using Section = Autodesk.Civil.DatabaseServices.Section;
 using Autodesk.Civil;
 using Application = Autodesk.AutoCAD.ApplicationServices.Application;
+using Civil3DCsharp;
 using MyFirstProject.Extensions;
 
-// This line is not mandatory, but improves loading performances
-[assembly: CommandClass(typeof(Civil3DCsharp.CTSV_DieuChinh_DuongTuNhien_Commands))]
-
-namespace Civil3DCsharp
+namespace MyFirstProject.Commands.CTS.DieuChinhDuongTuNhien
 {
-    public class CTSV_DieuChinh_DuongTuNhien_Commands
+    internal static partial class DieuChinhDuongTuNhienService
     {
-        [CommandMethod("CTS_Dieu_Chinh_Duong_Tu_Nhien")]
-        public static void CTSVDieuChinhDuongTuNhien()
+        public static void Execute()
         {
             // start transaction
             using Transaction tr = A.Db.TransactionManager.StartTransaction();
@@ -48,7 +43,7 @@ namespace Civil3DCsharp
                 PromptEntityOptions peo = new("\nChọn section của cọc cần hiệu chỉnh: ");
                 peo.SetRejectMessage("\nĐối tượng được chọn không phải là section.");
                 peo.AddAllowedClass(typeof(Section), true);
-                
+
                 PromptEntityResult per = A.Ed.GetEntity(peo);
                 if (per.Status != PromptStatus.OK)
                 {
@@ -57,7 +52,7 @@ namespace Civil3DCsharp
                 }
 
                 ObjectId sectionId = per.ObjectId;
-                Section? section = tr.GetObject(sectionId, OpenMode.ForWrite) as Section;
+                Section? section = tr.GetObject(sectionId, OpenMode.ForRead) as Section;
                 if (section == null)
                 {
                     A.Ed.WriteMessage("\nKhông thể lấy thông tin section.");
@@ -65,89 +60,20 @@ namespace Civil3DCsharp
                 }
 
                 // Step 2: Get section view from section and find source surface, sample line group
-                SectionView? sectionView = null;
-                CivSurface? sourceSurface = null;
-                SampleLineGroup? sampleLineGroup = null;
-                SampleLine? currentSampleLine = null;
-                
-                // Get all entities in the drawing and find section views
-                BlockTable? bt = tr.GetObject(A.Db.BlockTableId, OpenMode.ForWrite) as BlockTable;
+                BlockTable? bt = tr.GetObject(A.Db.BlockTableId, OpenMode.ForRead) as BlockTable;
                 if (bt == null)
                 {
                     A.Ed.WriteMessage("\nKhông thể truy cập Block Table.");
                     return;
                 }
 
-                BlockTableRecord? btr = tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForWrite) as BlockTableRecord;
-                if (btr == null)
-                {
-                    A.Ed.WriteMessage("\nKhông thể truy cập Model Space.");
-                    return;
-                }
-                
-                RXClass rxSectionView = RXClass.GetClass(typeof(SectionView));
-                foreach (ObjectId entId in btr)
-                {
-                    try
-                    {
-                        if (!entId.ObjectClass.IsDerivedFrom(rxSectionView)) continue;
-                        if (tr.GetObject(entId, OpenMode.ForWrite) is SectionView sv)
-                        {
-                            ObjectId svSampleLineId = sv.SampleLineId;
-                            SampleLine? sl = tr.GetObject(svSampleLineId, OpenMode.ForWrite) as SampleLine;
-                            if (sl != null)
-                            {
-                                // Check if this section belongs to this sample line
-                                ObjectId slGroupId = sl.GroupId;
-                                SampleLineGroup? slGroup = tr.GetObject(slGroupId, OpenMode.ForWrite) as SampleLineGroup;
-                                if (slGroup != null)
-                                {
-                                    SectionSourceCollection sectionSources = slGroup.GetSectionSources();
-                                    foreach (SectionSource source in sectionSources)
-                                    {
-                                        try
-                                        {
-                                            ObjectId testSectionId = sl.GetSectionId(source.SourceId);
-                                            if (testSectionId == sectionId)
-                                            {
-                                                sectionView = sv;
-                                                currentSampleLine = sl;
-                                                sampleLineGroup = slGroup;
-                                                
-                                                // Try to get the source surface
-                                                try
-                                                {
-                                                    CivSurface? surf = tr.GetObject(source.SourceId, OpenMode.ForWrite) as CivSurface;
-                                                    if (surf != null)
-                                                    {
-                                                        sourceSurface = surf;
-                                                        A.Ed.WriteMessage($"\nĐã tìm thấy surface nguồn: '{surf.Name}'");
-                                                    }
-                                                }
-                                                catch
-                                                {
-                                                    // Surface might not be accessible or valid
-                                                }
-                                                break;
-                                            }
-                                        }
-                                        catch
-                                        {
-                                            // Continue if section doesn't exist for this source
-                                            continue;
-                                        }
-                                    }
-                                    if (sectionView != null) break;
-                                }
-                            }
-                        }
-                    }
-                    catch
-                    {
-                        // Skip entities that can't be processed
-                        continue;
-                    }
-                }
+                FindTargetSectionViewContext(
+                    tr,
+                    sectionId,
+                    out SectionView? sectionView,
+                    out SampleLine? currentSampleLine,
+                    out SampleLineGroup? sampleLineGroup,
+                    out CivSurface? sourceSurface);
 
                 if (sectionView == null || currentSampleLine == null || sampleLineGroup == null)
                 {
@@ -164,7 +90,7 @@ namespace Civil3DCsharp
 
                 // Get parent alignment
                 ObjectId alignmentId = currentSampleLine.GetParentAlignmentId();
-                Alignment? alignment = tr.GetObject(alignmentId, OpenMode.ForWrite) as Alignment;
+                Alignment? alignment = tr.GetObject(alignmentId, OpenMode.ForRead) as Alignment;
                 if (alignment == null)
                 {
                     A.Ed.WriteMessage("\nKhông thể lấy thông tin alignment.");
@@ -174,7 +100,7 @@ namespace Civil3DCsharp
                 // Step 2.1: Find previous and next sample lines/sections
                 double currentStation = currentSampleLine.Station;
                 A.Ed.WriteMessage($"\nStation hiện tại: {currentStation:F3}");
-                
+
                 SampleLine? previousSampleLine = null;
                 SampleLine? nextSampleLine = null;
                 Section? previousSection = null;
@@ -235,7 +161,7 @@ namespace Civil3DCsharp
                 {
                     try
                     {
-                        if (tr.GetObject(source.SourceId, OpenMode.ForRead) is CivSurface surf && surf == sourceSurface)
+                        if (sourceSurface != null && source.SourceId == sourceSurface.ObjectId)
                         {
                             if (previousSampleLine != null)
                             {
@@ -299,7 +225,7 @@ namespace Civil3DCsharp
                 PromptEntityOptions polylinePeo = new("\nChọn polyline: ");
                 polylinePeo.SetRejectMessage("\nĐối tượng được chọn không phải là polyline.");
                 polylinePeo.AddAllowedClass(typeof(Polyline), true);
-                
+
                 PromptEntityResult polylinePer = A.Ed.GetEntity(polylinePeo);
                 if (polylinePer.Status != PromptStatus.OK)
                 {
@@ -308,7 +234,7 @@ namespace Civil3DCsharp
                 }
 
                 ObjectId polylineId = polylinePer.ObjectId;
-                Polyline? selectedPolyline = tr.GetObject(polylineId, OpenMode.ForWrite) as Polyline;
+                Polyline? selectedPolyline = tr.GetObject(polylineId, OpenMode.ForRead) as Polyline;
                 if (selectedPolyline == null)
                 {
                     A.Ed.WriteMessage("\nKhông thể lấy thông tin polyline.");
@@ -334,7 +260,7 @@ namespace Civil3DCsharp
                 {
                     point3dCollection.Add(point);
                 }
-                
+
                 Polyline3d polyline3d = new Polyline3d(Poly3dType.SimplePoly, point3dCollection, false);
                 polyline3d.ColorIndex = 2; // Yellow color for visibility
                 polyline3d.Layer = "0";
@@ -357,12 +283,12 @@ namespace Civil3DCsharp
                 {
                     ObjectIdCollection breaklineIds = new ObjectIdCollection();
                     breaklineIds.Add(polyline3dId);
-                    
+
                     // Parameters matching Civil 3D dialog:
-                    // weedingDistance: 15.00m, supplementingDistance: 100.000m, 
+                    // weedingDistance: 15.00m, supplementingDistance: 100.000m,
                     // midOrdinateDistance: 1.000m, weedingAngle: 0 degrees
                     sourceSurface.BreaklinesDefinition.AddStandardBreaklines(breaklineIds, 15.0, 100.0, 1.0, 0.0);
-                    
+
                     A.Ed.WriteMessage($"\nĐã thêm 3D polyline làm breakline vào surface '{sourceSurface.Name}'.");
                     A.Ed.WriteMessage("\nSurface sẽ được cập nhật tự động để phản ánh thay đổi.");
                 }
@@ -390,181 +316,131 @@ namespace Civil3DCsharp
             }
         }
 
-        private static void ProcessSectionToBreakline(Transaction tr, Section section, SampleLine sampleLine, 
-            SectionView sectionView, CivSurface sourceSurface, Alignment alignment, BlockTable bt)
+        private static void FindTargetSectionViewContext(
+            Transaction tr,
+            ObjectId sectionId,
+            out SectionView? sectionView,
+            out SampleLine? currentSampleLine,
+            out SampleLineGroup? sampleLineGroup,
+            out CivSurface? sourceSurface)
         {
-            try
+            sectionView = null;
+            currentSampleLine = null;
+            sampleLineGroup = null;
+            sourceSurface = null;
+
+            CivilDocument cdoc = CivilDocument.GetCivilDocument(A.Db);
+            var checkedSampleLineIds = new HashSet<ObjectId>();
+
+            foreach (ObjectId alignId in cdoc.GetAlignmentIds())
             {
-                // Create polyline from section points
-                SectionPointCollection sectionPoints = section.SectionPoints;
-                if (sectionPoints.Count < 2)
+                if (alignId.IsNull || alignId.IsErased) continue;
+                if (tr.GetObject(alignId, OpenMode.ForRead) is not Alignment align) continue;
+
+                foreach (ObjectId slgId in align.GetSampleLineGroupIds())
                 {
-                    A.Ed.WriteMessage($"\nSection tại station {sampleLine.Station:F3} không có đủ điểm để tạo polyline.");
-                    return;
+                    if (slgId.IsNull || slgId.IsErased) continue;
+                    if (tr.GetObject(slgId, OpenMode.ForRead) is not SampleLineGroup slGroup) continue;
+
+                    SectionSourceCollection sectionSources = slGroup.GetSectionSources();
+                    foreach (ObjectId svId in GetGroupSectionViewIds(slGroup))
+                    {
+                        if (TryMatchSectionView(tr, svId, sectionId, sectionSources, checkedSampleLineIds,
+                            out sectionView, out currentSampleLine, out sourceSurface))
+                        {
+                            sampleLineGroup = slGroup;
+                            return;
+                        }
+                    }
                 }
-
-                // Create polyline from section points using the same method as AT_PolylineFromSection
-                Polyline? sectionPolyline = CreatePolylineFromSection(sectionView, sectionPoints);
-                if (sectionPolyline == null)
-                {
-                    A.Ed.WriteMessage($"\nKhông thể tạo polyline từ section tại station {sampleLine.Station:F3}.");
-                    return;
-                }
-
-                // Transform polyline vertices to world coordinates
-                double station = sampleLine.Station;
-                List<Point3d> adjustedPoints = TransformPolylineVertices(sectionView, sectionPolyline, station, alignment);
-
-                if (adjustedPoints.Count < 2)
-                {
-                    A.Ed.WriteMessage($"\nKhông đủ điểm để tạo 3D polyline tại station {station:F3}.");
-                    sectionPolyline.Dispose();
-                    return;
-                }
-
-                // Create 3D Polyline from adjusted points
-                Point3dCollection point3dCollection = new Point3dCollection();
-                foreach (Point3d point in adjustedPoints)
-                {
-                    point3dCollection.Add(point);
-                }
-                
-                Polyline3d polyline3d = new Polyline3d(Poly3dType.SimplePoly, point3dCollection, false);
-                polyline3d.ColorIndex = 3; // Green color for reference sections
-                polyline3d.Layer = "0";
-
-                // Add 3D polyline to drawing
-                BlockTableRecord? modelSpace = tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForWrite) as BlockTableRecord;
-                if (modelSpace == null)
-                {
-                    A.Ed.WriteMessage("\nKhông thể truy cập Model Space để ghi.");
-                    sectionPolyline.Dispose();
-                    polyline3d.Dispose();
-                    return;
-                }
-
-                ObjectId polyline3dId = modelSpace.AppendEntity(polyline3d);
-                tr.AddNewlyCreatedDBObject(polyline3d, true);
-
-                A.Ed.WriteMessage($"\nĐã tạo 3D polyline tại station {station:F3} với {adjustedPoints.Count} điểm.");
-
-                // Add 3D polyline as breakline to surface
-                try
-                {
-                    ObjectIdCollection breaklineIds = new ObjectIdCollection();
-                    breaklineIds.Add(polyline3dId);
-                    
-                    sourceSurface.BreaklinesDefinition.AddStandardBreaklines(breaklineIds, 15.0, 100.0, 1.0, 0.0);
-                    
-                    A.Ed.WriteMessage($"\nĐã thêm 3D polyline tại station {station:F3} làm breakline vào surface '{sourceSurface.Name}'.");
-                }
-                catch (System.Exception ex)
-                {
-                    A.Ed.WriteMessage($"\nLỗi khi thêm breakline tại station {station:F3}: {ex.Message}");
-                }
-
-                // Clean up the temporary 2D polyline
-                sectionPolyline.Dispose();
-            }
-            catch (System.Exception ex)
-            {
-                A.Ed.WriteMessage($"\nLỗi khi xử lý section tại station {sampleLine.Station:F3}: {ex.Message}");
             }
         }
 
-        private static Polyline? CreatePolylineFromSection(SectionView sectionView, SectionPointCollection sectionPoints)
+        private static List<ObjectId> GetGroupSectionViewIds(SampleLineGroup slGroup)
         {
+            var result = new List<ObjectId>();
             try
             {
-                // Get section view location
-                Point3d sectionViewLocation = sectionView.Location;
-                
-                // Temporarily disable automatic elevation range to get proper datum
-                bool wasElevationAutomatic = sectionView.IsElevationRangeAutomatic;
-                try
+                foreach (SectionViewGroup svg in slGroup.SectionViewGroups)
                 {
-                    sectionView.IsElevationRangeAutomatic = false;
-                    double elevationDatum = sectionView.ElevationMin;
-
-                    Polyline polyline = new();
-                    int vertexIndex = 0;
-
-                    foreach (SectionPoint sectionPoint in sectionPoints)
-                    {
-                        Point3d sectionLocation = sectionPoint.Location;
-                        
-                        // Convert section coordinates to drawing coordinates
-                        double x = sectionViewLocation.X + sectionLocation.X;
-                        double y = sectionViewLocation.Y + (sectionLocation.Y - elevationDatum);
-                        
-                        polyline.AddVertexAt(vertexIndex, new Point2d(x, y), 0, 0, 0);
-                        vertexIndex++;
-                    }
-
-                    return polyline;
-                }
-                finally
-                {
-                    // Restore original elevation range setting
-                    sectionView.IsElevationRangeAutomatic = wasElevationAutomatic;
+                    foreach (ObjectId svId in svg.GetSectionViewIds())
+                        result.Add(svId);
                 }
             }
-            catch (System.Exception ex)
+            catch
             {
-                A.Ed.WriteMessage($"\nLỗi tạo polyline từ section: {ex.Message}");
-                return null;
+                // Skip inaccessible section view groups
             }
+
+            try
+            {
+                if (slGroup.IndividualSectionViewGroup != null)
+                {
+                    foreach (ObjectId svId in slGroup.IndividualSectionViewGroup.GetSectionViewIds())
+                        result.Add(svId);
+                }
+            }
+            catch
+            {
+                // Skip inaccessible individual section view group
+            }
+
+            return result;
         }
 
-        private static List<Point3d> TransformPolylineVertices(SectionView sectionView, Polyline polyline, 
-            double station, Alignment alignment)
+        private static bool TryMatchSectionView(
+            Transaction tr,
+            ObjectId svId,
+            ObjectId sectionId,
+            SectionSourceCollection sectionSources,
+            HashSet<ObjectId> checkedSampleLineIds,
+            out SectionView? sectionView,
+            out SampleLine? currentSampleLine,
+            out CivSurface? sourceSurface)
         {
-            if (sectionView == null || polyline == null || alignment == null)
-            {
-                throw new ArgumentNullException("Invalid parameters for coordinate transformation");
-            }
+            sectionView = null;
+            currentSampleLine = null;
+            sourceSurface = null;
 
-            var worldPoints = new List<Point3d>();
-            
-            try
+            if (svId.IsNull || svId.IsErased) return false;
+            if (tr.GetObject(svId, OpenMode.ForRead) is not SectionView sv) return false;
+
+            ObjectId svSampleLineId = sv.SampleLineId;
+            if (svSampleLineId.IsNull || svSampleLineId.IsErased) return false;
+            if (!checkedSampleLineIds.Add(svSampleLineId)) return false;
+
+            if (tr.GetObject(svSampleLineId, OpenMode.ForRead) is not SampleLine sl) return false;
+
+            foreach (SectionSource source in sectionSources)
             {
-                // Get section view location and datum elevation
-                Point3d sectionViewLocation = sectionView.Location;
-                bool wasElevationAutomatic = sectionView.IsElevationRangeAutomatic;
-                
                 try
                 {
-                    sectionView.IsElevationRangeAutomatic = false;
-                    double elevationDatum = sectionView.ElevationMin;
+                    if (sl.GetSectionId(source.SourceId) != sectionId) continue;
 
-                    for (int i = 0; i < polyline.NumberOfVertices; i++)
+                    sectionView = tr.GetObject(svId, OpenMode.ForWrite) as SectionView;
+                    currentSampleLine = sl;
+
+                    try
                     {
-                        Point2d vertex = polyline.GetPoint2dAt(i);
-                        
-                        // Calculate offset and elevation from section view coordinates
-                        double offset = vertex.X - sectionViewLocation.X;
-                        double elevation = vertex.Y - sectionViewLocation.Y + elevationDatum;
-
-                        // Transform to world coordinates using alignment
-                        double easting = 0, northing = 0;
-                        alignment.PointLocation(station, offset, ref easting, ref northing);
-                        
-                        worldPoints.Add(new Point3d(easting, northing, elevation));
+                        if (tr.GetObject(source.SourceId, OpenMode.ForWrite) is CivSurface surf)
+                        {
+                            sourceSurface = surf;
+                            A.Ed.WriteMessage($"\nĐã tìm thấy surface nguồn: '{surf.Name}'");
+                        }
                     }
+                    catch
+                    {
+                        // Surface might not be accessible or valid
+                    }
+                    return sectionView != null;
                 }
-                finally
+                catch
                 {
-                    // Restore original elevation range setting
-                    sectionView.IsElevationRangeAutomatic = wasElevationAutomatic;
+                    continue;
                 }
             }
-            catch (System.Exception ex)
-            {
-                A.Ed.WriteMessage($"\nLỗi trong quá trình chuyển đổi tọa độ: {ex.Message}");
-                throw;
-            }
-            
-            return worldPoints;
+
+            return false;
         }
     }
 }
