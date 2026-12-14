@@ -49,6 +49,8 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
             var result = new MergeExecutionResult
             {
                 KeptTargetCount = plan.KeptTargetCount,
+                CreatedCount = plan.CreatedCount,
+                RenamedCount = plan.RenamedCount,
                 SkippedCount = plan.SkippedCount
             };
             var createdSampleLineIds = new List<ObjectId>();
@@ -480,7 +482,8 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
         }
 
         private static ObjectId CreateSingleSampleLine(ObjectId targetGroupId, SampleLineSnapshot snap)
-        { + Guid.NewGuid().ToString("N").Substring(0, 8);
+        {
+            string tempName = "__SLM_" + Guid.NewGuid().ToString("N").Substring(0, 8);
             if (snap.Vertices2d.Count >= 2)
             {
                 var pts = new Point2dCollection();

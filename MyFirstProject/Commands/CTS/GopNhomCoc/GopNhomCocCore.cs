@@ -75,6 +75,7 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
         public List<MergePlanRow> Rows { get; init; } = new();
         public int KeptTargetCount { get; set; }
         public int AddNewCount { get; set; }
+        public int CreatedCount { get; set; }
         public int RenamedCount { get; set; }
         public int OverwriteCount { get; set; }
         public int SkippedCount { get; set; }
@@ -335,16 +336,34 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                 return cmp != 0 ? cmp : string.Compare(a.ResolvedName, b.ResolvedName, StringComparison.OrdinalIgnoreCase);
             });
 
-            int kept = 0, addNew = 0, renamed = 0, overwrite = 0, skipped = 0;
+            int kept = 0, addNew = 0, created = 0, renamed = 0, overwrite = 0, skipped = 0, totalResultCount = 0;
             foreach (MergePlanRow r in rows)
             {
                 switch (r.Action)
                 {
-                    case MergeActionKind.KeepTarget: kept++; break;
-                    case MergeActionKind.AddNew: addNew++; break;
-                    case MergeActionKind.AddRenamed: renamed++; break;
-                    case MergeActionKind.Overwrite: overwrite++; break;
-                    case MergeActionKind.SkipDuplicate: skipped++; break;
+                    case MergeActionKind.KeepTarget:
+                        kept++;
+                        totalResultCount++;
+                        break;
+                    case MergeActionKind.AddNew:
+                        addNew++;
+                        created++;
+                        totalResultCount++;
+                        break;
+                    case MergeActionKind.AddRenamed:
+                        renamed++;
+                        created++;
+                        totalResultCount++;
+                        break;
+                    case MergeActionKind.Overwrite:
+                        overwrite++;
+                        totalResultCount++;
+                        if (!string.Equals(r.ResolvedName, r.OriginalName, StringComparison.OrdinalIgnoreCase))
+                            renamed++;
+                        break;
+                    case MergeActionKind.SkipDuplicate:
+                        skipped++;
+                        break;
                 }
             }
 
@@ -353,10 +372,11 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                 Rows = rows,
                 KeptTargetCount = kept,
                 AddNewCount = addNew,
+                CreatedCount = created,
                 RenamedCount = renamed,
                 OverwriteCount = overwrite,
                 SkippedCount = skipped,
-                TotalResultCount = kept + addNew + renamed + overwrite,
+                TotalResultCount = totalResultCount,
                 TargetDisplayName = targetDisplayName,
                 SourceGroupsToDelete = sourceGroupsToDelete.ToList()
             };

@@ -215,7 +215,8 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                         throw new InvalidOperationException("Một nhóm cọc nguồn đã chọn không tồn tại hoặc không thể mở.");
 
                     SampleLineGroup srcGroup = allGroups.First(x => x.Group.ObjectId == srcGroupId).Group;
-                    sourceGroupInfos.Add(ReadGroupInfo(tr, db, srcGroup, true));
+                    bool srcIsForWrite = allGroups.First(x => x.Group.ObjectId == srcGroupId).IsForWrite;
+                    sourceGroupInfos.Add(ReadGroupInfo(tr, db, srcGroup, srcIsForWrite));
                     sourceLines.AddRange(ReadGroupSampleLineSnapshots(tr, db, srcGroup));
                 }
 
