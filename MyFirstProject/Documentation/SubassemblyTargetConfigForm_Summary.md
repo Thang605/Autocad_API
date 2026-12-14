@@ -1,41 +1,41 @@
 # SubassemblyTargetConfigForm - T?ng k?t
 
-## ?„ ho‡n th‡nh
+## ?√£ ho√†n th√†nh
 
-?„ t?o th‡nh cÙng m?t form WinForms chuyÍn nghi?p ?? thi?t l?p target cho t?ng subassembly trong Civil 3D Corridor.
+?√£ t?o th√†nh c√¥ng m?t form WinForms chuy√™n nghi?p ?? thi?t l?p target cho t?ng subassembly trong Civil 3D Corridor.
 
-## Files ?„ t?o
+## Files ?√£ t?o
 
-1. **SubassemblyTargetConfigForm.cs** - Form chÌnh v?i ??y ?? ch?c n?ng
+1. **SubassemblyTargetConfigForm.cs** - Form ch√≠nh v?i ??y ?? ch?c n?ng
 2. **TestSubassemblyTargetConfigForm.cs** - L?nh test form v?i d? li?u th?c
 3. **SubassemblyTargetConfigForm_Guide.md** - H??ng d?n s? d?ng chi ti?t
 
-## TÌnh n?ng chÌnh
+## T√≠nh n?ng ch√≠nh
 
 ### 1. Giao di?n tr?c quan
 - DataGridView hi?n th? t?t c? subassembly targets
 - ComboBox ch?n Target Group (Alignments, Profiles, Surfaces, Polylines)
 - ComboBox ch?n Target Option (Nearest)
-- M‡u s?c xen k? ?? d? ??c
-- Icons Unicode cho c·c nhÛm target
+- M√†u s?c xen k? ?? d? ??c
+- Icons Unicode cho c√°c nh√≥m target
 
-### 2. T? ??ng g?i ˝
-- Ph‚n tÌch TargetType ?? g?i ˝ Target Group ph˘ h?p
+### 2. T? ??ng g?i √Ω
+- Ph√¢n t√≠ch TargetType ?? g?i √Ω Target Group ph√π h?p
 - Elevation targets ? Profiles
 - Offset targets ? Alignments  
 - Surface targets ? Surfaces
 
-### 3. N˙t ?i?u khi?n
-- **T? ??ng c?u hÏnh**: ¡p d?ng g?i ˝ cho t?t c?
-- **¡p d?ng**: L?u c?u hÏnh v‡ ·p d?ng
+### 3. N√∫t ?i?u khi?n
+- **T? ??ng c?u h√¨nh**: √Åp d?ng g?i √Ω cho t?t c?
+- **√Åp d?ng**: L?u c?u h√¨nh v√† √°p d?ng
 - **H?y**: H?y b? thay ??i
 
-### 4. TÌch h?p v‡o l?nh hi?n cÛ
-- File `28.CTC_TaoCooridor_DuongDoThi_RePhai.cs` ?„ ???c c?p nh?t
+### 4. T√≠ch h?p v√†o l?nh hi?n c√≥
+- File `28.CTC_TaoCooridor_DuongDoThi_RePhai.cs` ?√£ ???c c?p nh?t
 - Form t? ??ng hi?n th? khi t?o corridor
-- Fallback v? c?u hÏnh m?c ??nh n?u ng??i d˘ng h?y
+- Fallback v? c?u h√¨nh m?c ??nh n?u ng??i d√πng h?y
 
-## C·ch s? d?ng
+## C√°ch s? d?ng
 
 ### Test Form
 
@@ -43,11 +43,11 @@
 Command: TestTargetConfigForm
 ```
 
-C·c b??c:
-1. Ch?n corridor cÛ s?n
+C√°c b??c:
+1. Ch?n corridor c√≥ s?n
 2. Form hi?n th? v?i d? li?u th?c
 3. Ch?n target cho t?ng subassembly
-4. ¡p d?ng ho?c h?y
+4. √Åp d?ng ho?c h?y
 
 ### Debug Info
 
@@ -60,19 +60,19 @@ Hi?n th? chi ti?t:
 - T?t c? regions trong m?i baseline
 - T?t c? subassembly targets v?i properties
 
-### S? d?ng trong quy trÏnh
+### S? d?ng trong quy tr√¨nh
 
 Form t? ??ng hi?n th? trong l?nh `CTC_TaoCooridor_DuongDoThi_RePhai` sau khi t?o baseline region.
 
 ## Target Groups
 
-| Group ID | Lo?i | MÙ t? | Icon |
+| Group ID | Lo?i | M√¥ t? | Icon |
 |---|---|---|---|
-| -1 | KhÙng g?n k?t | B? qua subassembly n‡y | ? |
+| -1 | Kh√¥ng g?n k?t | B? qua subassembly n√†y | ? |
 | 0 | Alignments | Tim ???ng | ? |
 | 1 | Profiles | H? s? tim ???ng | ? |
-| 2 | Surfaces | B? m?t ??a hÏnh | ? |
-| 3 | Polylines/Other | ???ng bao, ??i t??ng kh·c | ? |
+| 2 | Surfaces | B? m?t ??a h√¨nh | ? |
+| 3 | Polylines/Other | ???ng bao, ??i t??ng kh√°c | ? |
 
 ## K? thu?t ??c bi?t
 
@@ -83,7 +83,7 @@ using WinFormsPoint = System.Drawing.Point;
 using WinFormsLabel = System.Windows.Forms.Label;
 ```
 
-Tr·nh xung ??t gi?a:
+Tr√°nh xung ??t gi?a:
 - `System.Drawing.Point` vs `Autodesk.Civil.DatabaseServices.Point`
 - `System.Drawing.Font` vs `Autodesk.AutoCAD.DatabaseServices.Font`
 
@@ -93,7 +93,7 @@ private DataGridView? dgvTargets;
 private WinFormsButton? btnApply;
 ```
 
-Tu‚n th? .NET 8 nullable reference types.
+Tu√¢n th? .NET 8 nullable reference types.
 
 ### Target assignment
 ```csharp
@@ -105,44 +105,44 @@ connection.TargetInfo.TargetToOption = connection.TargetOption;
 baselineRegion.SetTargets(_targetInfoCollection);
 ```
 
-## VÌ d? th?c t?
+## V√≠ d? th?c t?
 
-### ???ng ?Ù th? v?i v?a hË
+### ???ng ?√¥ th? v?i v?a h√®
 
 **Subassemblies:**
 1. Lane ? Profiles (cao ?? n?n)
-2. Curb ? Alignments (v? trÌ rÏa)
+2. Curb ? Alignments (v? tr√≠ r√¨a)
 3. Sidewalk ? Alignments (chi?u r?ng)
-4. Daylight ? Surfaces (taluy t? nhiÍn)
+4. Daylight ? Surfaces (taluy t? nhi√™n)
 
-### Ng„ r?
+### Ng√£ r?
 
 **Subassemblies:**
 1. Turn lane ? Profiles (cao ??)
-2. Boundary ? Polylines (biÍn gi?i)
+2. Boundary ? Polylines (bi√™n gi?i)
 3. Grading ? Surfaces (n?n)
 
-## L?u ˝ quan tr?ng
+## L?u √Ω quan tr?ng
 
-1. **M?i subassembly c?n Ìt nh?t 2 targets** ?? ho?t ??ng
-2. **Target type ph?i ph˘ h?p** v?i subassembly type
-3. **Form ch? hi?n th? khi cÛ subassembly targets**
-4. **C?u hÏnh ???c ·p d?ng ngay l?p t?c** khi click "¡p d?ng"
+1. **M?i subassembly c?n √≠t nh?t 2 targets** ?? ho?t ??ng
+2. **Target type ph?i ph√π h?p** v?i subassembly type
+3. **Form ch? hi?n th? khi c√≥ subassembly targets**
+4. **C?u h√¨nh ???c √°p d?ng ngay l?p t?c** khi click "√Åp d?ng"
 
 ## Build Status
 
-? **Build th‡nh cÙng** - KhÙng cÛ l?i compilation
-?? CÛ warnings v? nullable references (khÙng ?nh h??ng ch?c n?ng)
+? **Build th√†nh c√¥ng** - Kh√¥ng c√≥ l?i compilation
+?? C√≥ warnings v? nullable references (kh√¥ng ?nh h??ng ch?c n?ng)
 
 ## T??ng lai
 
-CÛ th? m? r?ng:
-- L?u/t?i templates c?u hÏnh
-- C?u hÏnh chi ti?t h?n cho t?ng target
+C√≥ th? m? r?ng:
+- L?u/t?i templates c?u h√¨nh
+- C?u h√¨nh chi ti?t h?n cho t?ng target
 - H? tr? nhi?u Target Options h?n
-- TÌch h?p v?i Ribbon UI
+- T√≠ch h?p v?i Ribbon UI
 
-## T·c gi?
+## T√°c gi?
 
 AI Agent - 2024
 Version: 1.0.0

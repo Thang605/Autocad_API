@@ -2,19 +2,19 @@
 
 ## ?? T?ng Quan
 
-Form `CorridorRePhai_InputForm` ?„ ???c c?i ti?n ??:
-1. **Ghi nh? ObjectId** c?a c·c ??i t??ng ?„ ch?n (khÙng ch? tÍn)
-2. **KhÙi ph?c t? ??ng** khi ch?y l?nh l?n ti?p theo
-3. **Ch?n ??i t??ng t? model** qua c·c n˙t ??
-4. **Ph?n h?i tr?c quan** v? c·c gi· tr? ?„ l?u
+Form `CorridorRePhai_InputForm` ?√£ ???c c?i ti?n ??:
+1. **Ghi nh? ObjectId** c?a c√°c ??i t??ng ?√£ ch?n (kh√¥ng ch? t√™n)
+2. **Kh√¥i ph?c t? ??ng** khi ch?y l?nh l?n ti?p theo
+3. **Ch?n ??i t??ng t? model** qua c√°c n√∫t ??
+4. **Ph?n h?i tr?c quan** v? c√°c gi√° tr? ?√£ l?u
 
 ---
 
-## ?? TÌnh N?ng ChÌnh
+## ?? T√≠nh N?ng Ch√≠nh
 
 ### 1. **Ghi Nh? ObjectId (Primary Memory)**
 ```csharp
-// Static fields ?? l?u ObjectIds qua c·c l?n ch?y l?nh
+// Static fields ?? l?u ObjectIds qua c√°c l?n ch?y l?nh
 private static ObjectId _lastCorridorId = ObjectId.Null;
 private static ObjectId _lastTargetAlignment1Id = ObjectId.Null;
 private static ObjectId _lastTargetAlignment2Id = ObjectId.Null;
@@ -22,13 +22,13 @@ private static ObjectId _lastAssemblyId = ObjectId.Null;
 ```
 
 **?u ?i?m:**
-- ? ChÌnh x·c h?n vi?c l?u tÍn (tÍn cÛ th? b? ??i)
+- ? Ch√≠nh x√°c h?n vi?c l?u t√™n (t√™n c√≥ th? b? ??i)
 - ? Ho?t ??ng t?t trong nhi?u drawing
-- ? T? ??ng ki?m tra ??i t??ng cÚn t?n t?i (`IsErased`)
+- ? T? ??ng ki?m tra ??i t??ng c√≤n t?n t?i (`IsErased`)
 
-### 2. **Ghi Nh? TÍn (Fallback Memory)**
+### 2. **Ghi Nh? T√™n (Fallback Memory)**
 ```csharp
-// Static fields ?? l?u tÍn (fallback n?u ObjectId khÙng kh? d?ng)
+// Static fields ?? l?u t√™n (fallback n?u ObjectId kh√¥ng kh? d?ng)
 private static string _lastCorridorName = "";
 private static string _lastTargetAlignment1Name = "";
 private static string _lastTargetAlignment2Name = "";
@@ -37,16 +37,16 @@ private static int _lastNumberOfAlignments = 1;
 ```
 
 **?u ?i?m:**
-- ? Fallback khi ObjectId khÙng cÚn h?p l?
-- ? Ho?t ??ng khi ??i t??ng c? b? xÛa nh?ng cÛ ??i t??ng m?i c˘ng tÍn
+- ? Fallback khi ObjectId kh√¥ng c√≤n h?p l?
+- ? Ho?t ??ng khi ??i t??ng c? b? x√≥a nh?ng c√≥ ??i t??ng m?i c√πng t√™n
 
 ---
 
-## ?? Lu?ng KhÙi Ph?c (Restore Logic)
+## ?? Lu?ng Kh√¥i Ph?c (Restore Logic)
 
-### **Th? t? ?u tiÍn:**
-1. **Th? ObjectId tr??c** ? ChÌnh x·c nh?t
-2. **Fallback v? tÍn** ? N?u ObjectId khÙng h?p l?
+### **Th? t? ?u ti√™n:**
+1. **Th? ObjectId tr??c** ? Ch√≠nh x√°c nh?t
+2. **Fallback v? t√™n** ? N?u ObjectId kh√¥ng h?p l?
 3. **Ch?n m?c ??nh** ? N?u c? 2 ??u th?t b?i
 
 ### **Method: RestoreLastUsedValues()**
@@ -57,7 +57,7 @@ private void RestoreLastUsedValues()
     {
         bool restoredAny = false;
 
-     // 1. Th? khÙi ph?c t? ObjectId
+     // 1. Th? kh√¥i ph?c t? ObjectId
         if (_lastCorridorId != ObjectId.Null && !_lastCorridorId.IsErased)
 {
           if (TryRestoreObjectById(tr, _lastCorridorId, cmbCorridor, _corridorDict))
@@ -66,14 +66,14 @@ private void RestoreLastUsedValues()
            A.Ed.WriteMessage("\n? Restored Corridor from last session");
             }
         }
-        // 2. Fallback v? tÍn
+        // 2. Fallback v? t√™n
         else if (!string.IsNullOrEmpty(_lastCorridorName) && cmbCorridor.Items.Contains(_lastCorridorName))
         {
             cmbCorridor.SelectedItem = _lastCorridorName;
   restoredAny = true;
         }
 
-     // T??ng t? cho c·c ??i t??ng kh·c...
+     // T??ng t? cho c√°c ??i t??ng kh√°c...
 
         if (restoredAny)
    {
@@ -108,7 +108,7 @@ return false;
 
         if (!string.IsNullOrEmpty(name))
     {
-            // ??m b?o cÛ trong dictionary
+            // ??m b?o c√≥ trong dictionary
   if (!dict.ContainsKey(name))
    {
      dict[name] = objId;
@@ -136,21 +136,21 @@ return false;
 
 ## ?? Ch?c N?ng Ch?n T? Model
 
-### **C·c n˙t ?? (Pick Buttons)**
-M?i ??i t??ng cÛ n˙t ch?n t? model:
+### **C√°c n√∫t ?? (Pick Buttons)**
+M?i ??i t??ng c√≥ n√∫t ch?n t? model:
 - `btnPickCorridor` ? Ch?n Corridor
 - `btnPickAlignment1` ? Ch?n Target Alignment 1
 - `btnPickAlignment2` ? Ch?n Target Alignment 2
 - `btnPickAssembly` ? Ch?n Assembly
 
-### **VÌ d?: BtnPickCorridor_Click()**
+### **V√≠ d?: BtnPickCorridor_Click()**
 ```csharp
 private void BtnPickCorridor_Click(object? sender, EventArgs e)
 {
     try
     {
-        this.Hide(); // ?n form ?? ch?n trÍn model
-   ObjectId pickedId = UserInput.GCorridorId("\nCh?n corridor trÍn model: ");
+        this.Hide(); // ?n form ?? ch?n tr√™n model
+   ObjectId pickedId = UserInput.GCorridorId("\nCh?n corridor tr√™n model: ");
         this.Show(); // Hi?n l?i form
 
         if (pickedId != ObjectId.Null)
@@ -160,8 +160,8 @@ private void BtnPickCorridor_Click(object? sender, EventArgs e)
             if (tr.GetObject(pickedId, OpenMode.ForRead) is Corridor corridor)
                 {
     string name = corridor.Name ?? "Unnamed";
-          
-         // ThÍm v‡o dictionary n?u ch?a cÛ
+
+         // Th√™m v√†o dictionary n?u ch?a c√≥
                 if (!_corridorDict.ContainsKey(name))
   {
     _corridorDict[name] = pickedId;
@@ -169,15 +169,15 @@ private void BtnPickCorridor_Click(object? sender, EventArgs e)
            }
           else
        {
-          // C?p nh?t ObjectId (tr??ng h?p object m?i c˘ng tÍn)
+          // C?p nh?t ObjectId (tr??ng h?p object m?i c√πng t√™n)
   _corridorDict[name] = pickedId;
    }
-       
+
    // Ch?n trong combobox
           cmbCorridor.SelectedItem = name;
-        
-    MessageBox.Show($"? ?„ ch?n: {name}\n?? Ch?n t? model", 
-      "Th‡nh cÙng", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+    MessageBox.Show($"? ?√£ ch?n: {name}\n?? Ch?n t? model",
+      "Th√†nh c√¥ng", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
               tr.Commit();
      }
@@ -186,21 +186,21 @@ private void BtnPickCorridor_Click(object? sender, EventArgs e)
     catch (System.Exception ex)
 {
         this.Show();
-        MessageBox.Show($"? L?i: {ex.Message}", "L?i", 
+        MessageBox.Show($"? L?i: {ex.Message}", "L?i",
      MessageBoxButtons.OK, MessageBoxIcon.Error);
     }
 }
 ```
 
 **??c ?i?m:**
-- ? **Hide/Show** form ?? user th?y model rı r‡ng
-- ? **Auto-populate** combobox n?u ??i t??ng ch?a cÛ
-- ? **Update ObjectId** n?u ??i t??ng ?„ t?n t?i
-- ? **Visual feedback** v?i MessageBox v‡ icon
+- ? **Hide/Show** form ?? user th?y model r√µ r√†ng
+- ? **Auto-populate** combobox n?u ??i t??ng ch?a c√≥
+- ? **Update ObjectId** n?u ??i t??ng ?√£ t?n t?i
+- ? **Visual feedback** v?i MessageBox v√† icon
 
 ---
 
-## ?? L?u Tr? Gi· Tr?
+## ?? L?u Tr? Gi√° Tr?
 
 ### **Method: SaveLastUsedValues()**
 ```csharp
@@ -208,7 +208,7 @@ private void SaveLastUsedValues()
 {
  try
     {
-        // L?u tÍn (fallback)
+        // L?u t√™n (fallback)
       _lastCorridorName = cmbCorridor.SelectedItem?.ToString() ?? "";
     _lastTargetAlignment1Name = cmbTargetAlignment1.SelectedItem?.ToString() ?? "";
         _lastTargetAlignment2Name = cmbTargetAlignment2.SelectedItem?.ToString() ?? "";
@@ -225,14 +225,14 @@ private void SaveLastUsedValues()
     }
     catch (System.Exception ex)
     {
-        A.Ed.WriteMessage($"\n?? L?i khi l?u gi· tr?: {ex.Message}");
+        A.Ed.WriteMessage($"\n?? L?i khi l?u gi√° tr?: {ex.Message}");
     }
 }
 ```
 
 **G?i khi:**
 - User nh?n OK button
-- Tr??c khi ?Ûng form (n?u accepted)
+- Tr??c khi ?√≥ng form (n?u accepted)
 
 ---
 
@@ -249,12 +249,12 @@ private void SaveLastUsedValues()
 
 ### **MessageBox Notifications**
 ```csharp
-// Success message v?i emoji v‡ thÙng tin ngu?n
-MessageBox.Show($"? ?„ ch?n: {name}\n?? Ch?n t? model", 
-    "Th‡nh cÙng", MessageBoxButtons.OK, MessageBoxIcon.Information);
+// Success message v?i emoji v√† th√¥ng tin ngu?n
+MessageBox.Show($"? ?√£ ch?n: {name}\n?? Ch?n t? model",
+    "Th√†nh c√¥ng", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
 // Error message
-MessageBox.Show($"? L?i: {ex.Message}", "L?i", 
+MessageBox.Show($"? L?i: {ex.Message}", "L?i",
     MessageBoxButtons.OK, MessageBoxIcon.Error);
 ```
 
@@ -262,7 +262,7 @@ MessageBox.Show($"? L?i: {ex.Message}", "L?i",
 ```csharp
 var lblLastUsed = new Label
 {
- Text = "?? C·c gi· tr? ???c ghi nh? t? l?n ch?y tr??c",
+ Text = "?? C√°c gi√° tr? ???c ghi nh? t? l?n ch?y tr??c",
   Location = new Point(15, 295),
     Size = new Size(525, 20),
     ForeColor = Color.Gray,
@@ -272,42 +272,42 @@ Font = new Font("Microsoft Sans Serif", 8F, FontStyle.Italic)
 
 ---
 
-## ?? C·ch S? D?ng
+## ?? C√°ch S? D?ng
 
-### **L?n ch?y ??u tiÍn:**
-1. M? form ? Ch?n t? dropdown **ho?c** nh?n n˙t ??
-2. Nh?n OK ? Gi· tr? ???c l?u
+### **L?n ch?y ??u ti√™n:**
+1. M? form ? Ch?n t? dropdown **ho?c** nh?n n√∫t ??
+2. Nh?n OK ? Gi√° tr? ???c l?u
 
 ### **L?n ch?y ti?p theo:**
-1. M? form ? **T? ??ng khÙi ph?c** c·c gi· tr? ?„ ch?n
+1. M? form ? **T? ??ng kh√¥i ph?c** c√°c gi√° tr? ?√£ ch?n
 2. Ki?m tra l?i (n?u c?n) ? Nh?n OK
 
 ### **Ch?n t? model:**
-1. Nh?n n˙t ?? bÍn c?nh field mu?n ch?n
-2. Form t? ??ng ?n ? Ch?n object trÍn model
-3. Form hi?n l?i ? Gi· tr? ???c c?p nh?t
+1. Nh?n n√∫t ?? b√™n c?nh field mu?n ch?n
+2. Form t? ??ng ?n ? Ch?n object tr√™n model
+3. Form hi?n l?i ? Gi√° tr? ???c c?p nh?t
 
 ---
 
-## ??? X? L˝ L?i
+## ??? X? L√Ω L?i
 
-### **C·c tr??ng h?p ???c x? l˝:**
+### **C√°c tr??ng h?p ???c x? l√Ω:**
 
-1. **ObjectId b? xÛa:**
+1. **ObjectId b? x√≥a:**
    ```csharp
    if (_lastCorridorId != ObjectId.Null && !_lastCorridorId.IsErased)
    ```
 
-2. **Object khÙng t?n t?i:**
+2. **Object kh√¥ng t?n t?i:**
    ```csharp
    var obj = tr.GetObject(objId, OpenMode.ForRead);
    if (obj == null)
        return false;
    ```
 
-3. **TÍn khÙng tÏm th?y:**
+3. **T√™n kh√¥ng t√¨m th?y:**
    ```csharp
-   else if (!string.IsNullOrEmpty(_lastCorridorName) && 
+   else if (!string.IsNullOrEmpty(_lastCorridorName) &&
             cmbCorridor.Items.Contains(_lastCorridorName))
    ```
 
@@ -321,9 +321,9 @@ Font = new Font("Microsoft Sans Serif", 8F, FontStyle.Italic)
 
 ---
 
-## ?? So S·nh Tr??c/Sau
+## ?? So S√°nh Tr??c/Sau
 
-### **TR??C (Ch? l?u tÍn):**
+### **TR??C (Ch? l?u t√™n):**
 ```csharp
 private static string _lastCorridorName = "";
 
@@ -335,11 +335,11 @@ if (!string.IsNullOrEmpty(_lastCorridorName))
 ```
 
 **V?n ??:**
-- ? N?u tÍn ??i ? KhÙng tÏm th?y
-- ? N?u object b? xÛa ? Ch?n nh?m object m?i c˘ng tÍn
-- ? KhÙng ki?m tra object cÚn t?n t?i
+- ? N?u t√™n ??i ? Kh√¥ng t√¨m th?y
+- ? N?u object b? x√≥a ? Ch?n nh?m object m?i c√πng t√™n
+- ? Kh√¥ng ki?m tra object c√≤n t?n t?i
 
-### **SAU (L?u ObjectId + TÍn):**
+### **SAU (L?u ObjectId + T√™n):**
 ```csharp
 private static ObjectId _lastCorridorId = ObjectId.Null;
 private static string _lastCorridorName = "";
@@ -356,10 +356,10 @@ else if (!string.IsNullOrEmpty(_lastCorridorName))
 ```
 
 **?u ?i?m:**
-- ? ChÌnh x·c v?i ObjectId
-- ? Fallback an to‡n v?i tÍn
+- ? Ch√≠nh x√°c v?i ObjectId
+- ? Fallback an to√†n v?i t√™n
 - ? Ki?m tra IsErased
-- ? T? ??ng thÍm v‡o combobox n?u c?n
+- ? T? ??ng th√™m v√†o combobox n?u c?n
 
 ---
 
@@ -369,7 +369,7 @@ else if (!string.IsNullOrEmpty(_lastCorridorName))
 ```csharp
 private static ObjectId _lastCorridorId = ObjectId.Null;
 ```
-? Gi? gi· tr? qua nhi?u l?n m?/?Ûng form
+? Gi? gi√° tr? qua nhi?u l?n m?/?√≥ng form
 
 ### **2. Transaction Safety**
 ```csharp
@@ -379,65 +379,65 @@ using (var tr = A.Db.TransactionManager.StartTransaction())
     tr.Commit();
 }
 ```
-? ??m b?o an to‡n khi truy c?p database
+? ??m b?o an to√†n khi truy c?p database
 
 ### **3. Null Safety**
 ```csharp
 string name = corridor?.Name ?? "Unnamed";
 ```
-? Tr·nh NullReferenceException
+? Tr√°nh NullReferenceException
 
 ### **4. User Feedback**
 ```csharp
 A.Ed.WriteMessage("\n? Restored Corridor from last session");
-MessageBox.Show("? ?„ ch?n...", "Th‡nh cÙng", ...);
+MessageBox.Show("? ?√£ ch?n...", "Th√†nh c√¥ng", ...);
 ```
-? User bi?t ?i?u gÏ ?ang x?y ra
+? User bi?t ?i?u g√¨ ?ang x?y ra
 
 ---
 
 ## ?? K?t Qu?
 
 ### **Tr?i Nghi?m User:**
-1. ? **Nhanh h?n:** KhÙng c?n ch?n l?i m?i l?n
-2. ?? **ChÌnh x·c h?n:** ObjectId ??m b?o ?˙ng object
+1. ? **Nhanh h?n:** Kh√¥ng c?n ch?n l?i m?i l?n
+2. ?? **Ch√≠nh x√°c h?n:** ObjectId ??m b?o ?√∫ng object
 3. ?? **Ti?n l?i h?n:** Ch?n t? model ho?c dropdown
-4. ?? **ThÙng minh h?n:** T? ??ng khÙi ph?c khi m? form
+4. ?? **Th√¥ng minh h?n:** T? ??ng kh√¥i ph?c khi m? form
 
 ### **Code Quality:**
 1. ? Type-safe v?i ObjectId
 2. ? Error handling ??y ??
 3. ? Fallback mechanisms
-4. ? Visual feedback rı r‡ng
+4. ? Visual feedback r√µ r√†ng
 5. ? Documentation ??y ??
 
 ---
 
-## ?? L?u ›
+## ?? L?u √ù
 
-1. **Static fields** gi? gi· tr? trong su?t session AutoCAD
-2. **KhÙng persist** qua c·c l?n m?/?Ûng AutoCAD
+1. **Static fields** gi? gi√° tr? trong su?t session AutoCAD
+2. **Kh√¥ng persist** qua c√°c l?n m?/?√≥ng AutoCAD
 3. **Drawing-independent:** Ho?t ??ng t?t khi chuy?n drawing
-4. **Memory efficient:** Ch? l?u ObjectId (8 bytes) v‡ string references
+4. **Memory efficient:** Ch? l?u ObjectId (8 bytes) v√† string references
 
 ---
 
 ## ?? C?i Ti?n T??ng Lai (Optional)
 
 1. **Persist to Registry/File:**
-   - L?u v‡o Registry ho?c JSON file
-   - Gi? gi· tr? qua c·c session AutoCAD
+   - L?u v√†o Registry ho?c JSON file
+   - Gi? gi√° tr? qua c√°c session AutoCAD
 
 2. **Recent Items List:**
-   - Hi?n th? 5 corridors/alignments g?n ?‚y
+   - Hi?n th? 5 corridors/alignments g?n ?√¢y
    - Dropdown v?i recently used items
 
 3. **Smart Defaults:**
-   - T? ??ng ch?n corridor/alignment d?a trÍn selection set
-   - Machine learning ?? ?o·n l?a ch?n user
+   - T? ??ng ch?n corridor/alignment d?a tr√™n selection set
+   - Machine learning ?? ?o√°n l?a ch?n user
 
 ---
 
-**T·c gi?:** AutoCAD API Enhancement Team  
-**Ng‡y c?p nh?t:** 2024  
+**T√°c gi?:** AutoCAD API Enhancement Team
+**Ng√†y c?p nh?t:** 2024
 **Version:** 2.0 - ObjectId Memory Enhanced

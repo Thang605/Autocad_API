@@ -2,24 +2,24 @@
 
 ## T?ng quan
 
-`SubassemblyTargetConfigForm` là m?t Windows Form cho phép ng??i dùng c?u hình target cho t?ng subassembly trong m?t Assembly c?a Civil 3D Corridor m?t cách linh ho?t và tr?c quan.
+`SubassemblyTargetConfigForm` lÃ  m?t Windows Form cho phÃ©p ng??i dÃ¹ng c?u hÃ¬nh target cho t?ng subassembly trong m?t Assembly c?a Civil 3D Corridor m?t cÃ¡ch linh ho?t vÃ  tr?c quan.
 
 ## V?n ?? gi?i quy?t
 
-Trong m?t Assembly, có nhi?u subassembly, m?i subassembly c?n target ??n các ??i t??ng khác nhau:
+Trong m?t Assembly, cÃ³ nhi?u subassembly, m?i subassembly c?n target ??n cÃ¡c ??i t??ng khÃ¡c nhau:
 - **Offset targets**: C?n alignments
-- **Elevation targets**: C?n profiles  
+- **Elevation targets**: C?n profiles
 - **Surface targets**: C?n surfaces
-- **Custom targets**: Có th? c?n polylines ho?c các ??i t??ng khác
+- **Custom targets**: CÃ³ th? c?n polylines ho?c cÃ¡c ??i t??ng khÃ¡c
 
-Form này cho phép b?n:
-1. Xem t?t c? subassembly targets và lo?i c?a chúng
-2. Ch?n Target Group phù h?p cho t?ng subassembly
+Form nÃ y cho phÃ©p b?n:
+1. Xem t?t c? subassembly targets vÃ  lo?i c?a chÃºng
+2. Ch?n Target Group phÃ¹ h?p cho t?ng subassembly
 3. Thi?t l?p Target Option (Nearest, Left, Right)
-4. T? ??ng g?i ı target group d?a trên lo?i subassembly
-5. Áp d?ng c?u hình m?t cách d? dàng
+4. T? ??ng g?i Ã½ target group d?a trÃªn lo?i subassembly
+5. Ãp d?ng c?u hÃ¬nh m?t cÃ¡ch d? dÃ ng
 
-## Cách s? d?ng
+## CÃ¡ch s? d?ng
 
 ### 1. S? d?ng trong l?nh t?o Corridor
 
@@ -29,32 +29,32 @@ Khi ch?y l?nh `CTC_TaoCooridor_DuongDoThi_RePhai`, form s? t? ??ng hi?n th? sau 
 Command: CTC_TaoCooridor_DuongDoThi_RePhai
 ```
 
-Th?c hi?n các b??c:
+Th?c hi?n cÃ¡c b??c:
 1. Ch?n Corridor g?c
-2. Ch?n 2 Target Alignments (trái và ph?i)
+2. Ch?n 2 Target Alignments (trÃ¡i vÃ  ph?i)
 3. Ch?n Assembly
 4. Nh?p s? l??ng alignment r? ph?i
 5. Ch?n t?ng c?p Alignment-Polyline
 
-**Form s? t? ??ng hi?n th?** ?? c?u hình targets.
+**Form s? t? ??ng hi?n th?** ?? c?u hÃ¬nh targets.
 
 ### 2. Test Form v?i d? li?u th?c
 
-S? d?ng l?nh test ?? th? nghi?m form v?i corridor có s?n:
+S? d?ng l?nh test ?? th? nghi?m form v?i corridor cÃ³ s?n:
 
 ```
 Command: TestTargetConfigForm
 ```
 
-Các b??c:
+CÃ¡c b??c:
 1. Ch?n corridor ?? test
 2. Form s? hi?n th? v?i d? li?u th?c t? corridor
-3. C?u hình targets
-4. Ch?n có/không áp d?ng vào baseline region
+3. C?u hÃ¬nh targets
+4. Ch?n cÃ³/khÃ´ng Ã¡p d?ng vÃ o baseline region
 
-### 3. Debug thông tin Corridor
+### 3. Debug thÃ´ng tin Corridor
 
-?? xem chi ti?t thông tin v? subassembly targets:
+?? xem chi ti?t thÃ´ng tin v? subassembly targets:
 
 ```
 Command: TestTargetConfigFormDebug
@@ -63,209 +63,209 @@ Command: TestTargetConfigFormDebug
 ## Giao di?n Form
 
 ### Ph?n Header
-- **Tiêu ??**: "C?U HÌNH TARGET CHO SUBASSEMBLIES"
-- **H??ng d?n**: Mô t? ng?n g?n cách s? d?ng
-- **Thông tin Targets**: Hi?n th? s? l??ng targets kh? d?ng cho m?i lo?i
+- **TiÃªu ??**: "C?U HÃŒNH TARGET CHO SUBASSEMBLIES"
+- **H??ng d?n**: MÃ´ t? ng?n g?n cÃ¡ch s? d?ng
+- **ThÃ´ng tin Targets**: Hi?n th? s? l??ng targets kh? d?ng cho m?i lo?i
 
-### DataGridView (B?ng chính)
+### DataGridView (B?ng chÃ­nh)
 
-Các c?t:
+CÃ¡c c?t:
 
 1. **Ch? s?**: S? th? t? c?a subassembly (1, 2, 3, ...)
-2. **Tên Subassembly**: Tên th?c c?a subassembly (n?u có)
-3. **Lo?i Target**: Lo?i target và s? l??ng ??i t??ng hi?n t?i
-4. **Target Group** (ComboBox): Ch?n nhóm target ?? g?n k?t
-   - ? Không g?n k?t
+2. **TÃªn Subassembly**: TÃªn th?c c?a subassembly (n?u cÃ³)
+3. **Lo?i Target**: Lo?i target vÃ  s? l??ng ??i t??ng hi?n t?i
+4. **Target Group** (ComboBox): Ch?n nhÃ³m target ?? g?n k?t
+   - ? KhÃ´ng g?n k?t
    - ? Alignments (n)
    - ? Profiles (n)
    - ? Surfaces (n)
    - ? Polylines/Other (n)
-5. **Tùy ch?n Target** (ComboBox): Cách ch?n target
+5. **TÃ¹y ch?n Target** (ComboBox): CÃ¡ch ch?n target
    - Nearest (G?n nh?t)
-   - Left (Bên trái)
-   - Right (Bên ph?i)
+   - Left (BÃªn trÃ¡i)
+   - Right (BÃªn ph?i)
 
-### Nút ?i?u khi?n
+### NÃºt ?i?u khi?n
 
-1. **T? ??ng c?u hình** (màu vàng)
-   - T? ??ng ch?n target group phù h?p cho t?t c? subassemblies
-   - D?a trên lo?i target type c?a t?ng subassembly
+1. **T? ??ng c?u hÃ¬nh** (mÃ u vÃ ng)
+   - T? ??ng ch?n target group phÃ¹ h?p cho t?t c? subassemblies
+   - D?a trÃªn lo?i target type c?a t?ng subassembly
 
-2. **Áp d?ng** (màu xanh lá)
-   - Áp d?ng c?u hình ?ã ch?n
-   - ?óng form và tr? v? k?t qu?
+2. **Ãp d?ng** (mÃ u xanh lÃ¡)
+   - Ãp d?ng c?u hÃ¬nh ?Ã£ ch?n
+   - ?Ã³ng form vÃ  tr? v? k?t qu?
 
-3. **H?y** (màu ??)
+3. **H?y** (mÃ u ??)
    - H?y b? thay ??i
-   - S? d?ng c?u hình m?c ??nh
+   - S? d?ng c?u hÃ¬nh m?c ??nh
 
-## Quy trình ho?t ??ng
+## Quy trÃ¬nh ho?t ??ng
 
-### 1. G?i ı t? ??ng (Auto-suggestion)
+### 1. G?i Ã½ t? ??ng (Auto-suggestion)
 
-Khi form ???c m?, h? th?ng s? t? ??ng g?i ı Target Group d?a trên lo?i target:
+Khi form ???c m?, h? th?ng s? t? ??ng g?i Ã½ Target Group d?a trÃªn lo?i target:
 
-- **Elevation targets** ? G?i ı: Profiles
-- **Offset targets** ? G?i ı: Alignments
-- **Surface targets** ? G?i ı: Surfaces
-- **Khác** ? G?i ı: Polylines (n?u có)
+- **Elevation targets** ? G?i Ã½: Profiles
+- **Offset targets** ? G?i Ã½: Alignments
+- **Surface targets** ? G?i Ã½: Surfaces
+- **KhÃ¡c** ? G?i Ã½: Polylines (n?u cÃ³)
 
-### 2. C?u hình th? công
+### 2. C?u hÃ¬nh th? cÃ´ng
 
-Ng??i dùng có th? thay ??i g?i ı b?ng cách:
-1. Click vào cell trong c?t "Target Group"
-2. Ch?n nhóm target mong mu?n t? dropdown
-3. Click vào cell trong c?t "Tùy ch?n Target"
+Ng??i dÃ¹ng cÃ³ th? thay ??i g?i Ã½ b?ng cÃ¡ch:
+1. Click vÃ o cell trong c?t "Target Group"
+2. Ch?n nhÃ³m target mong mu?n t? dropdown
+3. Click vÃ o cell trong c?t "TÃ¹y ch?n Target"
 4. Ch?n option mong mu?n
 
-### 3. T? ??ng c?u hình toàn b?
+### 3. T? ??ng c?u hÃ¬nh toÃ n b?
 
-Click nút "T? ??ng c?u hình" ??:
-- Áp d?ng g?i ı t? ??ng cho t?t c? subassemblies
+Click nÃºt "T? ??ng c?u hÃ¬nh" ??:
+- Ãp d?ng g?i Ã½ t? ??ng cho t?t c? subassemblies
 - ??t Target Option = Nearest cho t?t c?
-- Ti?t ki?m th?i gian khi có nhi?u subassemblies
+- Ti?t ki?m th?i gian khi cÃ³ nhi?u subassemblies
 
-### 4. Áp d?ng c?u hình
+### 4. Ãp d?ng c?u hÃ¬nh
 
-Khi click "Áp d?ng":
-1. Form thu th?p t?t c? c?u hình ?ã ch?n
-2. T?o danh sách TargetConnection
-3. Gán targets cho t?ng SubassemblyTargetInfo
-4. Áp d?ng vào BaselineRegion
-5. ?óng form và tr? v? DialogResult.OK
+Khi click "Ãp d?ng":
+1. Form thu th?p t?t c? c?u hÃ¬nh ?Ã£ ch?n
+2. T?o danh sÃ¡ch TargetConnection
+3. GÃ¡n targets cho t?ng SubassemblyTargetInfo
+4. Ãp d?ng vÃ o BaselineRegion
+5. ?Ã³ng form vÃ  tr? v? DialogResult.OK
 
 ## Target Groups
 
 ### Group 0: Alignments
-- Dùng cho: Offset targets, Width targets
+- DÃ¹ng cho: Offset targets, Width targets
 - Ch?a: T?t c? alignments trong b?n v?
-- Ví d?: Target boundaries cho lane widening
+- VÃ­ d?: Target boundaries cho lane widening
 
-### Group 1: Profiles  
-- Dùng cho: Elevation targets, Slope targets
-- Ch?a: T?t c? profiles t? các alignments
-- Ví d?: Target cao ?? cho profile grading
+### Group 1: Profiles
+- DÃ¹ng cho: Elevation targets, Slope targets
+- Ch?a: T?t c? profiles t? cÃ¡c alignments
+- VÃ­ d?: Target cao ?? cho profile grading
 
 ### Group 2: Surfaces
-- Dùng cho: Surface targets, Daylight targets
+- DÃ¹ng cho: Surface targets, Daylight targets
 - Ch?a: T?t c? surfaces trong b?n v?
-- Ví d?: Target taluy, daylight to surface
+- VÃ­ d?: Target taluy, daylight to surface
 
 ### Group 3: Polylines/Other
-- Dùng cho: Custom targets, Feature lines
-- Ch?a: Polylines và các ??i t??ng khác
-- Ví d?: Target biên gi?i, ranh gi?i khu v?c
+- DÃ¹ng cho: Custom targets, Feature lines
+- Ch?a: Polylines vÃ  cÃ¡c ??i t??ng khÃ¡c
+- VÃ­ d?: Target biÃªn gi?i, ranh gi?i khu v?c
 
 ## Target Options
 
 ### Nearest
 - Ch?n target g?n nh?t v?i subassembly
-- Phù h?p: H?u h?t các tr??ng h?p
+- PhÃ¹ h?p: H?u h?t cÃ¡c tr??ng h?p
 - M?c ??nh: Yes
 
 ### Left
-- Ch?n target bên trái
-- Phù h?p: Khi c?n xác ??nh rõ phía trái
-- Ví d?: Ranh gi?i trái c?a ???ng
+- Ch?n target bÃªn trÃ¡i
+- PhÃ¹ h?p: Khi c?n xÃ¡c ??nh rÃµ phÃ­a trÃ¡i
+- VÃ­ d?: Ranh gi?i trÃ¡i c?a ???ng
 
 ### Right
-- Ch?n target bên ph?i  
-- Phù h?p: Khi c?n xác ??nh rõ phía ph?i
-- Ví d?: Ranh gi?i ph?i c?a ???ng
+- Ch?n target bÃªn ph?i
+- PhÃ¹ h?p: Khi c?n xÃ¡c ??nh rÃµ phÃ­a ph?i
+- VÃ­ d?: Ranh gi?i ph?i c?a ???ng
 
-## Các tr??ng h?p s? d?ng th?c t?
+## CÃ¡c tr??ng h?p s? d?ng th?c t?
 
-### Tr??ng h?p 1: ???ng ?ô th? v?i v?a hè
+### Tr??ng h?p 1: ???ng ?Ã´ th? v?i v?a hÃ¨
 
 Assembly bao g?m:
-- Lane (làn ???ng chính)
-- Curb (Rìa v?a hè)
-- Sidewalk (V?a hè)
+- Lane (lÃ n ???ng chÃ­nh)
+- Curb (RÃ¬a v?a hÃ¨)
+- Sidewalk (V?a hÃ¨)
 - Daylight (Taluy)
 
-C?u hình:
+C?u hÃ¬nh:
 1. Lane ? Profiles (cho cao ?? n?n ???ng)
-2. Curb ? Alignments (cho v? trí rìa)
+2. Curb ? Alignments (cho v? trÃ­ rÃ¬a)
 3. Sidewalk ? Alignments (cho chi?u r?ng)
-4. Daylight ? Surfaces (cho taluy xu?ng m?t ??t t? nhiên)
+4. Daylight ? Surfaces (cho taluy xu?ng m?t ??t t? nhiÃªn)
 
-### Tr??ng h?p 2: Ngã r? v?i biên gi?i tùy ch?nh
+### Tr??ng h?p 2: NgÃ£ r? v?i biÃªn gi?i tÃ¹y ch?nh
 
 Assembly bao g?m:
-- Turn lane (Làn r?)
-- Boundary (Biên gi?i)
+- Turn lane (LÃ n r?)
+- Boundary (BiÃªn gi?i)
 - Grading (N?n)
 
-C?u hình:
+C?u hÃ¬nh:
 1. Turn lane ? Profiles (cao ??)
-2. Boundary ? Polylines (polyline biên gi?i tùy ch?nh)
+2. Boundary ? Polylines (polyline biÃªn gi?i tÃ¹y ch?nh)
 3. Grading ? Surfaces (grading xu?ng surface)
 
 ### Tr??ng h?p 3: ???ng cao t?c ph?c t?p
 
 Assembly bao g?m:
-- Multiple lanes (Nhi?u làn)
-- Median (D?i phân cách)
+- Multiple lanes (Nhi?u lÃ n)
+- Median (D?i phÃ¢n cÃ¡ch)
 - Shoulders (L? ???ng)
 - Side slopes (Taluy)
 
-C?u hình:
+C?u hÃ¬nh:
 1. Lanes ? Profiles (cao ?? thi?t k?)
-2. Median ? Alignments (v? trí d?i phân cách)
+2. Median ? Alignments (v? trÃ­ d?i phÃ¢n cÃ¡ch)
 3. Shoulders ? Alignments (chi?u r?ng l?)
-4. Side slopes ? Surfaces (taluy t? nhiên)
+4. Side slopes ? Surfaces (taluy t? nhiÃªn)
 
-## L?u ı k? thu?t
+## L?u Ã½ k? thu?t
 
-### Yêu c?u t?i thi?u
-- M?i subassembly target c?n **ít nh?t 2 targets** ?? ho?t ??ng
-- N?u ch? có 1 target, h? th?ng s? t? ??ng nhân ?ôi
+### YÃªu c?u t?i thi?u
+- M?i subassembly target c?n **Ã­t nh?t 2 targets** ?? ho?t ??ng
+- N?u ch? cÃ³ 1 target, h? th?ng s? t? ??ng nhÃ¢n ?Ã´i
 
-### X? lı l?i
-- N?u không có target nào kh? d?ng cho m?t group, subassembly s? b? b? qua
-- Form hi?n th? c?nh báo khi có l?i c?u hình
-- Log chi ti?t ???c ghi vào AutoCAD command line
+### X? lÃ½ l?i
+- N?u khÃ´ng cÃ³ target nÃ o kh? d?ng cho m?t group, subassembly s? b? b? qua
+- Form hi?n th? c?nh bÃ¡o khi cÃ³ l?i c?u hÃ¬nh
+- Log chi ti?t ???c ghi vÃ o AutoCAD command line
 
-### T??ng thích
-- Civil 3D 2024 tr? lên
+### T??ng thÃ­ch
+- Civil 3D 2024 tr? lÃªn
 - .NET 8.0
 - Windows Forms
 
 ## Troubleshooting
 
-### Form không hi?n th?
-**Nguyên nhân**: Không có subassembly targets trong baseline region  
-**Gi?i pháp**: Ki?m tra assembly có subassembly targets không
+### Form khÃ´ng hi?n th?
+**NguyÃªn nhÃ¢n**: KhÃ´ng cÃ³ subassembly targets trong baseline region
+**Gi?i phÃ¡p**: Ki?m tra assembly cÃ³ subassembly targets khÃ´ng
 
-### Không gán ???c targets
-**Nguyên nhân**: Target collection r?ng  
-**Gi?i pháp**: ??m b?o có alignments, profiles, surfaces trong b?n v?
+### KhÃ´ng gÃ¡n ???c targets
+**NguyÃªn nhÃ¢n**: Target collection r?ng
+**Gi?i phÃ¡p**: ??m b?o cÃ³ alignments, profiles, surfaces trong b?n v?
 
-### Targets không ho?t ??ng sau khi áp d?ng
-**Nguyên nhân**: Lo?i target không phù h?p  
-**Gi?i pháp**: Ki?m tra l?i target type và ch?n group phù h?p
+### Targets khÃ´ng ho?t ??ng sau khi Ã¡p d?ng
+**NguyÃªn nhÃ¢n**: Lo?i target khÃ´ng phÃ¹ h?p
+**Gi?i phÃ¡p**: Ki?m tra l?i target type vÃ  ch?n group phÃ¹ h?p
 
 ### L?i "SubassemblyName not available"
-**Nguyên nhân**: Assembly c? không có property SubassemblyName  
-**Gi?i pháp**: H? th?ng s? t? ??ng fallback sang tên m?c ??nh
+**NguyÃªn nhÃ¢n**: Assembly c? khÃ´ng cÃ³ property SubassemblyName
+**Gi?i phÃ¡p**: H? th?ng s? t? ??ng fallback sang tÃªn m?c ??nh
 
 ## Best Practices
 
-1. **Luôn ch?y Debug command tr??c** ?? hi?u c?u trúc corridor
-2. **S? d?ng Auto-config** cho l?n c?u hình ??u tiên
+1. **LuÃ´n ch?y Debug command tr??c** ?? hi?u c?u trÃºc corridor
+2. **S? d?ng Auto-config** cho l?n c?u hÃ¬nh ??u tiÃªn
 3. **Ki?m tra k?t qu?** trong Corridor Properties c?a Civil 3D
-4. **L?u template** cho các assembly th??ng dùng
-5. **Test v?i corridor ??n gi?n** tr??c khi áp d?ng cho d? án l?n
+4. **L?u template** cho cÃ¡c assembly th??ng dÃ¹ng
+5. **Test v?i corridor ??n gi?n** tr??c khi Ã¡p d?ng cho d? Ã¡n l?n
 
-## Tài li?u tham kh?o
+## TÃ i li?u tham kh?o
 
 - Civil 3D API Documentation: SubassemblyTargetInfo
 - Civil 3D API Documentation: BaselineRegion.SetTargets()
 - Autodesk Knowledge Network: Corridor Targets
 
-## Tác gi? & H? tr?
+## TÃ¡c gi? & H? tr?
 
-- **Tác gi?**: AI Agent Development Team
+- **TÃ¡c gi?**: AI Agent Development Team
 - **Version**: 1.0.0
-- **Ngày t?o**: 2024
+- **NgÃ y t?o**: 2024
 - **H? tr?**: Xem documentation trong source code

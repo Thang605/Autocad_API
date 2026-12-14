@@ -46,7 +46,7 @@ Located: `MyFirstProject\Extensions\CorridorFormConfigurationManager.cs`
 #### SaveCurrentConfiguration() Method
 - Called when user clicks "Th?c hi?n" (OK) button
 - Saves all current form values for future use
-- Cleans up display text (removes "Không tìm th?y" markers)
+- Cleans up display text (removes "KhÃ´ng tÃ¬m th?y" markers)
 
 #### Visual Feedback
 - Red/Pink background: Values loaded from saved configuration

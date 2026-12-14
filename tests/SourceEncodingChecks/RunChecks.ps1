@@ -34,4 +34,25 @@ if (!$source.Contains('ProfileLabelSetStyles["' + $label + '"]')) { throw "${pro
 if ([regex]::Matches($source, [regex]::Escape('ProfileViewBandSetStyles["' + $band + '"]')).Count -lt 2) {
     throw "${profile}: expected both lookups for $band"
 }
-Write-Output "PASS: $count UTF-8 source files; profile label and band style lookups intact."
+
+$docCount = 0
+foreach ($docDir in 'docs', 'MyFirstProject/Documentation') {
+    $docPath = Join-Path $Root $docDir
+    if (-not (Test-Path -LiteralPath $docPath)) { continue }
+    foreach ($md in Get-ChildItem -LiteralPath $docPath -Filter '*.md' -File -Recurse) {
+        $bytes = [IO.File]::ReadAllBytes($md.FullName)
+        if ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) {
+            throw "$($md.FullName): unexpected UTF-8 BOM"
+        }
+        try { $mdText = $utf8.GetString($bytes) }
+        catch { throw "$($md.FullName): invalid UTF-8 - $($_.Exception.Message)" }
+        $fffdIdx = $mdText.IndexOf([char]0xFFFD)
+        if ($fffdIdx -ge 0) {
+            $line = $mdText.Substring(0, $fffdIdx).Split([char]10).Length
+            throw "$($md.FullName):$line - contains U+FFFD replacement character"
+        }
+        $docCount++
+    }
+}
+
+Write-Output "PASS: $count UTF-8 source files; $docCount UTF-8 Markdown docs; profile label and band style lookups intact."
