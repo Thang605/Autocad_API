@@ -236,12 +236,21 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
         {
             double? minSt = null, maxSt = null;
             int slCount = 0;
+            bool sampleLineReadFailed = false;
 
             foreach (ObjectId slId in group.GetSampleLineIds())
             {
-                if (!PersistentState.IsAlive(slId, db)) continue;
+                if (!PersistentState.IsAlive(slId, db))
+                {
+                    sampleLineReadFailed = true;
+                    continue;
+                }
                 SampleLine? sl = OpenPreferWrite<SampleLine>(tr, slId, out _);
-                if (sl == null) continue;
+                if (sl == null)
+                {
+                    sampleLineReadFailed = true;
+                    continue;
+                }
 
                 slCount++;
                 if (!minSt.HasValue || sl.Station < minSt.Value) minSt = sl.Station;
@@ -252,6 +261,12 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
             int sectionViewCount = CountSectionViews(group);
             int materialListCount = canMutateInternals ? CountMaterialLists(group) : 0;
             int sampledSourceCount = canMutateInternals ? CountSampledSources(group) : 0;
+            bool safe = isGroupOpenForWrite && !group.IsReadOnlyReferenceObject && !sampleLineReadFailed;
+            string safetyIssue = !isGroupOpenForWrite
+                ? "Không mở được nhóm để ghi."
+                : group.IsReadOnlyReferenceObject
+                    ? "Nhóm là đối tượng tham chiếu chỉ đọc."
+                    : sampleLineReadFailed ? "Không đọc được một hoặc nhiều SampleLine." : string.Empty;
 
             return new SampleLineGroupInfo
             {
@@ -263,7 +278,9 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                 SectionViewCount = sectionViewCount,
                 MaterialListCount = materialListCount,
                 SampledSourceCount = sampledSourceCount,
-                IsReadOnly = group.IsReadOnlyReferenceObject
+                IsReadOnly = group.IsReadOnlyReferenceObject,
+                IsSafeForMerge = safe,
+                SafetyIssue = safetyIssue
             };
         }
 

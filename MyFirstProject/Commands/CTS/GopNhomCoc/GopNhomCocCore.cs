@@ -29,6 +29,8 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
         public int MaterialListCount { get; init; }
         public int SampledSourceCount { get; init; }
         public bool IsReadOnly { get; init; }
+        public bool IsSafeForMerge { get; init; } = true;
+        public string SafetyIssue { get; init; } = string.Empty;
     }
 
     internal sealed class SampleLineSnapshot

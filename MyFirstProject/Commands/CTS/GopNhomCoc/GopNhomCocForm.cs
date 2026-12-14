@@ -339,6 +339,14 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                 return;
             }
 
+                bool safetyOk = groupsToDelete.All(g => g.IsSafeForMerge);
+                if (!safetyOk)
+                {
+                    lblDeleteWarning.Text = "⚠ Không an toàn: không thể xóa nhóm nguồn vì dữ liệu chưa đọc được đầy đủ.";
+                    lblDeleteWarning.Visible = true;
+                    return;
+                }
+
             int totalViews = groupsToDelete.Sum(g => g.SectionViewCount);
             int totalMaterials = groupsToDelete.Sum(g => g.MaterialListCount);
             if (totalViews > 0 || totalMaterials > 0)
@@ -379,6 +387,13 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
             else
             {
                 if (!ValidateNewTarget(checkedGroups)) return false;
+            }
+
+            if (checkedGroups.Any(g => !g.IsSafeForMerge))
+            {
+                string details = string.Join("; ", checkedGroups.Where(g => !g.IsSafeForMerge).Select(g => $"'{g.Name}': {g.SafetyIssue}"));
+                MessageBox.Show(this, $"Không thể gộp vì nhóm đã chọn không an toàn: {details}", Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return false;
             }
 
             if (chkDeleteSources.Checked)

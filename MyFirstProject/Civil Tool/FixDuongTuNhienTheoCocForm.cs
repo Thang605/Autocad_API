@@ -203,7 +203,7 @@ namespace MyFirstProject.Civil_Tool
             this.SuspendLayout();
 
             // Form Properties
-            this.Text = "Sửa Đường Tự Nhiên Theo Cọc (CTP_Fix_Duong_Tu_Nhien_Theo_Coc)";
+            Text = "Sửa Đường Tự Nhiên Theo Cọc (CTS_Dieu_Chinh_Duong_Tu_Nhien)";
             this.Font = regularFont;
             this.AutoScroll = true;
             this.AutoScaleMode = AutoScaleMode.Dpi;

@@ -87,6 +87,13 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                 var sourceEntries = ResolveSourceGroupEntries(allGroups, options);
                 if (sourceEntries.Count == 0)
                     throw new InvalidOperationException("Không có nhóm cọc nguồn hợp lệ để gộp.");
+                var sourceInfos = sourceEntries.Select(e => ReadGroupInfo(trRead, db, e.Group, e.IsForWrite)).ToList();
+                var unsafeSources = sourceInfos.Where(info => !info.IsSafeForMerge).ToList();
+                if (unsafeSources.Count > 0)
+                {
+                    string details = string.Join("; ", unsafeSources.Select(info => $"'{info.Name}': {info.SafetyIssue}"));
+                    throw new InvalidOperationException($"Hủy gộp vì nhóm nguồn không an toàn: {details}");
+                }
                 if (options.DeleteSourceGroups)
                 {
                     foreach (var entry in sourceEntries)
@@ -125,7 +132,7 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                 {
                     TargetDisplayName = targetDisplayName,
                     SourceGroupEntries = sourceEntries.Select(e => (e.Group.ObjectId, e.Group.Name ?? string.Empty)).ToList(),
-                    SourceInfos = sourceEntries.Select(e => ReadGroupInfo(trRead, db, e.Group, e.IsForWrite)).ToList(),
+                    SourceInfos = sourceInfos,
                     SourceLines = CollectSourceSnapshots(trRead, db, sourceEntries.Select(e => e.Group).ToList()),
                     TargetExistingLines = targetExistingLines,
                     SampledSources = CollectSampledSources(sourceEntries),
@@ -189,7 +196,12 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
             {
                 foreach ((ObjectId srcId, string srcName) in sourceGroupEntries)
                 {
-                    if (srcId == targetGroupId || !PersistentState.IsAlive(srcId, db)) continue;
+                    if (srcId == targetGroupId) continue;
+                    if (!PersistentState.IsAlive(srcId, db))
+                    {
+                        result.Warnings.Add($"Không xóa nhóm '{srcName}' vì nhóm không còn hợp lệ.");
+                        continue;
+                    }
 
                     if (failedSourceGroupIds.Contains(srcId))
                     {
@@ -511,13 +523,21 @@ namespace MyFirstProject.Commands.CTS.GopNhomCoc
                 newSl.Description = snap.Description;
             VerifyProperty("Description", newSl.Description, snap.Description, snap);
 
-            if (PersistentState.IsAlive(snap.LayerId, db) && newSl.LayerId != snap.LayerId)
-                newSl.LayerId = snap.LayerId;
-            if (PersistentState.IsAlive(snap.LayerId, db) && newSl.LayerId != snap.LayerId)
-                throw new InvalidOperationException("Không thể xác minh Layer của SampleLine sau khi gán.");
-
-            if (PersistentState.IsAlive(snap.StyleId, db))
+            if (PersistentState.IsAlive(snap.LayerId, db))
             {
+                if (newSl.LayerId != snap.LayerId) newSl.LayerId = snap.LayerId;
+                if (newSl.LayerId != snap.LayerId)
+                    throw new InvalidOperationException("Không thể xác minh Layer của SampleLine sau khi gán.");
+            }
+            else if (!snap.LayerId.IsNull)
+            {
+                throw new InvalidOperationException("Layer nguồn của SampleLine không còn hợp lệ.");
+            }
+
+            if (!snap.StyleId.IsNull)
+            {
+                if (!PersistentState.IsAlive(snap.StyleId, db))
+                    throw new InvalidOperationException("Style nguồn của SampleLine không còn hợp lệ.");
                 ObjectId currentStyle = ((Autodesk.Civil.DatabaseServices.Entity)newSl).StyleId;
                 if (currentStyle != snap.StyleId) newSl.StyleId = snap.StyleId;
                 if (((Autodesk.Civil.DatabaseServices.Entity)newSl).StyleId != snap.StyleId)
