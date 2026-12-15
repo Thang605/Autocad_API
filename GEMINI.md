@@ -5,6 +5,9 @@
 ## Build và MCP
 - Sau mọi sửa/tạo/refactor code, chạy và xác nhận `0 Error(s)`:
   `powershell -ExecutionPolicy Bypass -NoProfile -File "c:\Dropbox\0.AI AGENT\6.C#\Autocad 2026_API\BuildProject.ps1"`.
+- Với yêu cầu tạo rãnh, mương, bó vỉa hoặc cấu kiện cho Assembly/Corridor, ưu tiên tạo **Subassembly PKT/SAC** bằng quy trình `civil3d-subassembly-pkt`; không thay thế bằng polyline 2D nếu người dùng chưa yêu cầu bản vẽ phác thảo.
+- Giữ đúng điểm gốc và hướng người dùng chỉ định; mặc định của quy trình rãnh đã duyệt là gốc mép ngoài trái, triển khai sang phải.
+- Không báo Subassembly đã hoàn thành nếu PKT/SAC chưa được mở và kiểm tra hình học, điểm/link/shape và lỗi SAC.
 - Trong worktree Codex chạy `.\BuildProject.ps1`. Khi gọi `autocad_execute_lisp`, không viết comment `;` trong chuỗi `lisp_code` nhiều dòng.
 
 ## Hạ tầng build/reload
