@@ -6,6 +6,8 @@
 - Khi chưa bắt đầu, nói “sẽ làm”, không nói “đang chạy”. Khi đã thực hiện, nêu thao tác hoặc kết quả cụ thể. Nếu chỉ đang thử trên bản sao, nói rõ bản bàn giao chưa đổi. Nếu bị chặn hoặc lệnh lỗi, nêu bước chưa xong và cách xử lý tiếp theo. Chỉ báo hoàn tất khi đã xác nhận kết quả tại đúng nơi người dùng yêu cầu.
 
 ## Build và MCP
+- Khi kiểm tra kết nối hoặc nghiệm thu MCP Civil 3D, mặc định chỉ đọc và bảo toàn DWG gốc. Nếu chưa xác định duy nhất phiên và bản vẽ người dùng muốn kiểm tra, hỏi trước khi đọc chi tiết; không tự chọn bản hiện hành chỉ vì người dùng gọi là “TEST”. Xác nhận đọc không cho phép ghi, lưu, đổi quyền hoặc reload DLL.
+- Khi nghiệm thu trực tiếp, làm theo [quy trình MCP Civil 3D](docs/MCP_CIVIL3D_2027.md). Báo riêng kết quả giả lập, kết quả trên CAD thật và các thao tác chưa thử; không suy từ số công cụ được liệt kê ra số công cụ đã kiểm thử.
 - Sau mọi sửa/tạo/refactor code, chạy và xác nhận `0 Error(s)`:
   `powershell -ExecutionPolicy Bypass -NoProfile -File "c:\Dropbox\0.AI AGENT\6.C#\Autocad 2026_API\BuildProject.ps1"`.
 - Với yêu cầu tạo rãnh, mương, bó vỉa hoặc cấu kiện cho Assembly/Corridor, ưu tiên tạo **Subassembly PKT/SAC** bằng quy trình `civil3d-subassembly-pkt`; không thay thế bằng polyline 2D nếu người dùng chưa yêu cầu bản vẽ phác thảo.

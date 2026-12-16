@@ -6,6 +6,8 @@
 2. Trong phiên thử, dùng `NETLOAD` cho DLL vừa build (xem [BuildProject.ps1](../BuildProject.ps1) và đường dẫn trong `last_dll.txt`). Nếu đã nạp bản khác, ưu tiên mở phiên thử mới thay vì nạp chồng vào phiên sản xuất. Không đổi `SECURELOAD`.
 3. Gõ `AT_Khoi_Dong_Mcp_Bridge`, xác nhận **Chỉ đọc (ReadOnly)**, cổng, trạng thái, sau đó đóng hộp thoại để trả CAD về trạng thái rảnh. Mỗi tiến trình một cổng. Bản mới khởi tạo ReadOnly, bật yêu cầu xác nhận phá hủy và chỉ kế thừa cổng đang dùng khi thay assembly trong cùng AppDomain. Luôn kiểm tra lại sau restart/reload.
 4. Chọn đúng PID theo tiêu đề cửa sổ. Kiểm thử từ gốc kho, thay PID và tên bằng **bản thử đã mở**. Với nhiều bản cùng tên, chỉ định đường dẫn tuyệt đối. Script không cần sửa cấu hình Antigravity.
+5. Nếu có nhiều phiên hoặc nhiều DWG và đích chưa rõ, đối chiếu PID/cổng, quyền và danh sách bản vẽ đang mở. Chỉ nêu các tên cần thiết để người dùng chọn. Sau khi xác nhận, dùng đường dẫn đầy đủ cho `--document` và `document_name`; không chuyển cửa sổ thay người dùng. Nếu phiên hoặc đích thay đổi, dừng và xác minh lại.
+6. Trước khi đọc chi tiết, kiểm tra bộ kết nối dùng `--readonly`, Bridge báo `ReadOnly`, CAD rảnh và phiên xác thực đúng PID/cổng/build/thời điểm. Nếu thiếu điều kiện, báo bước bị chặn; không nâng quyền để xử lý lỗi 401, không yêu cầu gửi token qua chat. Khi nghiệm thu kích hoạt trong Antigravity, gọi thêm `autocad_status` ngay từ Antigravity với `auto_launch=false` và đúng `document_name`; so khớp với phiên đã kiểm tra bằng script.
 
 ```powershell
 Get-Process acad | Select-Object Id, MainWindowTitle
@@ -85,3 +87,5 @@ dotnet run --project .\tests\McpBridgeSafetyChecks\McpBridgeSafetyChecks.csproj 
 ## 6. Biên bản nghiệm thu cần lưu
 
 Ghi ngày giờ, commit, phiên bản CAD, tên DLL/build, PID/cổng, quyền, tên **bản thử**, danh mục và các action đã chạy, trạng thái trước/sau, lỗi và phần chưa xác minh. Không đính kèm khóa hay toàn bộ bản vẽ. Tách kết quả giả lập khỏi kết quả trên CAD thật. Bộ thử Python sử dụng thư mục phiên giả, cổng ngẫu nhiên và mock build, không chạy lệnh CAD thật.
+
+- Đối chiếu trước/sau: cùng phiên, đường dẫn, `document_id`, `revision` và số đối tượng ModelSpace. Nếu cần xác nhận tệp trên đĩa không đổi, so SHA-256 trước và sau. Khi `Get-FileHash` gặp lỗi chia sẻ tệp, thử luồng .NET với `FileMode.Open`, `FileAccess.Read`, `FileShare.ReadWrite` và giải phóng luồng sau khi băm. Nếu vẫn bị khóa, không ép mở, đóng hay lưu DWG; báo rõ chưa kiểm chứng SHA-256. Mã băm chỉ phản ánh tệp trên đĩa, không thay thế kiểm tra trạng thái trong CAD.
