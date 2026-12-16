@@ -2,6 +2,9 @@
 
 **Nguồn chuẩn:** tuân thủ đầy đủ `AGENTS.md` cho UI, Persistent State, transaction, naming, kiến trúc lệnh và worktree Antigravity/Codex. File này chỉ giữ các quy tắc độc nhất để giảm trùng lặp token.
 
+## Báo tiến độ
+- Khi chưa bắt đầu, nói “sẽ làm”, không nói “đang chạy”. Khi đã thực hiện, nêu thao tác hoặc kết quả cụ thể. Nếu chỉ đang thử trên bản sao, nói rõ bản bàn giao chưa đổi. Nếu bị chặn hoặc lệnh lỗi, nêu bước chưa xong và cách xử lý tiếp theo. Chỉ báo hoàn tất khi đã xác nhận kết quả tại đúng nơi người dùng yêu cầu.
+
 ## Build và MCP
 - Sau mọi sửa/tạo/refactor code, chạy và xác nhận `0 Error(s)`:
   `powershell -ExecutionPolicy Bypass -NoProfile -File "c:\Dropbox\0.AI AGENT\6.C#\Autocad 2026_API\BuildProject.ps1"`.
@@ -21,6 +24,8 @@
 - Jules AutoCAD: 00:00 quét; 08:00 automation `daily-jules-autocad-review` kiểm tra/phê duyệt.
 
 ## Quy chuẩn bản vẽ mẫu
+- Khi dựng hoặc chỉnh bản vẽ Civil 3D theo mẫu của người dùng, dùng bản sao của mẫu được chỉ định và đối chiếu style, nhãn, bảng dữ liệu đang gán cho các đối tượng cùng chức năng. Không coi việc có sẵn style trong thư viện là đã áp dụng đúng mẫu. Nếu chưa xác định được mẫu hoặc thiếu style tương ứng, nêu rõ và hỏi trước khi thay thế.
+- Với hồ sơ chỉ có địa hình tự nhiên, không dùng số đo khảo sát để điền các hàng thiết kế. Trước khi báo đạt, lưu và mở lại bản kết quả trong Civil 3D để kiểm tra style, nhãn, nguồn dữ liệu và hình học theo hướng dẫn Civil 3D Command Patterns. Nếu chưa kiểm tra được, nói rõ phần còn thiếu.
 - Không Annotative: `ANNOTATIVEDWG=0`; gốc 1:1000: `INSUNITS=6`, `DIMLFAC=1.0`, `DIMDEC=2`; `k=N/1000.0`.
 - `TextStyle Standard`: `tahoma.ttf`, `WidthFactor=0.9`, `Height=0`; text thường `2.0*k`, tiêu đề `3.5*k`.
 - 15 DimStyle `1-10`…`1-10000` nhân bản từ `1-1000`; `DIMTXT=2.0`, `DIMASZ=1.8`, `DIMSCALE=k`.

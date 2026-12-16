@@ -1,6 +1,6 @@
 ---
 name: Civil 3D Command Patterns
-description: Các pattern và template code chuẩn để phát triển lệnh AutoCAD Civil 3D bằng C#
+description: Hướng dẫn phát triển lệnh AutoCAD Civil 3D bằng C# và đối chiếu style, nhãn, bảng trắc khi dựng hoặc chỉnh bản vẽ khảo sát NTD theo mẫu DWG của người dùng.
 ---
 
 # Civil 3D Command Patterns
@@ -399,6 +399,16 @@ double y = point.Northing;
 double z = point.Elevation;
 string description = point.RawDescription;
 ```
+
+## Đối chiếu style khảo sát theo mẫu DWG
+
+1. Xác định đúng mẫu và bản đích. Nếu được giao chọn trong một thư mục, so sánh đơn vị, tỷ lệ, hệ tọa độ, dữ liệu minh họa, tham chiếu ngoài và đối tượng tương ứng. Nêu lý do chọn. Không sửa mẫu gốc, không tự gán hệ tọa độ chưa xác nhận.
+2. Trước khi dọn dữ liệu minh họa trên bản sao, ghi lại style thực tế của Alignment, mặt EG, Profile, Profile View, Sample Line, Section, Section View, nhóm nhãn, thứ tự các hàng bảng và đối tượng nguồn. Ánh xạ theo tên và chức năng trong bản đích, không sao chép ObjectId giữa hai DWG.
+3. Với dữ liệu khảo sát, chọn các hàng tự nhiên khớp mẫu. Liên kết hàng trắc dọc với Profile và nhóm cọc đúng tuyến, hàng trắc ngang với Section tự nhiên của đúng cọc. Dùng nhãn Civil 3D liên kết đối tượng; không xóa chữ hoặc nhãn người dùng đã chỉnh. Chỉ thay chữ tạm do quy trình tạo khi xác định được nguồn và có nhãn tương ứng.
+4. Thử một tuyến trên bản sao. Lưu và mở lại, kiểm tra từng hàng: style, ShowLabels, liên kết nguồn và số nhãn thực tế. Nếu nhập band set làm mất nhãn, thử tạo lại riêng Profile View trên bản sao với bộ bảng ngay khi tạo, giữ tên và vị trí; bảo toàn các tùy chỉnh, kiểm tra phụ thuộc và dừng nếu có nguy cơ mất dữ liệu. Không thay bản đang dùng khi thử nghiệm thất bại.
+5. Kiểm tra từng tuyến sau lưu: tên và số cọc, lý trình, cao độ, PVI, bề mặt TIN, điểm ngoài biên, mặt cắt và nhãn. Khi chỉ sửa style, so trước/sau để phát hiện thay đổi hình học. Phân biệt kiểm tra bằng API với duyệt trực quan bản in. Chỉ bàn giao bản đã kiểm chứng, không ghi đè nếu bản đích đã được người khác sửa.
+
+Ví dụ đối chiếu riêng cho mẫu C3D-GT-2024 - Toi uu: tim `TIM DUONG`; mặt EG `Standard`; đường tự nhiên dọc/ngang `0.TN`; khung dọc `TDTN GT 1-1000`; bảng dọc `TRẮC DỌC DO THI KHAO SAT`; cọc `Road Sample Line`; nhãn cọc `Standard`; khung ngang `TCVN Road Section 1-1000`; bảng ngang `TRAC NGANG KHAO SAT 1-1000`; đường gióng `Duong giong (EG)`. Đọc lại mẫu nếu thay đổi; không áp danh sách này cho mọi dự án.
 
 ## ✅ Checklist khi tạo lệnh mới
 
