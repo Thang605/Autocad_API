@@ -683,6 +683,11 @@
           "label": "Ẩn CogoPoint được chọn",
           "command": "CT_An_Cogo_Point",
           "description": "Chuyển Point Style và Label Style của các CogoPoint được chọn về None (ẩn)"
+        },
+        {
+          "label": "Chuyển NTD sang Civil 3D",
+          "command": "CT_Chuyen_NTD_Sang_Civil3D",
+          "description": "Tạo DWG mới từ NTD 3.5 theo mẫu khảo sát: tim, bề mặt TIN, trắc dọc và trắc ngang."
         }
       ]
     },

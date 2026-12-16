@@ -381,6 +381,7 @@ namespace MyFirstProject
             Add(C7, "Thêm mô tả (Description) cho CogoPoint", "CT_Them_Mo_Ta_Cogo_Point", "Gán hoặc cập nhật mã mô tả Raw Description hàng loạt cho CogoPoint");
             Add(C7, "Cập nhật tất cả Point Group", "CT_Update_All_Point_Group", "Cập nhật (Update) lại toàn bộ các nhóm điểm PointGroup trong bản vẽ");
             Add(C7, "Ẩn CogoPoint được chọn", "CT_An_Cogo_Point", "Chuyển Point Style và Label Style của các CogoPoint được chọn về None (ẩn)");
+            Add(C7, "Chuyển NTD sang Civil 3D", "CT_Chuyen_NTD_Sang_Civil3D", "Tạo DWG mới từ NTD 3.5 theo mẫu khảo sát: tim, bề mặt TIN, trắc dọc và trắc ngang.");
 
             const string C8 = "Civil — 8. Thoát nước (Pipe Network)";
             Add(C8, "Thay đổi đường kính cống hàng loạt", "CT_Thay_Doi_Duong_Kinh_Cong", "Đổi kích thước đường kính trong Part Family cho nhiều đoạn cống");

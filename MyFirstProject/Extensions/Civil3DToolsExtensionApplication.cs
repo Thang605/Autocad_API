@@ -27,6 +27,11 @@ namespace Civil3DCsharp
 
         public void Initialize()
         {
+            if (MyFirstProject.Commands.CT.ChuyenNtd.NtdDrawing.IsChild)
+            {
+                MyFirstProject.Commands.CT.ChuyenNtd.NtdDrawing.RunChild();
+                return;
+            }
             EnsureResolverAttached();
             if (MyFirstProject.Acad_Tool.KhoiDongMcpBridgeForm.SavedAutoStart)
             {
@@ -39,6 +44,7 @@ namespace Civil3DCsharp
 
         public void Terminate()
         {
+            if (MyFirstProject.Commands.CT.ChuyenNtd.NtdDrawing.IsChild) return;
             MyFirstProject.Assistant.AssistantPalette.Stop();
             MyFirstProject.Shared.Civil.ZoomContextMenuManager.Unregister();
             MyFirstProject.Civil_Tool_2.FeatureLineDynamicSyncManager.Stop();
