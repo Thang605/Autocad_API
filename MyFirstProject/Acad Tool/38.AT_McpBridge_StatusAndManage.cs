@@ -56,6 +56,7 @@ namespace Civil3DCsharp
                 service = "autocad-mcp-csharp-bridge",
                 bridge_version = BridgeVersion,
                 build_id = BuildId,
+                started_utc = _startedUtc,
                 assembly_version = AssemblyVersion,
                 access_mode = CurrentAccessMode.ToString(),
                 require_destructive_confirmation = RequireDestructiveConfirmation,

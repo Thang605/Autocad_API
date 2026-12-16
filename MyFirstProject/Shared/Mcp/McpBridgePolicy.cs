@@ -293,15 +293,32 @@ namespace MyFirstProject.Shared.Mcp
             McpFilePolicy.WriteTextAtomic(path, json, new UTF8Encoding(false));
         }
 
-        public static void DeleteSessionFileSafe(int port, string? baseLocalAppData = null)
+        // Gọi khi listener vẫn giữ cổng. Một DLL đã dừng hoặc bind thất bại không được dọn phiên khác.
+        public static bool OwnsSessionFile(McpSessionMetadata owner, string? baseLocalAppData = null)
         {
+            if (owner.Pid <= 0 || string.IsNullOrWhiteSpace(owner.StartedUtc) ||
+                string.IsNullOrWhiteSpace(owner.BuildId)) return false;
             try
             {
-                string path = GetSessionFilePath(port, baseLocalAppData);
-                if (File.Exists(path))
-                    File.Delete(path);
+                string path = GetSessionFilePath(owner.Port, baseLocalAppData);
+                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+                if (stream.Length > 16384) return false;
+                var current = JsonSerializer.Deserialize<McpSessionMetadata>(stream);
+                return current != null && current.Port == owner.Port && current.Pid == owner.Pid &&
+                    current.BuildId == owner.BuildId && current.StartedUtc == owner.StartedUtc &&
+                    ValidateToken(current.Token, owner.Token);
             }
-            catch { }
+            catch (System.Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+            {
+                return false;
+            }
+        }
+
+        public static void DeleteOwnedSessionFileSafe(McpSessionMetadata owner, string? baseLocalAppData = null)
+        {
+            if (!OwnsSessionFile(owner, baseLocalAppData)) return;
+            try { File.Delete(GetSessionFilePath(owner.Port, baseLocalAppData)); }
+            catch (System.Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
     }
 }

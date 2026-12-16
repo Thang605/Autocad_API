@@ -2,6 +2,8 @@
 
 Bộ công cụ AutoCAD / Civil 3D bằng C#, chạy trên Windows x64 với .NET 10 (`net10.0-windows`).
 
+[Quy trình MCP với Civil 3D 2027: ghép nối, kiểm thử chỉ đọc, reload và xử lý lỗi](docs/MCP_CIVIL3D_2027.md)
+
 ## Các dự án
 
 `MyFirstProject.sln` chứa ba dự án được lưu trong repository:

@@ -173,37 +173,7 @@ try
         Check(!r.Ok && r.TooLarge, "ReadBodyWithLimitAsync chặn vượt 16 MiB mặc định (413)");
     }
 
-    // WriteSessionFile / DeleteSessionFileSafe
-    string fakeAppData = Path.Combine(tempRoot, "LocalAppData");
-    int testPort = 18999;
-    var meta = new McpSessionMetadata
-    {
-        Port = testPort,
-        Pid = 12345,
-        Token = tok1,
-        BuildId = "build-abc-1",
-        AssemblyVersion = "4.0.0.0",
-        AccessMode = McpAccessMode.SafeWrite.ToString(),
-        RequireDestructiveConfirmation = true,
-        StartedUtc = DateTime.UtcNow.ToString("O")
-    };
-    McpBridgePolicy.WriteSessionFile(meta, fakeAppData);
-    string sessionPath = McpBridgePolicy.GetSessionFilePath(testPort, fakeAppData);
-    Check(File.Exists(sessionPath), "WriteSessionFile tạo đúng file phiên");
-    var parsedMeta = JsonSerializer.Deserialize<McpSessionMetadata>(File.ReadAllText(sessionPath));
-    Check(parsedMeta != null && parsedMeta.Token == tok1 && parsedMeta.BuildId == "build-abc-1" &&
-          parsedMeta.Port == testPort && parsedMeta.RequireDestructiveConfirmation,
-        "WriteSessionFile ghi đầy đủ metadata JSON hợp lệ");
-
-    meta.Token = tok2;
-    McpBridgePolicy.WriteSessionFile(meta, fakeAppData);
-    var parsedMeta2 = JsonSerializer.Deserialize<McpSessionMetadata>(File.ReadAllText(sessionPath));
-    Check(parsedMeta2 != null && parsedMeta2.Token == tok2, "WriteSessionFile ghi đè nguyên tử khi đổi token");
-
-    McpBridgePolicy.DeleteSessionFileSafe(testPort, fakeAppData);
-    Check(!File.Exists(sessionPath), "DeleteSessionFileSafe xóa sạch file phiên");
-    McpBridgePolicy.DeleteSessionFileSafe(testPort, fakeAppData);
-    Check(true, "DeleteSessionFileSafe an toàn khi file không tồn tại");
+    SessionFileChecks.Run(tempRoot, Check);
 
     // =========================================================================
     // 2. McpRequestGate

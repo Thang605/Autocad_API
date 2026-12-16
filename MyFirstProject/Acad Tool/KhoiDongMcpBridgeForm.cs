@@ -36,12 +36,19 @@ namespace MyFirstProject.Acad_Tool
         // ═══════════════════════════════════════════════════════════════════════
         // PERSISTENT STATE (Ghi nhớ toàn bộ thông số & tùy chọn giữa các lần mở)
         // ═══════════════════════════════════════════════════════════════════════
-        private static int _lastPort = 18888;
+        // AppDomain dùng chung giữa các bản nạp nóng. Chỉ nhớ cổng, không chuyển token/quyền ghi.
+        private const string PortKey = "Civil3DTools.McpBridge.Port";
+        private static int _lastPort = AppDomain.CurrentDomain.GetData(PortKey) is int p && p is >= 1024 and <= 65535 ? p : 18888;
+        internal static void RememberActivePort(int port)
+        {
+            _lastPort = port;
+            AppDomain.CurrentDomain.SetData(PortKey, port);
+        }
         private static bool _lastAutoStartOnLoad = true;
         private static bool _lastAutoZoomExtents = true;
         private static bool _lastIncludeCivilInStatus = true;
-        private static McpAccessMode _lastAccessMode = McpAccessMode.FullAccess;
-        private static bool _lastRequireDestructiveConfirm = false;
+        private static McpAccessMode _lastAccessMode = McpAccessMode.ReadOnly;
+        private static bool _lastRequireDestructiveConfirm = true;
         private static Size _lastFormSize = new Size(780, 740);
 
         public static int SavedPort => _lastPort;
@@ -520,6 +527,11 @@ namespace MyFirstProject.Acad_Tool
                 ? $"ĐANG HOẠT ĐỘNG (Port {Civil3DCsharp.AT_McpBridgeServer.ActivePort} — Bridge v4.0 P0 Hardened)"
                 : "ĐANG DỪNG (Bridge v4.0 P0 Hardened)";
             Color statusColor = running ? ColorOk : ColorError;
+            if (running && !Civil3DCsharp.AT_McpBridgeServer.SessionFileReady)
+            {
+                statusText = "Đang chạy nhưng thiếu tệp phiên. Kiểm tra quyền LocalAppData, mở lại lệnh Bridge.";
+                statusColor = ColorWarn;
+            }
 
             if (_lblStatusValue.Text != statusText) _lblStatusValue.Text = statusText;
             if (_lblStatusValue.ForeColor != statusColor) _lblStatusValue.ForeColor = statusColor;

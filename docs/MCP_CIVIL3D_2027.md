@@ -1,0 +1,87 @@
+# Antigravity ↔ Civil 3D 2027: vận hành MCP an toàn
+
+## 1. Đầu ca: chỉ đọc
+
+1. Chạy Civil 3D 2027 với cùng tài khoản Windows chạy Antigravity. Khi nghiệm thu, dùng **phiên riêng chỉ mở bản sao TEST**. Không chuyển bản vẽ, sửa đối tượng hoặc chạy song song một lệnh khác trong lúc kiểm thử.
+2. Trong phiên thử, dùng `NETLOAD` cho DLL vừa build (xem [BuildProject.ps1](../BuildProject.ps1) và đường dẫn trong `last_dll.txt`). Nếu đã nạp bản khác, ưu tiên mở phiên thử mới thay vì nạp chồng vào phiên sản xuất. Không đổi `SECURELOAD`.
+3. Gõ `AT_Khoi_Dong_Mcp_Bridge`, xác nhận **Chỉ đọc (ReadOnly)**, cổng, trạng thái, sau đó đóng hộp thoại để trả CAD về trạng thái rảnh. Mỗi tiến trình một cổng. Bản mới khởi tạo ReadOnly, bật yêu cầu xác nhận phá hủy và chỉ kế thừa cổng đang dùng khi thay assembly trong cùng AppDomain. Luôn kiểm tra lại sau restart/reload.
+4. Chọn đúng PID theo tiêu đề cửa sổ. Kiểm thử từ gốc kho, thay PID và tên bằng **bản thử đã mở**. Với nhiều bản cùng tên, chỉ định đường dẫn tuyệt đối. Script không cần sửa cấu hình Antigravity.
+
+```powershell
+Get-Process acad | Select-Object Id, MainWindowTitle
+$py = 'C:\Dropbox\0.AI AGENT\11.Autocad Drawing\.venv-autocad-mcp\Scripts\python.exe'
+& $py -B .\scripts\mcp\check_readonly.py --pid 12345 --port 18888 --document 'TEST_MCP.dwg'
+```
+
+[check_readonly.py](../scripts/mcp/check_readonly.py) yêu cầu Bridge ReadOnly, `cmdactive=0`, PID và tên đích. Nó tạo một MCP client/server stdio riêng, đối chiếu 14 tên công cụ, gọi 5 công cụ theo bảng bên dưới và kiểm tra lại trạng thái. Dừng nếu sai đích, sai quyền hoặc đổi phiên. Không in token hay nội dung DWG. `PASS` chỉ cho biết các chỉ số đã đối chiếu không đổi; không chứng minh mọi đối tượng giống nhau từng byte.
+
+| Công cụ | Đối số cho nghiệm thu | Endpoint |
+|---|---|---|
+| `autocad_status` | `auto_launch=false`, `document_name` trước và sau | GET `/status` |
+| `autocad_inspect_drawing` | `mode=summary`, `max_entities=10` | POST `/bulk` |
+| `civil3d_inspect` | `action=summary`, `summary_only=true` | POST `/civil` |
+| `civil3d_property_sets` | `action=list_definitions` | POST `/propsets` |
+| `civil3d_automate` | `action=list_schedule_styles` | POST `/civil` |
+
+Chỉ các **action đã chọn** là đọc. Không thử chín công cụ còn lại trên DWG thật, kể cả xuất preview, zoom, LISP, quản lý tài liệu hoặc reload. Việc liệt kê được 14 công cụ không xác nhận kết nối tới CAD.
+
+## 2. Kích hoạt riêng autocad-mcp trong Antigravity
+
+Dùng Python 3.12 và môi trường `mcp` 1.30.0 hiện có (FastMCP). Cần máy chủ Python gốc trong thư mục `11.Autocad Drawing`; script trong kho là bộ điều hợp, không phải một bản sao server. Không chạy từ checkout không tin cậy. Khi thay phiên bản server bên ngoài, chạy lại bộ test vì bộ điều hợp thay hàm vận chuyển của module lúc khởi động.
+
+Trong `%USERPROFILE%\.gemini\config\mcp_config.json`, giữ nguyên `command` trỏ tới Python của môi trường hiện có, giữ nguyên `env` và các server khác. Lưu lại riêng giá trị `args` cũ. Khi không còn công việc dùng cấu hình cũ, thay **chỉ `args` của `mcpServers.autocad-mcp`** bằng:
+
+```json
+[
+  "-B",
+  "C:/Dropbox/0.AI AGENT/6.C#/Autocad 2026_API/scripts/mcp/autocad_stdio.py",
+  "--server",
+  "C:/Dropbox/0.AI AGENT/11.Autocad Drawing/autocad_mcp_server.py",
+  "--readonly"
+]
+```
+
+Kết nối lại `autocad-mcp` để tiến trình stdio mới nhận cấu hình. Đặt `AUTOCAD_MCP_BRIDGE_URL` trong `env` nếu dùng cổng khác, chỉ dạng `http://127.0.0.1:18889`. Có thể ghim `AUTOCAD_MCP_PID` theo PID mong muốn. Không cấu hình `AUTOCAD_MCP_TOKEN` cố định. Không sao chép token từ CAD vào chat, log, Git, Dropbox, biến môi trường hoặc ảnh chụp.
+
+- **Hoàn tác:** trả `args` về đúng giá trị đã lưu (trên máy hiện tại là mảng một phần tử đường dẫn server Python gốc), bỏ các biến tùy chỉnh vừa thêm và kết nối lại MCP. Dùng phiên CAD mới với DLL đã được duyệt trước đó nếu cần hoàn tác plugin. Không ghi đè DWG.
+- **Giới hạn:** bộ điều hợp không mở CAD qua COM và không hỗ trợ `new`/`open` dựa trên COM; hãy mở sẵn bản thử. Không dùng `run_command_after_reload`. Các mô tả schema tĩnh cũ có thể mô tả hành vi của server gốc. Chỉnh trực tiếp `args` không thay đổi tiến trình đang chạy.
+
+## 3. Kiến trúc và phân quyền
+
+`Antigravity → stdio → autocad_stdio.py → logic 14 công cụ gốc → civil_session.py → HTTP loopback → C# Bridge → kiểm tra quyền → hàng đợi → CAD`. [Trợ lý trong Palette](../Assistant/Core/BridgeDiscovery.cs) có đường kết nối riêng; thay đổi stdio không cấu hình provider, model hay API key của trợ lý.
+
+- [Bridge](../MyFirstProject/Acad%20Tool/38.AT_KhoiDongMcpBridge.cs) giữ cổng trước khi công bố phiên. [Chính sách phiên](../MyFirstProject/Shared/Mcp/McpBridgePolicy.cs) ghi nguyên tử vào `%LOCALAPPDATA%\Civil3D_Tools_MCP\bridge_session_<port>.json`. Khi dừng, chỉ xóa nếu listener còn giữ cổng và PID/cổng/build/thời điểm/token khớp. Mở lại lệnh Bridge trên DLL mới sẽ công bố lại phiên đang chạy, không thay token.
+- `GET /health` công khai không trả khóa. [Client](../scripts/mcp/civil_session.py) chỉ dùng cổng đã chọn, so PID, cổng, `build_id`, `started_utc`, `access_mode`, không tự dò phiên khác. Tệp thiếu hoặc khác thông tin thì dừng. `GET /session` có xác thực trên DLL mới, không cần đọc bản vẽ. Với DLL cũ, kiểm tra tương thích dùng `/status` nên cần sẵn DWG thử. Token không được chuyển qua proxy hay redirect.
+- Nếu khóa đổi trong cùng phiên, chỉ cho phép đọc lại một lần sau 401 khi có khóa khác. Không tự gửi lại ghi. Không hạ xuống COM/NETLOAD khi lỗi xác thực hay mất kết nối. Đổi PID phải xác nhận lại và khởi động lại MCP. Token bị mất không thể suy ra từ `/health`.
+- `--readonly` buộc cả hai phía chỉ đọc. Dùng mặc định cho rà soát. `SafeWrite` chỉ dùng trên bản sao với phạm vi ghi được duyệt; `FullAccess` dành riêng cho phiên phát triển cách ly. Không tăng quyền để chữa 401. Đối với dự án thật, chỉ đọc các trường cần thiết; dữ liệu trả về từ tool có thể được gửi tới mô hình.
+
+## 4. Chu kỳ phát triển và reload trên bản thử
+
+1. Chụp trạng thái đầu: PID/cổng/build/thời điểm, `full_path`, `document_id`, `revision`, số đối tượng và chỉ số nghiệp vụ liên quan. Chỉ định đích trong từng tool. Không dùng bản gốc làm mục tiêu ghi. Xác định trước kết quả dự kiến, cách phục hồi và người duyệt.
+2. Sửa code trong đúng checkout, build và test lần lượt; không build đồng thời trong một checkout. Chỉ Antigravity vận hành CAD; không để Codex/agent khác reload đồng thời.
+
+```powershell
+powershell -ExecutionPolicy Bypass -NoProfile -File .\BuildProject.ps1
+$env:DOTNET_ROOT = "$env:USERPROFILE\.dotnet"
+$env:PATH = "$env:DOTNET_ROOT;$env:PATH"
+dotnet run --project .\tests\McpBridgeSafetyChecks\McpBridgeSafetyChecks.csproj -c Release --no-launch-profile
+& $py -B .\tests\McpBridgeSafetyChecks\test_civil_session.py
+```
+
+3. Chỉ sau khi được duyệt, trên **phiên thử cách ly**, cho phép quy trình phát triển bằng cách bỏ `--readonly`, ghim PID thử, kết nối lại MCP, chọn FullAccess cho phiên thử và đóng hộp thoại. Gọi `autocad_build_and_reload` **không kèm lệnh**. Công cụ tự build lại, gửi một lần `/reload` và kiểm tra kết quả; không chạy song song với build thủ công. Không gọi reload trong bài kiểm tra chỉ đọc.
+4. `202 submitted` chưa phải thành công. [Bộ điều hợp](../scripts/mcp/autocad_stdio.py) yêu cầu đúng PID/cổng, build và thời điểm mới, xác thực được phiên, tên assembly khớp DLL. Sau reload không chạy tiếp lệnh CAD, không dùng lại `document_id`, revision hay kế hoạch cũ. Trả hai phía về ReadOnly, chạy lại kiểm tra đầu ca. Nếu cần ghi, lập kế hoạch mới và duyệt riêng.
+5. Khi đã được duyệt ghi trên TEST: chỉ định đích theo đường dẫn, dùng `expected_document_id`/`expected_revision` nếu action hỗ trợ; xem trước, đối chiếu sau ghi và kiểm tra thủ công các quan hệ phụ thuộc. Không tự động lưu hoặc chuyển kết quả lên hồ sơ gốc. Kết thúc bằng build, review diff và commit cục bộ chỉ các tệp yêu cầu, không push tự động.
+
+## 5. Xử lý lỗi
+
+| Dấu hiệu | Cách xử lý |
+|---|---|
+| `401`, `session_missing`, `invalid_session` | Kiểm tra cùng tài khoản Windows/cổng. Mở lại lệnh Bridge bản mới. Bản cũ: chọn Chỉ đọc trong hộp thoại để công bố lại tệp; nếu vẫn lỗi, dùng phiên TEST mới với DLL đã sửa. Không tạo tệp token thủ công. |
+| `token_conflict`, `stale_session`, `pid_changed` | Bỏ biến token cũ nếu có, xác nhận cổng/PID và phiên bản DLL. Không thử cổng người khác. Kết nối lại MCP sau khi chọn đúng tiến trình. |
+| `403`, `readonly_required`, `bridge_busy` | Kiểm tra quyền, đóng hộp thoại và kết thúc lệnh CAD. Không tăng quyền khi đang kiểm tra chỉ đọc. |
+| `reload_unverified`, `wrong_assembly`, không phản hồi | Không retry reload hoặc chạy LISP. Đối chiếu build, thời điểm, trạng thái phiên và đích. Với ghi DWG, truy vấn `operation_id` nếu journal còn ở phiên đó; reload không đi vào journal ghi và sau đổi phiên phải đối chiếu thủ công. |
+| `404` hoặc `409` về đích | Chọn lại đường dẫn đầy đủ, đọc lại ID/revision. Không tự chuyển bản vẽ active. |
+
+## 6. Biên bản nghiệm thu cần lưu
+
+Ghi ngày giờ, commit, phiên bản CAD, tên DLL/build, PID/cổng, quyền, tên **bản thử**, danh mục và các action đã chạy, trạng thái trước/sau, lỗi và phần chưa xác minh. Không đính kèm khóa hay toàn bộ bản vẽ. Tách kết quả giả lập khỏi kết quả trên CAD thật. Bộ thử Python sử dụng thư mục phiên giả, cổng ngẫu nhiên và mock build, không chạy lệnh CAD thật.

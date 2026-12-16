@@ -1,0 +1,219 @@
+"""Dùng cổng tạm và hồ sơ người dùng giả. Không khởi chạy AutoCAD hoặc mượn phiên thật."""
+import asyncio
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import secrets
+import sys
+import tempfile
+import threading
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts' / 'mcp'))
+import autocad_stdio
+from check_readonly import run_smoke
+from civil_session import CivilSession, SessionError, identity
+
+
+class FakeBridge(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        f = self.server.fixture
+        endpoint = self.path.split('?')[0]
+        body = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0))) or '{}')
+        f.calls.append((endpoint, body.get('action')))
+        code = 200
+        info = dict(f.health)
+        if endpoint == '/health':
+            if 'Authorization' in self.headers:
+                f.leak = True
+        else:
+            if f.rotate:
+                f.rotate = False
+                f.publish()
+            if self.headers.get('Authorization') != 'Bearer ' + f.secret or f.reject:
+                code, info = 401, {'status': 'error', 'error_code': 'unauthorized'}
+            elif f.disconnect:
+                self.close_connection = True
+                return
+            elif endpoint == '/reload':
+                code, info = 202, {'status': 'submitted'}
+                f.restart()
+            elif endpoint in ('/session', '/status'):
+                info.update(status='connected', assembly_name='plugin', document_id='test-id', revision=10, active_document='Smoke.dwg',
+                            full_path='Smoke.dwg', modelspace_entity_count=0)
+            elif endpoint in ('/bulk', '/civil', '/propsets'):
+                info = {'status': 'success'}
+            else:
+                code, info = 404, {'status': 'error'}
+        data = json.dumps(info).encode()
+        self.send_response(code)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    do_POST = do_GET
+
+
+class SessionTests(unittest.TestCase):
+    def setUp(self):
+        env = patch.dict(os.environ, {'AUTOCAD_MCP_TOKEN': ''})
+        env.start()
+        self.addCleanup(env.stop)
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.calls = []
+        self.leak = self.reject = self.rotate = self.disconnect = False
+        http = ThreadingHTTPServer(('127.0.0.1', 0), FakeBridge)
+        http.fixture = self
+        self.health = dict(port=http.server_port, pid=101, started_utc='start1', build_id='build1',
+                           auth_required=True, status='ok', session_api=1, access_mode='ReadOnly', cmdactive=0)
+        self.session = CivilSession(f'http://127.0.0.1:{http.server_port}', self.root / 'Civil3D_Tools_MCP')
+        self.session.path.parent.mkdir()
+        self.publish()
+        self.addCleanup(http.server_close)
+        thread = threading.Thread(target=http.serve_forever, args=(0.02,), daemon=True)
+        thread.start()
+        self.addCleanup(thread.join)
+        self.addCleanup(http.shutdown)
+
+    def publish(self, **override):
+        self.secret = secrets.token_hex(32)
+        data = dict(zip(('Pid', 'Port', 'BuildId', 'StartedUtc'), identity(self.health)))
+        data.update(Token=self.secret, AccessMode=self.health['access_mode'])
+        data.update(override)
+        self.session.path.write_text(json.dumps(data), encoding='utf-8-sig')
+
+    def restart(self):
+        self.health.update(build_id='build2', started_utc='start2', access_mode='ReadOnly')
+        self.publish()
+
+    def test_stdio_read_only(self):
+        self.session.readonly = True
+        asyncio.run(run_smoke(self.session, 'Smoke.dwg'))
+        self.assertFalse(self.leak)
+        self.assertEqual([item for item in self.calls if item[0] not in ('/health', '/session')], [
+            ('/status', None), ('/bulk', 'summary'), ('/civil', 'summary'), ('/propsets', 'list_definitions'),
+            ('/civil', 'list_schedule_styles'), ('/status', None)])
+
+    def test_legacy_handshake(self):
+        del self.health['session_api']
+        self.session.handshake(self.health)
+        self.assertIn(('/status', None), self.calls)
+
+    def test_missing_invalid_stale(self):
+        self.session.path.unlink()
+        self.assertEqual(self.session.request('GET', '/status')['data']['error_code'], 'session_missing')
+        self.session.path.write_text('{')
+        self.assertEqual(self.session.request('GET', '/status')['data']['error_code'], 'session_missing')
+        for key in ('Port', 'Pid', 'StartedUtc', 'BuildId', 'AccessMode', 'Token'):
+            self.publish(**{key: 'other'})
+            self.assertTrue(self.session.request('GET', '/status')['data']['nothing_ran'])
+        self.assertEqual({k for k, _ in self.calls}, {'/health'})
+
+    def test_read_retry_on_rotation_only(self):
+        self.rotate = True
+        result = self.session.request('GET', '/status')
+        self.assertEqual('ok', result['kind'])
+        self.assertNotIn(self.secret, str(result))
+        self.assertEqual(self.calls.count(('/status', None)), 2)
+        self.reject = True
+        self.assertEqual(401, self.session.request('GET', '/status')['http_status'])
+        self.assertEqual(self.calls.count(('/status', None)), 3)
+
+    def test_mutation_not_replayed(self):
+        self.health.update(access_mode='FullAccess')
+        self.publish()
+        self.rotate = True
+        reply = self.session.request('POST', '/civil', {'action': 'create_profile'}, is_mutation=True)
+        self.assertEqual(reply['http_status'], 401)
+        self.assertEqual(self.calls.count(('/civil', 'create_profile')), 1)
+
+    def test_disconnect_no_replay(self):
+        self.health.update(access_mode='FullAccess')
+        self.publish()
+        self.disconnect = True
+        reply = self.session.request('POST', '/reload', {}, is_mutation=True)
+        self.assertEqual(reply['kind'], 'timeout_unknown')
+        self.assertEqual(self.calls.count(('/reload', None)), 1)
+
+    def test_skips_mutation_after_reload_during_build(self):
+        self.health.update(access_mode='FullAccess')
+        self.publish()
+        before = identity(self.health)
+        self.restart()
+        reply = self.session.request('POST', '/reload', {}, is_mutation=True, expected=before)
+        self.assertEqual(reply['data']['error_code'], 'session_changed')
+        self.assertNotIn(('/reload', None), self.calls)
+
+    def test_no_static_token_fallback(self):
+        with patch.dict(os.environ, {'AUTOCAD_MCP_TOKEN': secrets.token_hex(32)}):
+            self.assertEqual(self.session.request('GET', '/status')['data']['error_code'], 'token_conflict')
+        self.assertNotIn(('/status', None), self.calls)
+
+    def test_never_switch_pid(self):
+        self.session.handshake(self.health)
+        self.health.update(pid=202)
+        self.publish()
+        self.assertEqual(self.session.request('GET', '/status')['data']['error_code'], 'pid_changed')
+
+    def test_unverified_reloads(self):
+        original = self.health.copy()
+        self.health.update(build_id='build2')
+        self.publish()
+        with self.assertRaisesRegex(SessionError, 'DLL'):
+            self.session.verify_reload(original, seconds=0.1)
+        self.restart()
+        self.reject = True
+        with self.assertRaises(SessionError):
+            self.session.verify_reload(original, seconds=1)
+        self.assertFalse(self.leak)
+
+    def test_reject_wrong_assembly(self):
+        before = self.health.copy()
+        self.restart()
+        with self.assertRaises(SessionError) as caught:
+            self.session.verify_reload(before, expected_assembly='different')
+        self.assertEqual('wrong_assembly', caught.exception.code)
+
+    def test_verified_reload(self):
+        self.health.update(access_mode='FullAccess')
+        self.publish()
+        dll = self.root / 'plugin.dll'
+        dll.touch()
+        def write_marker(*args, **kwargs):
+            (self.root / 'last_dll.txt').write_text(str(dll), encoding='utf-8')
+            return autocad_stdio.subprocess.CompletedProcess([], 0)
+        with patch.object(autocad_stdio, 'ROOT', self.root), patch('subprocess.run') as build:
+            build.side_effect = write_marker
+            result = autocad_stdio.reload_plugin(self.session, None)
+            self.assertTrue(result.get('verified'))
+            self.assertEqual(result['access_mode'], 'ReadOnly')
+            self.assertEqual(self.calls.count(('/reload', None)), 1)
+            self.assertEqual(self.calls.count(('/session', None)), 2)
+            self.assertEqual(autocad_stdio.reload_plugin(self.session, 'TEST')['error_code'], 'post_command_disabled')
+            self.assertEqual(autocad_stdio.reload_plugin(self.session, None)['error_code'], 'reload_forbidden')
+            self.assertEqual(build.call_count, 1)
+
+    def test_readonly_blocks_writes_and_nonlocal(self):
+        with self.assertRaises(ValueError):
+            CivilSession('http://example.invalid:18888', self.root)
+        self.session.readonly = True
+        for path, body in [('/lisp', {}), ('/reload', {}), ('/manage', {'action': 'zoom_extents'}),
+                           ('/civil', {'action': 'check_surfaces', 'rebuild': True}),
+                           ('/bulk', {'action': 'modify_where'})]:
+            self.assertEqual(403, self.session.request('POST', path, body)['http_status'])
+        self.assertEqual(self.calls, [])
+        self.health.update(access_mode='FullAccess')
+        self.assertEqual(403, self.session.request('GET', '/status')['http_status'])
+        self.assertEqual(self.calls, [('/health', None)])
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

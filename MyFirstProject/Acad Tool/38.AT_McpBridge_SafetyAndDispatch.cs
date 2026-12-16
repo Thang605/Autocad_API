@@ -162,7 +162,7 @@ namespace Civil3DCsharp
         private static readonly ConcurrentDictionary<McpQueueSlot, Func<McpQueueSlot, Task>> _pendingRunners = new();
         private static string _sessionToken = "", _startedUtc = "";
         private static bool _accessModeExplicit, _requireConfirmExplicit, _requireDestructiveConfirm;
-        private static McpAccessMode _accessMode = McpAccessMode.FullAccess;
+        private static McpAccessMode _accessMode = McpAccessMode.ReadOnly;
         private static int _lastObservedCmdActive;
 
         public static string BuildId => _buildId;
@@ -189,27 +189,31 @@ namespace Civil3DCsharp
             catch { return $"{ver}-{Guid.NewGuid():N}"; }
         }
 
+        // Chụp thông tin bất biến và phát hành trong cùng khóa với đổi token/dừng listener.
+        private static McpSessionMetadata SessionSnapshot() => new()
+        {
+            Port = _activePort, Pid = Environment.ProcessId, Token = _sessionToken, BuildId = _buildId,
+            AssemblyVersion = _assemblyVersion, StartedUtc = _startedUtc,
+            AccessMode = CurrentAccessMode.ToString(), RequireDestructiveConfirmation = RequireDestructiveConfirmation
+        };
+
+        public static bool SessionFileReady
+        {
+            get { lock (_policyLock) return IsRunning && McpBridgePolicy.OwnsSessionFile(SessionSnapshot()); }
+        }
+
         private static void TryWriteSessionFileSafe()
         {
-            if (!IsRunning) return;
-            try
+            lock (_policyLock)
             {
-                McpSessionMetadata meta;
-                lock (_policyLock)
+                if (!IsRunning || _sessionToken.Length == 0 || _startedUtc.Length == 0) return;
+                try { McpBridgePolicy.WriteSessionFile(SessionSnapshot()); }
+                catch (System.Exception ex)
                 {
-                    if (string.IsNullOrWhiteSpace(_sessionToken)) _sessionToken = McpBridgePolicy.GenerateSessionToken();
-                    if (string.IsNullOrWhiteSpace(_startedUtc)) _startedUtc = DateTime.UtcNow.ToString("O");
-                    meta = new McpSessionMetadata
-                    {
-                        Port = _activePort, Pid = Environment.ProcessId, Token = _sessionToken, BuildId = _buildId,
-                        AssemblyVersion = _assemblyVersion, StartedUtc = _startedUtc,
-                        AccessMode = (_accessModeExplicit ? _accessMode : KhoiDongMcpBridgeForm.SavedAccessMode).ToString(),
-                        RequireDestructiveConfirmation = _requireConfirmExplicit ? _requireDestructiveConfirm : KhoiDongMcpBridgeForm.SavedRequireDestructiveConfirm
-                    };
+                    // Không đưa đường dẫn cá nhân, khóa hoặc JSON phiên vào log.
+                    System.Diagnostics.Trace.TraceWarning($"MCP: lỗi công bố phiên ({ex.GetType().Name}).");
                 }
-                McpBridgePolicy.WriteSessionFile(meta);
             }
-            catch { }
         }
 
         private static IReadOnlyList<string> GetAllowedFileRoots() => McpFilePolicy.ParseAllowedRoots(Environment.GetEnvironmentVariable("AUTOCAD_MCP_ALLOWED_PATHS"));
@@ -225,6 +229,7 @@ namespace Civil3DCsharp
                 status = "ok", bridge_version = BridgeVersion, build_id = _buildId, assembly_version = _assemblyVersion,
                 pid = Environment.ProcessId, port = _activePort, started_utc = _startedUtc,
                 assistant_api = 1, auth_required = true, access_mode = CurrentAccessMode.ToString(),
+                session_file_ready = SessionFileReady, session_api = 1,
                 queue = new { capacity = stats.Capacity, queued = stats.QueuedCount, has_in_flight = stats.HasInFlight, is_stopped = stats.IsStopped },
                 cmdactive = cmdActive
             };

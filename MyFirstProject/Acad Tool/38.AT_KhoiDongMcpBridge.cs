@@ -45,8 +45,8 @@ namespace Civil3DCsharp
             Document? doc = Application.DocumentManager.MdiActiveDocument;
             Autodesk.AutoCAD.EditorInput.Editor? ed = doc?.Editor;
 
-            if (!IsRunning)
-                EnsureStarted(KhoiDongMcpBridgeForm.SavedPort);
+            // Mở lại hộp thoại cho phép chủ phiên công bố lại tệp, không đổi khóa hay khởi động lại.
+            EnsureStarted(IsRunning ? ActivePort : KhoiDongMcpBridgeForm.SavedPort);
 
             try
             {
@@ -107,13 +107,24 @@ namespace Civil3DCsharp
                     _cts = new CancellationTokenSource();
                     _listener = new HttpListener();
                     _listener.Prefixes.Add($"http://127.0.0.1:{port}/");
-                    _listener.Start();
+                    try { _listener.Start(); }
+                    catch
+                    {
+                        _listener.Close();
+                        _listener = null;
+                        _cts.Dispose();
+                        _cts = null;
+                        lock (_policyLock) { _sessionToken = _startedUtc = ""; }
+                        throw;
+                    }
+                    KhoiDongMcpBridgeForm.RememberActivePort(port);
 
                     domain.SetData(StopActionDomainKey, new Action(StopBridge));
                     TryWriteSessionFileSafe();
 
                     CancellationToken token = _cts.Token;
-                    Task.Run(() => ListenLoopAsync(_listener, token), token);
+                    var listener = _listener;
+                    Task.Run(() => ListenLoopAsync(listener, token), token);
                     Task.Run(() => GatePumpLoopAsync(token), token);
                 }
 
@@ -127,7 +138,11 @@ namespace Civil3DCsharp
 
         public static void StopBridge()
         {
-            int portToClean = _activePort;
+            lock (AppDomain.CurrentDomain) StopBridgeCore();
+        }
+
+        private static void StopBridgeCore()
+        {
             try
             {
                 _requestGate.StopAndWithdrawQueued();
@@ -137,20 +152,24 @@ namespace Civil3DCsharp
                     try { _cts.Cancel(); } catch { }
                     try { _cts.Dispose(); } catch { }
                 }
-                if (_listener != null)
+                lock (_policyLock)
                 {
-                    if (_listener.IsListening) _listener.Stop();
-                    _listener.Close();
+                    // Chỉ chủ cổng đang lắng nghe mới được xóa, trước khi nhả cổng cho phiên kế.
+                    if (IsRunning) McpBridgePolicy.DeleteOwnedSessionFileSafe(SessionSnapshot());
+                    _sessionToken = _startedUtc = "";
                 }
             }
-            catch { }
+            catch (System.Exception ex)
+            {
+                System.Diagnostics.Trace.TraceWarning($"MCP: lỗi dọn phiên ({ex.GetType().Name}).");
+            }
             finally
             {
+                try { _listener?.Close(); } catch (ObjectDisposedException) { }
                 _listener = null;
                 _cts = null;
                 McpDocumentTracker.DetachAll();
-                lock (_policyLock) { _sessionToken = ""; }
-                McpBridgePolicy.DeleteSessionFileSafe(portToClean);
+                lock (_policyLock) { _sessionToken = _startedUtc = ""; }
             }
         }
 
@@ -248,6 +267,18 @@ namespace Civil3DCsharp
                 {
                     await WriteErrorResponseAsync(ctx.Response, 401, "unauthorized",
                         "Thiếu hoặc sai Pairing Token (Authorization: Bearer <token> hoặc X-MCP-Token).").ConfigureAwait(false);
+                    return;
+                }
+
+                // Sau xác thực, trước hàng đợi CAD: bắt tay được cả khi chưa có DWG mở.
+                if (path == "/session" && method == "GET")
+                {
+                    await WriteJsonResponseAsync(ctx.Response, 200, new
+                    {
+                        status = "connected", pid = Environment.ProcessId, port = _activePort,
+                        build_id = _buildId, started_utc = _startedUtc, access_mode = CurrentAccessMode.ToString(),
+                        assembly_name = typeof(AT_McpBridgeServer).Assembly.GetName().Name
+                    }).ConfigureAwait(false);
                     return;
                 }
 
