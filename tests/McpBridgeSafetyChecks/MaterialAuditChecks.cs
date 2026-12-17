@@ -26,6 +26,16 @@ internal static class MaterialAuditChecks
             "Không suy vật liệu từ Corridor khác");
         var group = new Audit.Source("G", "Kết cấu", true,
             [new("Đường 1 - S1", "Gạch"), new("Đường 10 - S1", "Đá")], CorridorNames: ["Đường 1", "Đường 10"]);
+        var native = new Audit.Source("N1", "Kết cấu", false,
+            [new("MoHinh BTN C12.5_0.05", "Lớp mặt"), new("MoHinh ĐÁ GRANIT_0.03", "Lát hè")]);
+        var nativeCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "BTN C12.5_0.05", "ĐÁ GRANIT_0.03" };
+        var nativeMap = new Audit.Mapping(native, "MoHinh", nativeCodes);
+        check(nativeMap.Resolve("BTN C12.5_0.05").Material == "Lớp mặt" &&
+              nativeMap.Resolve("ĐÁ GRANIT_0.03").Status == Audit.Assigned,
+            "Khớp tên QTOMaterialItem thực tế do Civil 3D 2027 sinh, kể cả khoảng trắng trong mã");
+        var ambiguous = group with { Items = [new("Đường 1 S1", "Đá")], CorridorNames = ["Đường", "Đường 1"] };
+        check(new Audit.Mapping(ambiguous, "Đường 1", codes).Resolve("S1").Status == Audit.Unknown,
+            "Không ghép nhầm khi hai tên Corridor cùng là tiền tố của mục QTO");
         var firstRoad = new Audit.Mapping(group, "Đường 1", codes);
         var secondRoad = new Audit.Mapping(group, "Đường 10", codes);
         check(firstRoad.Resolve("S1").Material == "Gạch" && secondRoad.Resolve("S1").Material == "Đá",

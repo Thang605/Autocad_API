@@ -36,12 +36,15 @@ internal static class McpMaterialAudit
         {
             (string? Name, string? Code) match = (null, null);
             foreach (string name in names)
-            foreach (string separator in new[] { " - ", ":", "|" })
+            // Tên nguồn do Civil 3D 2027 sinh: "<Corridor> <Shape Code>".
+            // Thử dấu phân cách dài trước, mỗi tên Corridor chỉ ghép một lần.
+            foreach (string separator in new[] { " - ", ":", "|", " " })
             {
                 string prefix = name + separator;
                 if (!value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
                 if (match.Name != null) return (null, null);
                 match = (name, value[prefix.Length..].Trim());
+                break;
             }
             return match;
         }
