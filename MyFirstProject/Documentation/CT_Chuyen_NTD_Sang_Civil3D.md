@@ -8,7 +8,7 @@ Lệnh `CT_Chuyen_NTD_Sang_Civil3D` • Tool Palette → Civil → 7. Điểm (C
 2. Chọn **NTD**, kiểm tra tên tuyến. Dùng mẫu [C3D-GT-2024 - Toi uu.dwg](../../CAD%20file/C3D-GT-2024%20-%20Toi%20uu.dwg) trong thư mục CAD file. Chọn **Lưu tại…** và đặt tên DWG chưa tồn tại. Lệnh không ghi đè tệp cũ.
 3. **Định vị:** ở thẻ Model của bình đồ đơn vị mét, chọn điểm đầu và điểm thứ hai trên đoạn thẳng đầu theo chiều tăng lý trình. Hoặc nhập Đông (X CAD), Bắc (Y CAD) và phương vị tính từ Bắc theo chiều kim đồng hồ, đơn vị độ. Không dùng dấu phân cách hàng nghìn. Nếu chưa có tọa độ, chỉ để xem hình tuyến, chọn **Hệ cục bộ** (0,0; hướng Đông) với mẫu chưa gán hệ tọa độ. Không dùng kết quả cục bộ để bố trí ngoài thực địa.
 4. Chọn **Tạo DWG mới**. Kiểm tra lý trình cuối, số PVI, mặt cắt, cảnh báo và tệp đích trước khi xác nhận. Hủy nếu điểm đầu, hướng tuyến hoặc cao độ chưa rõ. Mỗi lần đổi tệp NTD cần kiểm tra lại thông số định vị.
-5. Đợi Civil 3D Core Console dựng và mở lại bản sao để kiểm tra. Sau thông báo thành công, mở DWG tại đường dẫn đã chọn. Trong Model, bình đồ ở trên, trắc dọc ở giữa và trắc ngang phía dưới. Kiểm tra trực quan nhãn và bố cục trước khi in.
+5. Đợi Civil 3D Core Console dựng và mở lại bản sao để kiểm tra. Khi xuất thành công, Civil 3D tự mở và chuyển sang DWG mới trong cùng phiên, không đóng hay sửa bản vẽ ban đầu. Nếu không tự mở được, dùng `OPEN` với đường dẫn trong thông báo. Trong Model, bình đồ ở trên, trắc dọc ở giữa và trắc ngang phía dưới. Kiểm tra trực quan nhãn và bố cục trước khi in.
 
 ## Dữ liệu và giới hạn
 

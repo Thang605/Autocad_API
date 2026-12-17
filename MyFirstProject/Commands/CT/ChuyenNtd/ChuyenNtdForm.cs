@@ -8,7 +8,7 @@ internal sealed partial class ChuyenNtdForm : Form
 {
     private readonly Editor _ed;
     private CancellationTokenSource? _running;
-    internal string Result { get; private set; } = "";
+    internal (string Path, string Summary)? Result { get; private set; }
 
     internal ChuyenNtdForm(Editor ed)
     {
@@ -107,7 +107,7 @@ internal sealed partial class ChuyenNtdForm : Form
             if (MessageBox.Show(this, prompt, "Xác nhận chuyển tuyến", MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
             var progress = new Progress<string>(s => { if (!IsDisposed && _running == cancel) _status.AppendText("\r\n" + s); });
-            Result = await ChuyenNtdService.ExecuteAsync(opt, model, progress, cancel.Token);
+            Result = (opt.Output, await ChuyenNtdService.ExecuteAsync(opt, model, progress, cancel.Token));
         }
         catch (OperationCanceledException) { _status.Text = "Đã hủy. Không xuất DWG."; }
         catch (Exception ex) { _status.Text = "Chưa xuất DWG: " + ex.Message; }
@@ -117,10 +117,6 @@ internal sealed partial class ChuyenNtdForm : Form
             _run.Enabled = true;
             foreach (var group in _inputs) group.Enabled = true;
         }
-        if (Result.Length > 0)
-        {
-            MessageBox.Show(this, Result, "Đã tạo và kiểm tra DWG", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            DialogResult = DialogResult.OK;
-        }
+        if (Result.HasValue) DialogResult = DialogResult.OK;
     }
 }
