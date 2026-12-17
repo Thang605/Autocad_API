@@ -94,7 +94,17 @@ def configure(server, session):
             return json.dumps({'status': 'error', 'error_code': 'read_only', 'nothing_ran': True})
         return reject
 
-    replacements = [autocad_build_and_reload, autocad_status]
+    # Giữ nguyên schema và 14 tên tool; công bố thêm action trên công cụ kiểm tra sẵn có.
+    @wraps(server.civil3d_inspect)
+    def civil3d_inspect(*args, **kwargs):
+        return server.civil3d_inspect(*args, **kwargs)
+
+    civil3d_inspect.__doc__ = (server.civil3d_inspect.__doc__ or '') + (
+        "\n    - action='audit_subassembly_materials': chỉ đọc (Bridge ReadOnly). "
+        "Assembly → Subassembly → Shape Code → vật liệu QTO → trạng thái. "
+        "document_name chính xác, target_name là tên Assembly; summary_only, page, page_size. "
+        "Đọc cả warnings, reason và display; không coi style là vật liệu QTO.")
+    replacements = [autocad_build_and_reload, autocad_status, civil3d_inspect]
     if session.readonly:
         # Chặn trước cả I/O phía Python (preview, LISP, build), không chỉ chặn HTTP.
         blocked = ('autocad_manage_document', 'autocad_draw_primitives', 'autocad_draw_annotations',

@@ -408,7 +408,7 @@ namespace Civil3DCsharp
                 ExpectedRevision = expectedRevision,
                 IsMutation = isMutation,
                 RequiresUndoCommandContext = isMutation && path != "/lisp" && path != "/export-pdf",
-                StrictDocumentMatch = isMutation || path.StartsWith("/assistant/", StringComparison.Ordinal),
+                StrictDocumentMatch = isMutation || effectiveAction == McpMaterialAudit.Action || path.StartsWith("/assistant/", StringComparison.Ordinal),
                 TrackInJournal = isMutation
             };
 

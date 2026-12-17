@@ -36,7 +36,7 @@ def read_route(method, route, payload):
             'rebuild', 'clone_to_name', 'draw_acad_table', 'export_csv_path')):
         return False
     return action in ('summary', 'inspect_all', 'inspect', 'all', 'query_elevation', 'surface_elevation',
-                      'query_surface_elevation', 'list_subassembly_catalog', 'list_property_sets',
+                      'query_surface_elevation', 'audit_subassembly_materials', 'list_subassembly_catalog', 'list_property_sets',
                       'get_property_sets', 'list_schedule_styles', 'list_schedule_tables', 'style_impact',
                       'stake_report', 'check_surfaces')
 

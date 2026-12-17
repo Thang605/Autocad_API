@@ -46,6 +46,13 @@ class FakeBridge(BaseHTTPRequestHandler):
             elif endpoint in ('/session', '/status'):
                 info.update(status='connected', assembly_name='plugin', document_id='test-id', revision=10, active_document='Smoke.dwg',
                             full_path='Smoke.dwg', modelspace_entity_count=0)
+            elif endpoint == '/civil' and body.get('action') == 'audit_subassembly_materials':
+                f.material_request = body
+                info = {'status': 'success', 'action': body['action'], 'read_only': True,
+                        'build_id': f.health['build_id'], 'document_id': 'test-id', 'revision': 10,
+                        'summary': {'row_count': 1, 'assigned': 0, 'missing': 1, 'unverified': 0},
+                        'rows': [{'assembly': 'A', 'subassembly': 'Vỉa hè', 'shape_code': 'S1',
+                                  'material': None, 'status': 'Thiếu'}]}
             elif endpoint in ('/bulk', '/civil', '/propsets'):
                 info = {'status': 'success'}
             else:
@@ -101,6 +108,17 @@ class SessionTests(unittest.TestCase):
         self.assertEqual([item for item in self.calls if item[0] not in ('/health', '/session')], [
             ('/status', None), ('/bulk', 'summary'), ('/civil', 'summary'), ('/propsets', 'list_definitions'),
             ('/civil', 'list_schedule_styles'), ('/status', None)])
+
+    def test_material_audit_stdio(self):
+        self.session.readonly = True
+        asyncio.run(run_smoke(self.session, 'Smoke.dwg', materials=True))
+        self.assertEqual(self.material_request['document_name'], 'Smoke.dwg')
+        self.assertEqual(self.material_request['page_size'], 5)
+        self.assertFalse(self.leak)
+        payload = {'action': 'audit_subassembly_materials', 'rebuild': True}
+        result = self.session.request('POST', '/civil', payload)
+        self.assertEqual(result['http_status'], 403)
+        self.assertEqual(self.calls.count(('/civil', payload['action'])), 1)
 
     def test_legacy_handshake(self):
         del self.health['session_api']

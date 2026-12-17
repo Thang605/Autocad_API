@@ -89,3 +89,26 @@ dotnet run --project .\tests\McpBridgeSafetyChecks\McpBridgeSafetyChecks.csproj 
 Ghi ngày giờ, commit, phiên bản CAD, tên DLL/build, PID/cổng, quyền, tên **bản thử**, danh mục và các action đã chạy, trạng thái trước/sau, lỗi và phần chưa xác minh. Không đính kèm khóa hay toàn bộ bản vẽ. Tách kết quả giả lập khỏi kết quả trên CAD thật. Bộ thử Python sử dụng thư mục phiên giả, cổng ngẫu nhiên và mock build, không chạy lệnh CAD thật.
 
 - Đối chiếu trước/sau: cùng phiên, đường dẫn, `document_id`, `revision` và số đối tượng ModelSpace. Nếu cần xác nhận tệp trên đĩa không đổi, so SHA-256 trước và sau. Khi `Get-FileHash` gặp lỗi chia sẻ tệp, thử luồng .NET với `FileMode.Open`, `FileAccess.Read`, `FileShare.ReadWrite` và giải phóng luồng sau khi băm. Nếu vẫn bị khóa, không ép mở, đóng hay lưu DWG; báo rõ chưa kiểm chứng SHA-256. Mã băm chỉ phản ánh tệp trên đĩa, không thay thế kiểm tra trạng thái trong CAD.
+
+## 7. Kiểm tra vật liệu Subassembly (chỉ đọc)
+
+Đây là action mới của `civil3d_inspect`, không phải lệnh CAD hay bảng chèn vào DWG. Dùng DLL có action mới trên **phiên chỉ mở bản sao TEST**, theo mục 1. Bridge phải là `ReadOnly` (kể cả `FullAccess` cũng bị từ chối), bộ điều hợp chạy `--readonly`. Không tự rebuild, nạp lại PKT, chỉnh style, gán vật liệu hay lưu DWG. Không thay đổi máy chủ Python bên ngoài kho.
+
+Dùng đúng Python có gói `mcp` và các phụ thuộc của server, không dùng môi trường ảo sao chép từ máy khác nếu đường dẫn Python gốc không còn. Ví dụ, thay PID/cổng/tên bằng thông tin đã xác nhận:
+
+```powershell
+python -B .\scripts\mcp\check_readonly.py --pid 12345 --port 18888 --document 'TEST_MCP.dwg' --materials
+```
+
+`--materials` kiểm tra thêm action, nhận dạng phiên, cấu trúc 5 dòng đầu và tổng số dòng. Không in dữ liệu hình học. `PASS` xác nhận giao thức, **không** chứng minh mô hình đủ vật liệu. Khi cần báo cáo, gửi tham số dưới đây qua `civil3d_inspect` (ưu tiên đường dẫn đầy đủ, không chọn theo tên gần giống):
+
+```json
+{"action":"audit_subassembly_materials","document_name":"TEST_MCP.dwg","page":1,"page_size":50}
+```
+
+- Bỏ `target_name` để lấy toàn bộ Assembly hoặc truyền đúng tên một Assembly. `summary_only=true` chỉ trả thống kê. `page_size` bị giới hạn bởi `max_items` và 200. Đọc đến khi `has_more=false`, giữ nguyên `document_id`, `build_id` và `revision` giữa các trang; dừng nếu thay đổi. Mỗi trang quét lại dữ liệu, không giữ đối tượng CAD sau transaction.
+- Trình bày `rows` theo **Assembly → Subassembly → Shape Code → Vật liệu → Trạng thái**. Dùng thêm `side`, `corridor`, `sample_line_group`, `material_list`, `reason` và handle để phân biệt. Mã được gộp theo Subassembly trong từng Corridor, không cộng lặp tại mỗi lý trình. Một mã có thể có nhiều dòng theo nhóm cọc và danh sách; tổng đếm dòng, không phải tổng khối lượng. Xét từng danh sách riêng: thiếu trong một danh sách chuyên biệt không đồng nghĩa thiếu trên toàn dự án.
+- **Đủ**: có Shape đã tính (`applied`), nguồn Corridor được lấy mẫu và khớp duy nhất vật liệu `Structure` qua mục `CorridorShape`. API 2027 chỉ công bố tên mục QTO, không công bố trực tiếp `CorridorId` trên mục đó. Chấp nhận mã trần khi chỉ có một nguồn hoặc đúng tên Corridor kèm ` - `, `:` hay `|` và mã. Không dò chuỗi con. Kết quả chỉ xác nhận liên kết QTO, không chứng minh đúng chủng loại thiết kế, bề dày hay thể tích.
+- **Thiếu**: Shape thực tế không có mã (`shape_without_code`), nguồn đã lấy mẫu chưa có danh sách (`no_material_list`) hoặc không tìm thấy mã trong danh sách đã đọc (`not_in_material_list`). **Chưa xác minh**: không lấy mẫu, chỉ có layout, không sinh Shape, nhiều vật liệu/nguồn mơ hồ, tên mục không nhận dạng, PKT thiếu/cũ, Corridor chưa cập nhật hoặc lỗi đọc. Không tự coi Subassembly chỉ có Link là thiếu vật liệu.
+- `display` là thông tin tham khảo của Code Set Style, chỉ đọc Shape tường minh mà API đang cho phép xem. Không đổi chế độ của style để tìm Shape. Không suy ra vật liệu QTO từ tên style, render, layer, PKT hay danh mục thư viện. Phạm vi không bao gồm đào đắp tính từ cặp Surface.
+- Nếu `status=partial` hoặc có `warnings`, không kết luận đủ toàn bộ. Giới hạn 5.000 Applied Assembly/lần tránh đọc quá nhiều trên luồng CAD; vùng vượt giới hạn không được coi là kiểm tra xong. Thu hẹp theo Assembly nếu cần. Đối chiếu mẫu với Corridor Properties, Assembly Properties và Sample Line Group Properties → Material List trong Civil 3D, ít nhất một trường hợp có gán và một trường hợp thực sự thiếu.

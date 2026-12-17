@@ -49,7 +49,7 @@ namespace Civil3DCsharp
 
             bool hasWrite = DetectWriteSideEffect("/civil", action, root);
             McpOperationRisk civilRisk = McpBridgePolicy.ClassifyRequest("/civil", action, false, hasWrite, dryRun);
-            Document doc = ResolveCivilTargetDocument(activeDoc, root, strictExactOnly: civilRisk != McpOperationRisk.Read);
+            Document doc = ResolveCivilTargetDocument(activeDoc, root, strictExactOnly: civilRisk != McpOperationRisk.Read || action == McpMaterialAudit.Action);
             bool needExtraLock = (doc != activeDoc);
             DocumentLock? extraLock = needExtraLock ? doc.LockDocument() : null;
             try
@@ -107,11 +107,12 @@ namespace Civil3DCsharp
                 "style_impact" => ExecuteCivilStyleImpact(doc, root, dryRun),
                 "corridor_split_region" => ExecuteCivilCorridorSplitRegion(doc, root, bodyJson, dryRun, confirmToken),
                 "corridor_merge_regions" => ExecuteCivilCorridorMergeRegions(doc, root, bodyJson, dryRun, confirmToken),
+                McpMaterialAudit.Action => AuditMaterials(db, targetName, summaryOnly, page, pageSize, maxItems),
                 "list_subassembly_catalog" => ExecuteCivilListSubassemblyCatalog(root),
                 _ => throw new McpHttpException(
                     400,
                     "invalid_action",
-                    $"Action Civil 3D không hợp lệ: '{action}'. Hãy dùng một trong các action được hỗ trợ (inspect, summary, stake_report, check_surfaces, rebuild, sync_fl_surfaces, test_fl_dynamic_sync, query_elevation, adjust_profile, adjust_sample_lines, export_cogo_csv, apply_cogo_csv, create_alignment, create_profile, add_pipe, style_impact, corridor_split_region, corridor_merge_regions, list_subassembly_catalog, property_sets/schedule_tables).",
+                    $"Action Civil 3D không hợp lệ: '{action}'. Hãy dùng một trong các action được hỗ trợ (inspect, summary, stake_report, check_surfaces, rebuild, sync_fl_surfaces, test_fl_dynamic_sync, query_elevation, adjust_profile, adjust_sample_lines, export_cogo_csv, apply_cogo_csv, create_alignment, create_profile, add_pipe, style_impact, corridor_split_region, corridor_merge_regions, list_subassembly_catalog, audit_subassembly_materials, property_sets/schedule_tables).",
                     new Dictionary<string, object?> { ["invalid_action"] = action, ["nothing_ran"] = true })
             };
         }

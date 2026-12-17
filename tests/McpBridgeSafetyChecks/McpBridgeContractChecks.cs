@@ -25,6 +25,7 @@ internal static class McpBridgeContractChecks
 
         Console.WriteLine("\n--- [12] McpBridgeContractCore & M3 Contracts ---");
         CheckCivilInspectOptionsAndEmptyPagination(Check);
+        MaterialAuditChecks.Run(Check);
         CheckHandleHexValidation(Check);
         CheckTableSpecAndCellClassification(Check);
         CheckPropertySetActionSpec(Check);

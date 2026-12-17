@@ -14,7 +14,7 @@ from autocad_stdio import DEFAULT_SERVER, ROOT
 from civil_session import CivilSession, SessionError, identity
 
 
-async def run_smoke(session, document, server=DEFAULT_SERVER):
+async def run_smoke(session, document, server=DEFAULT_SERVER, *, materials=False):
     before = session.health()
     if not session.readonly or before['access_mode'] != 'ReadOnly' or before.get('cmdactive') != 0:
         raise SessionError('not_idle_readonly', 'Cần Bridge ReadOnly, không bận lệnh.')
@@ -36,7 +36,9 @@ async def run_smoke(session, document, server=DEFAULT_SERVER):
 
             async def call(name, **kwargs):
                 result = await client.call_tool(name, dict(document_name=document, **kwargs))
-                if result.isError or not result.content:
+                # SDK MCP 1.x dùng isError, 2.x dùng is_error.
+                failed = result.is_error if hasattr(result, 'is_error') else result.isError
+                if failed or not result.content:
                     raise SessionError('tool_error', name)
                 payload = json.loads(result.content[0].text)
                 if payload.get('status') not in ('ok', 'success', 'connected'):
@@ -56,6 +58,22 @@ async def run_smoke(session, document, server=DEFAULT_SERVER):
             await call('civil3d_inspect', action='summary', summary_only=True, max_items=10)
             await call('civil3d_property_sets', action='list_definitions', include_cells=False)
             await call('civil3d_automate', action='list_schedule_styles')
+            if materials:
+                action = 'audit_subassembly_materials'
+                tool = next(t for t in catalog.tools if t.name == 'civil3d_inspect')
+                if action not in (tool.description or ''):
+                    raise SessionError('audit_not_advertised', 'Kiểm tra vật liệu chưa có trong mô tả MCP.')
+                audit = await call('civil3d_inspect', action=action, page=1, page_size=5)
+                stats = audit.get('summary') or {}
+                rows = audit.get('rows')
+                if (audit.get('action') != action or audit.get('read_only') is not True or
+                        any(audit.get(k) != first.get(k) for k in ('document_id', 'revision', 'build_id')) or
+                        not isinstance(rows, list) or not 0 <= len(rows) <= 5 or
+                        not isinstance(stats.get('row_count'), int) or len(rows) != min(stats['row_count'], 5) or
+                        stats['row_count'] != sum(stats.get(k, -1) for k in ('assigned', 'missing', 'unverified')) or
+                        any(not {'assembly', 'subassembly', 'shape_code', 'material', 'status'} <= row.keys()
+                            for row in rows)):
+                    raise SessionError('audit_contract', 'Sai phiên hoặc sai cấu trúc bảng kiểm tra vật liệu.')
             last = await call('autocad_status', auto_launch=False)
             keys = ('document_id', 'revision', 'modelspace_entity_count', 'full_path', 'access_mode')
             if any(last.get(k) != first.get(k) for k in keys) or identity(session.health()) != identity(before):
@@ -68,13 +86,14 @@ def main():
     parser.add_argument('--document', required=True)
     parser.add_argument('--pid', type=int, required=True)
     parser.add_argument('--port', type=int, default=18888)
+    parser.add_argument('--materials', action='store_true', help='Kiểm tra thêm hợp đồng bảng vật liệu trên bản TEST.')
     args = parser.parse_args()
     if not args.document.strip() or args.pid <= 0:
         parser.error('Cần tên DWG và PID cụ thể.')
     session = CivilSession(f'http://127.0.0.1:{args.port}', Path(os.environ['LOCALAPPDATA']) / 'Civil3D_Tools_MCP',
                            args.pid, readonly=True)
     try:
-        asyncio.run(run_smoke(session, args.document))
+        asyncio.run(run_smoke(session, args.document, materials=args.materials))
     except (SessionError, ExceptionGroup) as exc:
         while isinstance(exc, ExceptionGroup):
             exc = exc.exceptions[0]

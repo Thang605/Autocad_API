@@ -202,7 +202,7 @@ namespace MyFirstProject.Shared.Mcp
                             or "query_elevation" or "surface_elevation" or "query_surface_elevation"
                             or "list_property_sets" or "get_property_sets"
                             or "list_schedule_styles" or "list_schedule_tables"
-                            or "list_subassembly_catalog" => McpOperationRisk.Read,
+                            or "list_subassembly_catalog" or McpMaterialAudit.Action => McpOperationRisk.Read,
                         "stake_report" or "alignment_report" or "export_stakes" or "stations" =>
                             hasWriteSideEffect ? McpOperationRisk.SafeWrite : McpOperationRisk.Read,
                         "check_surfaces" => hasWriteSideEffect ? McpOperationRisk.SafeWrite : McpOperationRisk.Read,
