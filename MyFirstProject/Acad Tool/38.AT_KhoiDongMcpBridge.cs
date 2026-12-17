@@ -407,6 +407,8 @@ namespace Civil3DCsharp
                 ExpectedDocId = string.IsNullOrWhiteSpace(expectedDocId) ? null : expectedDocId,
                 ExpectedRevision = expectedRevision,
                 IsMutation = isMutation,
+                UseReadLock = risk == McpOperationRisk.Read && CurrentAccessMode == McpAccessMode.ReadOnly &&
+                    (path == "/status" || (path == "/civil" && effectiveAction == McpMaterialAudit.Action)),
                 RequiresUndoCommandContext = isMutation && path != "/lisp" && path != "/export-pdf",
                 StrictDocumentMatch = isMutation || effectiveAction == McpMaterialAudit.Action || path.StartsWith("/assistant/", StringComparison.Ordinal),
                 TrackInJournal = isMutation

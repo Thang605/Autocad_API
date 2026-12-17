@@ -109,10 +109,22 @@ internal sealed class MaterialAuditReader(Transaction tr)
 
     private void ReadGroup(SampleLineGroup group, string alignment)
     {
+        // Civil 3D 2027: liệt kê nguồn khả dụng có thể cập nhật nhóm và gây lỗi
+        // native eNotOpenForWrite. Chỉ duyệt các Section đã có, không làm mới nguồn.
         var sampled = new HashSet<ObjectId>();
-        foreach (SectionSource source in group.GetSectionSources())
-            if (source.SourceType == SectionSourceType.Corridor && source.IsSampled)
-                sampled.Add(source.SourceId);
+        foreach (ObjectId lineId in group.GetSampleLineIds())
+        {
+            var line = Open<SampleLine>(lineId);
+            foreach (ObjectId sectionId in line.GetSectionIds())
+            {
+                var section = Open<Autodesk.Civil.DatabaseServices.Section>(sectionId);
+                if (section.SourceType != SectionSourceType.Corridor) continue;
+                ObjectId sourceId = section.SourceId;
+                if (sourceId.IsNull || !sourceId.IsValid || sourceId.IsErased)
+                    throw new InvalidOperationException("Không xác định được Corridor của mặt cắt");
+                sampled.Add(sourceId);
+            }
+        }
         if (sampled.Count == 0) return;
         string name = $"{alignment} / {group.Name}";
         string[] names = sampled.Select(id => Open<Corridor>(id).Name).ToArray();

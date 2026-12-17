@@ -380,6 +380,10 @@ internal static class McpBridgeContractChecks
               safetySrc.Contains("[\"nothing_ran\"] = true", StringComparison.Ordinal),
             "McpDocumentTracker.ValidateExpectations trả 409 document_changed/stale_revision kèm nothing_ran=true");
 
+        check(safetySrc.Contains("opt.UseReadLock && !opt.IsMutation") &&
+              safetySrc.Contains("doc.LockDocument(DocumentLockMode.Read,") &&
+              entrySrc.Contains("UseReadLock = risk == McpOperationRisk.Read && CurrentAccessMode == McpAccessMode.ReadOnly"),
+            "Chỉ dùng khóa đọc cho truy vấn kiểm tra ReadOnly; giữ khóa mặc định khi sửa");
         string runSlot = ExtractMethodBlock(safetySrc, "RunSlotAsync");
         string markTerm = ExtractMethodBlock(safetySrc, "MarkJournalTerminal");
         string getOp = ExtractMethodBlock(safetySrc, "HandleGetOperationAsync");
@@ -397,6 +401,13 @@ internal static class McpBridgeContractChecks
         if (root == null) return;
 
         string acadToolDir = Path.Combine(root, "MyFirstProject", "Acad Tool");
+        string audit = File.ReadAllText(Path.Combine(acadToolDir, "38.AT_McpBridge_MaterialAudit.cs"));
+        check(!Regex.IsMatch(audit, @"\.GetSectionSources\s*\(") && audit.Contains("line.GetSectionIds()") &&
+              audit.Contains("SectionSourceType.Corridor") && audit.Contains("section.SourceId"),
+            "Đọc nguồn từ mặt cắt đã tạo, không gọi API cập nhật nhóm gây eNotOpenForWrite");
+        check(audit.Contains("CurrentAccessMode != McpAccessMode.ReadOnly") &&
+              !Regex.IsMatch(audit, @"\bForWrite\b|\bUpgradeOpen\b|\.Rebuild\s*\("),
+            "Kiểm tra vật liệu không nâng quyền, không rebuild");
         string[] expectedFiles =
         {
             "38.AT_KhoiDongMcpBridge.cs",

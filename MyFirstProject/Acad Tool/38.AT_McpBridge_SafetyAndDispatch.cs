@@ -140,6 +140,7 @@ namespace Civil3DCsharp
         public string Route { get; init; } = ""; public string OperationId { get; init; } = "";
         public string? TargetDocName { get; init; } public string? TargetDocId { get; init; }
         public string? ExpectedDocId { get; init; } public long? ExpectedRevision { get; init; }
+        public bool UseReadLock { get; init; }
         public bool IsMutation { get; init; } public bool RequiresUndoCommandContext { get; init; }
         public bool StrictDocumentMatch { get; init; } = true; public bool TrackInJournal { get; init; }
         public TimeSpan ExecutionTimeout { get; init; } = TimeSpan.FromSeconds(45);
@@ -422,7 +423,10 @@ namespace Civil3DCsharp
         private static McpDispatchResult<object?> ExecuteLockedCore(McpDispatchOptions opt, Func<Document, object?> work, bool undoRecorded)
         {
             Document doc = ResolveTargetDocument(opt.TargetDocName, opt.TargetDocId, opt.StrictDocumentMatch);
-            using (doc.LockDocument())
+            // Khóa mặc định là khóa ghi. Không tạo phiên chỉnh sửa cho truy vấn kiểm tra chỉ đọc.
+            using (opt.UseReadLock && !opt.IsMutation
+                ? doc.LockDocument(DocumentLockMode.Read, null, null, false)
+                : doc.LockDocument())
             {
                 McpDocumentMeta before = McpDocumentTracker.ValidateExpectations(doc, opt.ExpectedDocId, opt.ExpectedRevision);
                 if (opt.TrackInJournal && !string.IsNullOrWhiteSpace(opt.OperationId)) _operationJournal.MarkRunning(opt.OperationId, before.DocumentId, before.Revision);
