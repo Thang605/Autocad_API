@@ -47,6 +47,16 @@
           "label": "Zoom tới ProfileView của Alignment",
           "command": "CTA_Zoom_Ve_ProfileView",
           "description": "Hỗ trợ Flymenu chuột phải khi chọn Alignment để zoom nhanh từng ProfileView hoặc mở Form chi tiết"
+        },
+        {
+          "label": "Thiết kế tim tuyến",
+          "command": "CTA_Thiet_Ke_Tim_Tuyen",
+          "description": "Tạo tim độc lập từ đường đỉnh, kiểm tra tiếp tuyến và bố trí cong tròn hoặc chuyển tiếp."
+        },
+        {
+          "label": "Nắn tuyến tránh chướng ngại",
+          "command": "CTA_Nan_Tuyen_Tranh_Chuong_Ngai",
+          "description": "So sánh phương án tránh vật cản theo điểm giữ và khoảng hở trước khi tạo tim mới."
         }
       ]
     },
@@ -232,6 +242,16 @@
           "label": "Thư viện Subassembly và kiểm tra Corridor",
           "command": "CTC_Thu_Vien_Subassembly",
           "description": "Duyệt PKT/ATC và mã Corridor; nhập PKT Autodesk Metric đã xác minh, ghép tại gốc Assembly"
+        },
+        {
+          "label": "Tạo mặt cắt điển hình",
+          "command": "CTC_Tao_Mat_Cat_Dien_Hinh",
+          "description": "Ghép mặt đường, lề và taluy từ các PKT đã xác minh vào Assembly."
+        },
+        {
+          "label": "Kiểm tra Assembly",
+          "command": "CTC_Kiem_Tra_Assembly",
+          "description": "Rà điểm gắn, phía, độ dốc, liên kết và vùng vật liệu của mặt cắt."
         }
       ]
     },
@@ -688,6 +708,11 @@
           "label": "Chuyển NTD sang Civil 3D",
           "command": "CT_Chuyen_NTD_Sang_Civil3D",
           "description": "Tạo DWG mới từ NTD 3.5 theo mẫu khảo sát: tim, bề mặt TIN, trắc dọc và trắc ngang."
+        },
+        {
+          "label": "Chuyển NTD hàng loạt",
+          "command": "CT_Chuyen_NTD_Hang_Loat",
+          "description": "Tạo từng DWG khảo sát từ NTD, đặt tọa độ và kiểm tra kết quả theo tuyến."
         }
       ]
     },
@@ -778,6 +803,16 @@
           "label": "Cấu hình trợ lý AI",
           "command": "CT_Cau_Hinh_Tro_Ly_AI",
           "description": "Cấu hình nhà cung cấp AI và thư viện tài liệu của trợ lý Civil 3D"
+        },
+        {
+          "label": "Tạo hồ sơ công trình",
+          "command": "CT_Tao_Cong_Trinh",
+          "description": "Xem trước cây hồ sơ và sao chép tệp đầu vào, không ghi đè dữ liệu đã có."
+        },
+        {
+          "label": "Tổng hợp Data Shortcuts",
+          "command": "CT_Tong_Hop_Data_Shortcuts",
+          "description": "Chọn các đối tượng Civil 3D từ DWG nguồn để lập bản tổng hợp tham chiếu."
         }
       ]
     },

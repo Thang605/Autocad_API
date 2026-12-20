@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 
 namespace MyFirstProject.Commands.CT.ChuyenNtd;
 
@@ -22,7 +22,9 @@ internal sealed record ChuyenNtdOptions(string Input, string Template, string Ou
         return "";
     }
 
-    public NtdModel Prepare(CancellationToken token)
+    public NtdModel Prepare(CancellationToken token) => Prepare(token, measuredOnly: false);
+
+    public NtdModel Prepare(CancellationToken token, bool measuredOnly)
     {
         CheckPath(Input, ".ntd");
         CheckPath(Template, ".dwg");
@@ -31,7 +33,7 @@ internal sealed record ChuyenNtdOptions(string Input, string Template, string Ou
         CheckOutput();
         if (!Regex.IsMatch(Route, @"^[\p{L}\p{M}0-9_ -]{1,64}\z") || string.IsNullOrWhiteSpace(Route))
             throw new InvalidDataException("Tên tuyến: 1–64 chữ, số, dấu cách, gạch dưới hoặc gạch ngang.");
-        return NtdCore.Parse(Input, Route.Trim(), Local ? 0 : East, Local ? 0 : North, Local ? 90 : Azimuth, SplitSteps, token);
+        return NtdCore.Parse(Input, Route.Trim(), Local ? 0 : East, Local ? 0 : North, Local ? 90 : Azimuth, SplitSteps, token, measuredOnly);
     }
 
     public void CheckOutput()

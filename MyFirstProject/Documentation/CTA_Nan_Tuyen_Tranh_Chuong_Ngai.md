@@ -1,0 +1,23 @@
+﻿# CTA_Nan_Tuyen_Tranh_Chuong_Ngai — Nắn tuyến tránh chướng ngại
+
+Lệnh trong nhóm C1 của Civil 3D Tools. Dùng ở **bản sao được phép của DWG thiết kế**, đơn vị AutoCAD và Civil đều là mét. Chọn đúng bản vẽ trước khi gọi lệnh. Kết quả là một Alignment độc lập trong bản vẽ đang mở; không sửa tim nguồn, đường đỏ, chướng ngại hoặc liên kết Data Shortcuts. Không tự lưu DWG.
+
+## Các bước
+
+1. **Tim, vật cản và PI** → **Chọn tim**. Chọn Alignment để dùng các PI giao tiếp tuyến và R, Ls đọc trên tim, hoặc chọn đa tuyến nhẹ mở gồm các đoạn thẳng qua những PI do kỹ sư xác định. Với đa tuyến, lý trình bắt đầu từ 0 và bảng ban đầu chưa có cong. Với Alignment dùng lý trình gốc, không hỗ trợ phương trình cọc. Chỉ nhận tim bắt đầu/kết thúc bằng đoạn thẳng, cong tròn dưới 180° hoặc SCS clothoid đối xứng giữa hai đoạn thẳng. Tham chiếu hợp lệ chỉ để đọc.
+2. Chọn **Đa giác kín** hoặc **Hai mép** của một vật cản. Dùng đa tuyến nhẹ nằm ngang, cạnh thẳng không bề rộng, 3–4096 đỉnh cho cả ranh, không lặp điểm đầu, không tự chạm/cắt. Với hai mép mở, kiểm tra tọa độ và hướng, chọn có đảo mép 2 hay không, sau đó duyệt riêng cả đoạn nối đầu–đầu và cuối–cuối. Nếu chưa chắc, hủy và kiểm tra lại trên bản vẽ. Không dùng tim kênh làm mép ngoài.
+3. Chọn rõ từng PI giữa: **Tự do** để cho phép dịch; **Khóa PI** để giữ giao điểm hai tiếp tuyến (cung không nhất thiết qua PI); **Phải đi qua** giữ tọa độ và kiểm độ lệch tim cong với dung sai nhập. Đầu cuối luôn giữ. Nhập R và Ls mỗi đầu theo hồ sơ; R = 0 giữ góc gãy có cảnh báo, Ls = 0 không chuyển tiếp. Không đổi R, Ls ngoài khoảng thử.
+4. **Khoảng thử và bề rộng** → chọn lý trình trên tim nguồn, tiêu chuẩn và tốc độ, phía theo chiều tăng lý trình, bước dương, giới hạn dịch, sai số dây và số lượt (1–10000). Tại PI có cong, vị trí chọn là giữa cụm cong gốc. Khoảng này giới hạn PI được dịch, **không** cắt ngắn phần tim kiểm tra. Đổi một PI cũng có thể đổi hướng đoạn nối, điểm tiếp xúc và chiều dài các cong lân cận.
+5. Nhập từng bên, điền 0 nếu không xét thành phần. Phạm vi tính từ tim = nửa nền + mở rộng + rãnh + |ΔH| × hệ số ngang/đứng + bảo vệ ngoài cùng. ΔH là chênh cao đào/đắp **giả định**, không phải kết quả nội suy TIN. Dùng dấu phẩy hoặc chấm thập phân, không dùng dấu nhóm nghìn.
+6. **Xem trước** chỉ tính toán. Đọc lý trình vướng gốc, bề rộng, số lượt, phương án, tọa độ PI mới và cảnh báo. **Dừng tính** hoặc Esc để hủy tính. Khi chỉnh đầu vào phải tính lại. Không có phương án thì không tạo tim; nếu chạm giới hạn lượt, kết quả chỉ phản ánh các lượt đã thử.
+7. Chọn phương án, nhập tên chưa dùng, lớp cục bộ bật và không khóa/đóng băng, kiểu tim và bộ nhãn. **Tạo tim mới** → kiểm tên, lớp, mức dịch, khoảng hở và xác nhận. Lệnh đối chiếu lại nguồn, vật cản và đích, tạo bằng phần tử Civil thật, kiểm hình học và đọc vị trí trên tim Civil trước khi chấp nhận giao dịch. Nếu sai khác hoặc lỗi thì bỏ giao dịch. Xem dòng lệnh để biết lý trình trên **tim mới**; không giả định trùng lý trình nguồn. Cần lưu và mở lại bản thử để đối chiếu hình học, kiểu, nhãn và các ràng buộc dự án trước khi dùng.
+
+## Ví dụ thử trên bản sao dự án khác
+
+Trên đường vào khu kho, dùng đa tuyến mở qua (0; 0), (150; 0), (300; 0) và ranh chữ nhật từ (148; −1) đến (152; 1). Cho PI 2 tự do, R = 250 m, Ls = 0, thử LT 120–180, bước 1 m, giới hạn 18 m, cả hai phía, 36 lượt, sai số dây 0,01 m. Chọn tiêu chuẩn và tốc độ đã duyệt có bán kính giới hạn không vượt 250 m. Mỗi bên: nửa nền 4,5 m, ΔH = 2 m, ngang/đứng = 1,5, mở rộng 0 m, rãnh 0,5 m, bảo vệ 1 m. Nửa nền cộng chiếu ngang mái = 7,5 m; tổng cần xét = 9 m. Thử khóa PI 2 rồi xem trước lại: không còn PI được phép dịch. Đây là dữ liệu minh họa, không phải cấu hình thiết kế mặc định.
+
+## Phạm vi đánh giá
+
+- Thử cùng độ dịch cho cụm PI tự do theo pháp tuyến phân giác từng PI, trái dương, phải âm, không thử mọi tổ hợp. Thử thêm mức giới hạn nếu không chia hết bước. Dựng lại toàn bộ cong, không tự hạ R, bỏ đỉnh hoặc đổi khóa. Loại thiếu tiếp tuyến, sai ràng buộc, vi phạm bán kính giới hạn và xâm phạm ranh; các cảnh báo khác cần kỹ sư xét. Xếp theo trị tuyệt đối mức dịch rồi khoảng hở giảm dần. Không phải tối ưu toàn cục.
+- Kiểm nằm trong, giao, chạm và khoảng cách đoạn–đoạn, kể cả hai cạnh khép. Chia cong theo sai số dây, tối đa 250000 đoạn mỗi tim; trừ dự phòng theo độ cong. Khi chưa rõ phía gần ranh trái/phải, xét cả hai. Hở bằng 0 hoặc trong dung sai số vẫn bị loại. Vị trí gần nhất là xấp xỉ dọc tim được kiểm. Hở âm không phải số đo diện tích hay chiều sâu chồng lấn.
+- Chỉ sàng lọc bình đồ theo một kịch bản bề rộng cố định từng bên. Không suy chân mái thực, không kiểm mọi vật cản khác, tầm nhìn, siêu cao, trắc dọc, địa hình hoặc an toàn thi công. Chạy kiểm tra tim riêng và đối chiếu mặt cắt thực tế.

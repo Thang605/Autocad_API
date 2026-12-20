@@ -248,6 +248,8 @@ namespace MyFirstProject
             Add(C1, "Gán nhãn đầu tuyến & cuối tuyến", "CTA_Gan_Nhan_Dau_Cuoi_Tuyen", "Tự động gắn nhãn lý trình điểm đầu và điểm cuối tuyến");
             Add(C1, "Bảng thống kê các tuyến đường", "CTA_Bang_Thong_Ke_Cac_Tuyen_Duong", "Tạo bảng tổng hợp thông số kỹ thuật các tuyến đường");
             Add(C1, "Zoom tới ProfileView của Alignment", "CTA_Zoom_Ve_ProfileView", "Hỗ trợ Flymenu chuột phải khi chọn Alignment để zoom nhanh từng ProfileView hoặc mở Form chi tiết");
+            Add(C1, "Thiết kế tim tuyến", "CTA_Thiet_Ke_Tim_Tuyen", "Tạo tim độc lập từ đường đỉnh, kiểm tra tiếp tuyến và bố trí cong tròn hoặc chuyển tiếp.");
+            Add(C1, "Nắn tuyến tránh chướng ngại", "CTA_Nan_Tuyen_Tranh_Chuong_Ngai", "So sánh phương án tránh vật cản theo điểm giữ và khoảng hở trước khi tạo tim mới.");
 
             const string C2 = "Civil — 2. Trắc dọc (Profile)";
             Add(C2, "Vẽ trắc dọc tự nhiên (1 tuyến)", "CTP_Ve_Trac_Doc_Tu_Nhien", "Tạo đường trắc dọc tự nhiên và khung ProfileView cho 1 tuyến");
@@ -287,6 +289,8 @@ namespace MyFirstProject
             Add(C3, "Trích xuất ranh giới Corridor", "CTC_Trich_Xuat_Ranh_Gioi_Corridor", "Xuất đường bao ranh giới chân taluy / phạm vi chiếm dụng của Corridor");
             Add(C3, "Quản lý & tạo Subassembly .NET", "CTC_Quan_Ly_Subassembly_DotNet", "Quản lý, cấu hình và chèn các Subassembly .NET tùy chỉnh");
             Add(C3, "Thư viện Subassembly và kiểm tra Corridor", "CTC_Thu_Vien_Subassembly", "Duyệt PKT/ATC và mã Corridor; nhập PKT Autodesk Metric đã xác minh, ghép tại gốc Assembly");
+            Add(C3, "Tạo mặt cắt điển hình", "CTC_Tao_Mat_Cat_Dien_Hinh", "Ghép mặt đường, lề và taluy từ các PKT đã xác minh vào Assembly.");
+            Add(C3, "Kiểm tra Assembly", "CTC_Kiem_Tra_Assembly", "Rà điểm gắn, phía, độ dốc, liên kết và vùng vật liệu của mặt cắt.");
 
             const string C4 = "Civil — 4. Cọc & Lý trình (Sample Line)";
             Add(C4, "Phát sinh cọc tự động trên tuyến", "CTS_Phat_Sinh_Coc", "Phát sinh cọc lý trình Km, H, cọc chi tiết và cọc đặc biệt trên tuyến");
@@ -382,6 +386,7 @@ namespace MyFirstProject
             Add(C7, "Cập nhật tất cả Point Group", "CT_Update_All_Point_Group", "Cập nhật (Update) lại toàn bộ các nhóm điểm PointGroup trong bản vẽ");
             Add(C7, "Ẩn CogoPoint được chọn", "CT_An_Cogo_Point", "Chuyển Point Style và Label Style của các CogoPoint được chọn về None (ẩn)");
             Add(C7, "Chuyển NTD sang Civil 3D", "CT_Chuyen_NTD_Sang_Civil3D", "Tạo DWG mới từ NTD 3.5 theo mẫu khảo sát: tim, bề mặt TIN, trắc dọc và trắc ngang.");
+            Add(C7, "Chuyển NTD hàng loạt", "CT_Chuyen_NTD_Hang_Loat", "Tạo từng DWG khảo sát từ NTD, đặt tọa độ và kiểm tra kết quả theo tuyến.");
 
             const string C8 = "Civil — 8. Thoát nước (Pipe Network)";
             Add(C8, "Thay đổi đường kính cống hàng loạt", "CT_Thay_Doi_Duong_Kinh_Cong", "Đổi kích thước đường kính trong Part Family cho nhiều đoạn cống");
@@ -403,6 +408,8 @@ namespace MyFirstProject
             Add(C10, "Tra cứu thông tin đối tượng Civil 3D", "CT_Thong_Tin_Doi_Tuong", "Tra cứu nhanh thông số hình học và thuộc tính đối tượng Civil 3D");
             Add(C10, "Kiểm tra đối tượng có Property Set giống nhau", "AT_Kiem_Tra_Property_Set_Giong_Nhau", "Quét và so sánh Property Set của các đối tượng trong bản vẽ, phân nhóm giống/khác nhau, đối chiếu mẫu và xuất Excel");
             Add(C10, "Cấu hình trợ lý AI", "CT_Cau_Hinh_Tro_Ly_AI", "Cấu hình nhà cung cấp AI và thư viện tài liệu của trợ lý Civil 3D");
+            Add(C10, "Tạo hồ sơ công trình", "CT_Tao_Cong_Trinh", "Xem trước cây hồ sơ và sao chép tệp đầu vào, không ghi đè dữ liệu đã có.");
+            Add(C10, "Tổng hợp Data Shortcuts", "CT_Tong_Hop_Data_Shortcuts", "Chọn các đối tượng Civil 3D từ DWG nguồn để lập bản tổng hợp tham chiếu.");
 
             // ═══════════════════════════════════════════════════════════════════
             //  PHẦN II: AUTOCAD TOOLS (9 NHÓM)

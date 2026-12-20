@@ -81,9 +81,13 @@ internal static class NtdBoundary
     private static bool Same(double[] a, double[] b) =>
         Math.Abs(a[0] - b[0]) < 1e-8 && Math.Abs(a[1] - b[1]) < 1e-8;
 
-    private static bool Intersect(double[] a, double[] b, double[] c, double[] d, out double[] cross)
+    internal static bool Intersect(double[] a, double[] b, double[] c, double[] d, out double[] cross)
     {
         cross = [];
+        // Hộp bao rời: không thể giao, kể cả khi định thức gần bằng 0.
+        for (int k = 0; k < 2; k++)
+            if (Math.Max(a[k], b[k]) < Math.Min(c[k], d[k]) || Math.Max(c[k], d[k]) < Math.Min(a[k], b[k]))
+                return false;
         double ux = b[0] - a[0], uy = b[1] - a[1], vx = d[0] - c[0], vy = d[1] - c[1];
         double det = ux * vy - uy * vx;
         if (Math.Abs(det) < 1e-14) return false;

@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Security.Cryptography;
 
 // Opt-in integration test: exercise the production assembly, not a mock implementation.
@@ -14,7 +14,7 @@ internal static class CivilSmoke
         Type Get(string name) => plugin.GetType("MyFirstProject.Commands.CT.ChuyenNtd." + name, true)!;
         var settings = Get("ChuyenNtdOptions");
         var service = Get("ChuyenNtdService").GetMethod("ExecuteAsync", BindingFlags.Static | BindingFlags.NonPublic)!;
-        var prepare = settings.GetMethod("Prepare")!;
+        var prepare = settings.GetMethod("Prepare", [typeof(CancellationToken)])!;
         var source = SHA256.HashData(File.ReadAllBytes(template));
         foreach (string route in args.Skip(5))
         {

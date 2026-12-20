@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.IO;
 using System.Reflection;
@@ -32,6 +32,11 @@ namespace Civil3DCsharp
                 MyFirstProject.Commands.CT.ChuyenNtd.NtdDrawing.RunChild();
                 return;
             }
+            if (MyFirstProject.Commands.CT.TongHopDataShortcuts.TongHopDataShortcutsService.IsChild)
+            {
+                MyFirstProject.Commands.CT.TongHopDataShortcuts.TongHopDataShortcutsService.RunChild();
+                return;
+            }
             EnsureResolverAttached();
             if (MyFirstProject.Acad_Tool.KhoiDongMcpBridgeForm.SavedAutoStart)
             {
@@ -45,6 +50,7 @@ namespace Civil3DCsharp
         public void Terminate()
         {
             if (MyFirstProject.Commands.CT.ChuyenNtd.NtdDrawing.IsChild) return;
+            if (MyFirstProject.Commands.CT.TongHopDataShortcuts.TongHopDataShortcutsService.IsChild) return;
             MyFirstProject.Assistant.AssistantPalette.Stop();
             MyFirstProject.Shared.Civil.ZoomContextMenuManager.Unregister();
             MyFirstProject.Civil_Tool_2.FeatureLineDynamicSyncManager.Stop();
