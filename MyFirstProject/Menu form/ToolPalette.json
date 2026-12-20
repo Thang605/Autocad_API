@@ -805,6 +805,11 @@
           "description": "Cấu hình nhà cung cấp AI và thư viện tài liệu của trợ lý Civil 3D"
         },
         {
+          "label": "Thiết kế tuyến tự động",
+          "command": "CT_Thiet_Ke_Tuyen_Tu_Dong",
+          "description": "Chạy liên tiếp 7 bước theo tuyến, kiểm tra và tiếp tục từ mốc đã lưu."
+        },
+        {
           "label": "Tạo hồ sơ công trình",
           "command": "CT_Tao_Cong_Trinh",
           "description": "Xem trước cây hồ sơ và sao chép tệp đầu vào, không ghi đè dữ liệu đã có."
