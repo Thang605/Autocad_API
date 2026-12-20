@@ -818,6 +818,11 @@
           "label": "Tổng hợp Data Shortcuts",
           "command": "CT_Tong_Hop_Data_Shortcuts",
           "description": "Chọn các đối tượng Civil 3D từ DWG nguồn để lập bản tổng hợp tham chiếu."
+        },
+        {
+          "label": "Thống kê và xóa style Civil 3D",
+          "command": "CT_Thong_Ke_Style",
+          "description": "Lọc theo nhóm và trạng thái, kiểm tra rồi xóa các style đã chọn"
         }
       ]
     },

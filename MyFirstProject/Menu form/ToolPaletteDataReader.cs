@@ -411,6 +411,7 @@ namespace MyFirstProject
             Add(C10, "Tạo hồ sơ công trình", "CT_Tao_Cong_Trinh", "Xem trước cây hồ sơ và sao chép tệp đầu vào, không ghi đè dữ liệu đã có.");
             Add(C10, "Tổng hợp Data Shortcuts", "CT_Tong_Hop_Data_Shortcuts", "Chọn các đối tượng Civil 3D từ DWG nguồn để lập bản tổng hợp tham chiếu.");
             Add(C10, "Thiết kế tuyến tự động", "CT_Thiet_Ke_Tuyen_Tu_Dong", "Chạy liên tiếp 7 bước theo tuyến, kiểm tra và tiếp tục từ mốc đã lưu.");
+            Add(C10, "Thống kê và xóa style Civil 3D", "CT_Thong_Ke_Style", "Lọc theo nhóm và trạng thái, kiểm tra rồi xóa các style đã chọn");
 
             // ═══════════════════════════════════════════════════════════════════
             //  PHẦN II: AUTOCAD TOOLS (9 NHÓM)
