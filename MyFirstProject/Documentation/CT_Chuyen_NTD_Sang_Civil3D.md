@@ -18,3 +18,11 @@ Lệnh `CT_Chuyen_NTD_Sang_Civil3D` • Tool Palette → Civil → 7. Điểm (C
 - Kết quả gồm Alignment, đường tự nhiên dạng Profile Layout (không tự thay đổi khi sửa TIN), Profile View, TIN có đường gãy tim và mặt cắt, Sample Line Group, Sample Line, Section và Section View. TIN nội suy giữa mặt cắt, không phải số đo phủ kín.
 - Lệnh đọc style từ đối tượng minh họa trên bản sao mẫu ở đơn vị mét, một tim, một nhóm cọc, một mặt EG, không Xref. Trắc dọc dùng `TRẮC DỌC DO THI KHAO SAT` (5 hàng), trắc ngang dùng `TRAC NGANG KHAO SAT 1-1000` (2 hàng), đối chiếu các hàng tự nhiên của mẫu, không dùng số đo cho hàng thiết kế. Mẫu khác cấu trúc, mẫu trắng hoặc bản vẽ dự án đang dùng không phải mẫu thay thế tương đương.
 - Lệnh không sửa bản vẽ gốc. Mô hình minh họa trong Model chỉ được dọn trên bản sao tạm. Khi kiểm tra lại, sai số cho cao độ TIN, lý trình và PVI là 1 mm; độ lệch ngang 2 mm. Đây là ngưỡng kiểm tra chuyển đổi so với dữ liệu tính từ NTD, không xác nhận độ chính xác tọa độ ngoài thực địa. Nếu kiểm tra thất bại, không xuất bản vẽ. Kiểm tra đường dẫn DLL được tin cậy và cài đặt Civil 3D khi không nạp được Core Console.
+
+## Nhóm trắc ngang (Civil 3D 2027)
+
+Lệnh tạo một `SectionViewGroup` theo chế độ Draft cho mỗi tuyến mới, tương ứng **Create Multiple Views**. Trong Prospector, mở tuyến → nhóm cọc `NTD-<tên tuyến>` → Section View Groups để kiểm tra. Civil 3D đặt tên nhóm; từng khung lấy tên theo tuyến và cọc. Các bản vẽ đã có không tự đổi.
+
+Cả lệnh đơn và hàng loạt dùng **Group Plot Style `A3 SECTION FIT ALL`** theo bản TNN đã hiệu chỉnh. Civil 3D xếp cọc từ trên xuống, rồi sang cột kế tiếp theo kích thước thực của khung. Không dời khung sang lưới cố định sau **Update Group Layout**. Nếu thiếu kiểu này, hãy kiểm tra lại mẫu khảo sát.
+
+Mỗi mặt cắt giữ hai hàng bảng tự nhiên và nhóm `Duong giong (EG)` neo đáy khung, giá trị neo 0, lọc điểm 0,1 m. Không giữ ba nhóm nhãn mặc định Offset, Minor Offset và Segment tự sinh trên khung mới. Khi mở lại, lệnh kiểm tra nhóm khung, kiểu xếp, liên kết cọc, đường gióng, nhãn và phạm vi hình học. Vẫn cần xem bản in để duyệt chữ và khoảng cách.

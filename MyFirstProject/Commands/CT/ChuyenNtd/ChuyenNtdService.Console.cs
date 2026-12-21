@@ -35,7 +35,7 @@ internal sealed partial class NtdDrawing(Database db, Transaction tr, NtdJob job
         if (!string.Equals(dll, typeof(NtdDrawing).Assembly.Location.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase)) return;
         string script = Environment.GetEnvironmentVariable(ChuyenNtdService.JobKey)!;
         string phase = Path.GetFileNameWithoutExtension(script);
-        if (phase is not ("template" or "build" or "review")) return;
+        if (phase is not ("template" or "build" or "layout" or "review")) return;
         var dir = new DirectoryInfo(Path.GetDirectoryName(script)!);
         if (!dir.Name.StartsWith("CivilNTD-", StringComparison.Ordinal) ||
             !string.Equals(Path.TrimEndingDirectorySeparator(Path.GetTempPath()), dir.Parent?.FullName, StringComparison.OrdinalIgnoreCase)) return;
@@ -51,7 +51,7 @@ internal sealed partial class NtdDrawing(Database db, Transaction tr, NtdJob job
             {
                 var drawing = new NtdDrawing(database, transaction, input);
                 drawing.ProcessPhase(phase, dir.FullName);
-                if (phase == "build") transaction.Commit();
+                if (phase is "build" or "layout") transaction.Commit();
                 else transaction.Abort(); // Không lưu thay đổi khi đọc mẫu hoặc đối soát.
             }
             File.WriteAllText(result, "OK");
@@ -77,6 +77,11 @@ internal sealed partial class NtdDrawing(Database db, Transaction tr, NtdJob job
             Require(!table.Cast<ObjectId>().Any(id => ((BlockTableRecord)tr.GetObject(id, OpenMode.ForRead)).IsFromExternalReference),
                 "Mẫu có tham chiếu ngoài. Hãy chọn mẫu giao thông độc lập.");
             File.WriteAllText(styles, JsonSerializer.Serialize(ReadTemplate()));
+            return;
+        }
+        if (phase == "layout")
+        {
+            ArrangeSurveyViews();
             return;
         }
         var spec = JsonSerializer.Deserialize<SurveyStyles>(File.ReadAllText(styles))!;

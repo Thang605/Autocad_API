@@ -14,6 +14,15 @@ internal sealed partial class NtdDrawing
         var tin = Open<TinSurface>(_civil.GetSurfaceIds().Cast<ObjectId>().Single());
         var group = Open<SampleLineGroup>(al.GetSampleLineGroupIds().Cast<ObjectId>().Single());
         var ids = _space.Cast<ObjectId>().ToArray();
+        Require(group.SectionViewGroups.Count == 1, "Không tìm thấy đúng một nhóm khung trắc ngang.");
+        var multiple = group.SectionViewGroups[0];
+        var members = multiple.GetSectionViewIds().Cast<ObjectId>().ToHashSet();
+        var modelViews = ids.Where(o => o.ObjectClass.DxfName == "AECC_GRAPH_SECTION_VIEW").ToArray();
+        Require(!multiple.IsIndividual && members.Count == _data.Sections.Length && members.SetEquals(modelViews), "Các khung không thuộc cùng nhóm hoặc còn khung rời.");
+        Require(multiple.PlotStyleId == _civil.Styles.GroupPlotStyles[SurveyPlot],
+            $"Nhóm trắc ngang không dùng {SurveyPlot}.");
+        Require(!ids.Any(IsExtraSectionLabel), "Còn nhãn độ dốc hoặc nhãn khoảng lệch ngoài mẫu khảo sát.");
+        CheckSectionLayout(modelViews);
         var view = Open<ProfileView>(ids.Single(id => id.ObjectClass.DxfName == "AECC_PROFILE_VIEW"));
         Require(al.Name == _data.Name && al.StyleName == spec.Axis && pf.StyleName == spec.Profile &&
             view.StyleName == spec.ProfileView && tin.StyleName == spec.Ground && !tin.IsOutOfDate,
@@ -34,7 +43,7 @@ internal sealed partial class NtdDrawing
         var expected = _data.Sections.ToDictionary(r => r.Name);
         Require(labels.StyleName == spec.SampleLabel && labels.SubEntityCount == expected.Count &&
             group.GetSampleLineIds().Count == expected.Count, "Sai số cọc hoặc thiếu nhãn Civil.");
-        foreach (var id in ids.Where(o => o.ObjectClass.DxfName == "AECC_GRAPH_SECTION_VIEW"))
+        foreach (var id in modelViews)
         {
             var sv = Open<SectionView>(id);
             var line = Open<SampleLine>(sv.SampleLineId);
@@ -42,6 +51,24 @@ internal sealed partial class NtdDrawing
             CheckSection(spec, al, sv, line, row);
         }
         Require(expected.Count == 0, "Thiếu khung trắc ngang: " + string.Join(", ", expected.Keys.Take(5)));
+    }
+
+    /// <summary>Không phát hành các khung chồng nhau sau khi Civil 3D sắp lại nhóm.</summary>
+    private void CheckSectionLayout(IEnumerable<ObjectId> viewIds)
+    {
+        const double tolerance = .001;
+        var frames = viewIds.Select(id => Open<SectionView>(id).GeometricExtents)
+            .OrderBy(box => box.MinPoint.X).ToArray();
+        for (int i = 0; i < frames.Length; i++)
+        {
+            var a = frames[i];
+            for (int j = i + 1; j < frames.Length && frames[j].MinPoint.X < a.MaxPoint.X - tolerance; j++)
+            {
+                var b = frames[j];
+                Require(Math.Min(a.MaxPoint.Y, b.MaxPoint.Y) - Math.Max(a.MinPoint.Y, b.MinPoint.Y) <= tolerance,
+                    "Khung trắc ngang chồng nhau. Kiểm tra khoảng cách hàng và cột trong Group Plot Style.");
+            }
+        }
     }
 
     private void CheckBandLabels(ObjectIdCollection ids, int count, string location)
@@ -84,7 +111,12 @@ internal sealed partial class NtdDrawing
             Math.Abs(line.Station - row.Station) <= .001, "Sai style hoặc lý trình: " + row.Name);
         var guideId = SectionGradeBreakLabelGroup.GetAvailableLabelGroupIds(sv.ObjectId, section.ObjectId).Cast<ObjectId>().Single();
         var guide = Open<SectionGradeBreakLabelGroup>(guideId);
-        Require(guide.StyleName == spec.Guide && guide.SubEntityCount > 0, "Sai hoặc thiếu đường gióng: " + row.Name);
+#pragma warning disable CS0618
+        Require(guide.StyleName == spec.Guide && guide.SubEntityCount > 0 &&
+            guide.DefaultDimensionAnchorOption == Autodesk.Civil.DimensionAnchorOptionType.ViewBottom &&
+            Math.Abs(guide.DefaultDimensionAnchorValue) < 1e-8 && Math.Abs(guide.Weeding - .1) < 1e-8,
+            "Sai hoặc thiếu đường gióng: " + row.Name);
+#pragma warning restore CS0618
         CheckBandLabels(SectionDataBandLabelGroup.GetAvailableLabelGroupIds(sv.ObjectId), 2, row.Name);
         var bands = sv.Bands.GetBottomBandItems();
         Require(bands.Count == spec.CrossBands.Length, "Thiếu hàng trắc ngang: " + row.Name);

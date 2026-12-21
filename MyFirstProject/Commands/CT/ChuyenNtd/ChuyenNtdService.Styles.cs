@@ -14,6 +14,7 @@ internal sealed partial class NtdDrawing
     // The approved survey sets contain just the natural rows of the example's design tables.
     private const string LongSet = "TRẮC DỌC DO THI KHAO SAT";
     private const string CrossSet = "TRAC NGANG KHAO SAT 1-1000";
+    private const string SurveyPlot = "A3 SECTION FIT ALL";
     private const string NoLabels = "_No Labels";
 
     private string StyleName(ObjectId id) => ((StyleBase)tr.GetObject(id, OpenMode.ForRead)).Name;
@@ -42,6 +43,7 @@ internal sealed partial class NtdDrawing
         var guide = Open<SectionGradeBreakLabelGroup>(Unique(SectionGradeBreakLabelGroup
             .GetAvailableLabelGroupIds(sv.ObjectId, section.ObjectId).Cast<ObjectId>(), "nhóm đường gióng EG"));
         var styles = _civil.Styles;
+        Require(styles.GroupPlotStyles.Contains(SurveyPlot), $"Mẫu thiếu kiểu xếp trắc ngang {SurveyPlot}.");
         Require(styles.ProfileViewBandSetStyles.Contains(LongSet) && styles.SectionViewBandSetStyles.Contains(CrossSet),
             $"Mẫu thiếu bộ bảng khảo sát {LongSet} hoặc {CrossSet}.");
         var pset = Open<ProfileViewBandSetStyle>(styles.ProfileViewBandSetStyles[LongSet]).GetBottomBandSetItems();

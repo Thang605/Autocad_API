@@ -47,7 +47,9 @@ internal static class ChuyenNtdService
             progress.Report("Đối chiếu style và loại mô hình minh họa trên bản sao…");
             await RunAsync("template", work, Prepare).ConfigureAwait(false);
             progress.Report("Dựng tim, trắc dọc, bề mặt TIN và mặt cắt…");
-            await RunAsync("build", work, Finish).ConfigureAwait(false);
+            await RunAsync("build", work, "(command \"_.REGENALL\")\n(command \"_.QSAVE\")").ConfigureAwait(false);
+            progress.Report("Xếp nhóm trắc ngang theo kích thước khung sau khi mở lại…");
+            await RunAsync("layout", work, Finish).ConfigureAwait(false);
             string review = Path.Combine(dir.FullName, "review.dwg");
             File.Copy(work, review);
             progress.Report("Mở lại DWG, kiểm tra cao độ, nhãn và liên kết bảng…");

@@ -125,47 +125,90 @@ internal sealed partial class NtdDrawing
         }
     }
 
+    /// <summary>Tạo nhóm trắc ngang Civil 3D theo mẫu khảo sát, liên kết bảng vào mặt cắt của từng cọc.</summary>
     private void DrawSections(SampleLineGroup group, SurveyStyles spec, double x, double y)
     {
         var st = _civil.Styles;
         var viewStyle = st.SectionViewStyles[spec.SectionView];
         var set = st.SectionViewBandSetStyles[CrossSet];
         var guide = st.LabelStyles.SectionLabelStyles.GradeBreakLabelStyles[spec.Guide];
-        int k = 0, cols = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(_data.Sections.Length * 1.5)));
-        double dx = 120 + _data.Sections.Max(row => XY(row.Points[0]).GetDistanceTo(XY(row.Points[^1])));
-        double dy = 125 + _data.Sections.Max(row => row.Points.Max(p => p[2]) - row.Points.Min(p => p[2]));
         Note($"TRẮC NGANG   /   {_data.Name}   /   {_data.Sections.Length} MẶT CẮT", x - 25, y - 156, 3.5);
-        foreach (ObjectId lid in group.GetSampleLineIds())
+        const double sectionAreaOffset = 300;
+        var anchor = new Point3d(x, y - sectionAreaOffset, 0);
+        var sources = group.GetSampleLineIds().Cast<ObjectId>().Select(Open<SampleLine>).ToArray();
+        using var range = new SectionViewGroupCreationRangeOptions(group.ObjectId);
+        var placement = new SectionViewGroupCreationPlacementOptions();
+        placement.UseDraftPlacement();
+        using var display = new SectionDisplayOptionCollection(group.ObjectId);
+        group.SectionViewGroups.Add(anchor, sources.Min(l => l.Station), sources.Max(l => l.Station),
+            range, placement, display, viewStyle, set);
+        Require(group.SectionViewGroups.Count == 1, "Không tạo được một nhóm khung trắc ngang.");
+        var multiple = group.SectionViewGroups[0];
+        var views = multiple.GetSectionViewIds().Cast<ObjectId>().ToArray();
+        Require(views.Length == sources.Length, $"Đã tạo {views.Length}/{sources.Length} khung trắc ngang.");
+        foreach (ObjectId id in views)
+            ApplySurveySection(id, st.SectionStyles[spec.Section], viewStyle, guide);
+        // Chỉ tác động đến nhãn vừa sinh thuộc nhóm khung mới trên bản sao.
+        var created = views.ToHashSet();
+        foreach (var id in _space.Cast<ObjectId>().Where(IsExtraSectionLabel).ToArray())
         {
-            var line = Open<SampleLine>(lid);
-            var section = Open<CD.Section>(line.GetSectionIds().Cast<ObjectId>().Single());
-            section.StyleId = st.SectionStyles[spec.Section];
-            var pos = new Point3d(x + k % cols * dx, y - 125 - (1 + k / cols) * dy, 0);
-            var id = SectionView.Create($"TN-{_data.Name}-{line.Name}", lid, pos);
-            var sv = Open<SectionView>(id);
-            sv.StyleId = viewStyle;
-            sv.Bands.ImportBandSetStyle(set);
-            var bands = sv.Bands.GetBottomBandItems();
-            for (int i = 0; i < bands.Count; i++)
-            {
-                var b = bands[i];
-                b.Section1Id = section.ObjectId;
-                b.Section2Id = section.ObjectId;
-                b.ShowLabels = true;
-                b.Gap = 0;
-                b.Weeding = 1;
-            }
-            sv.Bands.SetBottomBandItems(bands);
-            var label = Open<SectionGradeBreakLabelGroup>(SectionGradeBreakLabelGroup.Create(id, section.ObjectId, guide));
-            label.Weeding = .1;
-#pragma warning disable CS0618
-            label.DefaultDimensionAnchorOption = DimensionAnchorOptionType.ViewBottom;
-#pragma warning restore CS0618
-            label.Layer = "C-ROAD-SCTN-TEXT";
-            Note($"{line.Name}   |   {line.Station:0.00} m", pos.X - 25, pos.Y + dy - 75, 3.5);
-            k++;
+            var label = Open<CD.LabelGroup>(id);
+            if (created.Contains(label.ViewId)) label.Erase();
         }
     }
+
+    // Chỉ sau khi mở lại, Civil mới có đủ kích thước khung, bảng và nhãn để xếp nhóm.
+    private void ArrangeSurveyViews()
+    {
+        var axis = Open<Alignment>(_civil.GetAlignmentIds().Cast<ObjectId>().Single());
+        var group = Open<SampleLineGroup>(axis.GetSampleLineGroupIds().Cast<ObjectId>().Single());
+        Require(axis.Name == _data.Name && group.SectionViewGroups.Count == 1,
+            "Không xác định được nhóm trắc ngang của tuyến vừa dựng.");
+        var multiple = group.SectionViewGroups[0];
+        Require(!multiple.IsIndividual && multiple.GetSectionViewIds().Count == _data.Sections.Length,
+            "Nhóm không đủ khung để xếp trắc ngang.");
+        multiple.PlotStyleId = _civil.Styles.GroupPlotStyles[SurveyPlot];
+        multiple.UpdateLayout();
+        db.UpdateExt(true);
+    }
+
+    /// <summary>Gán style, nguồn EG và đường gióng cho một khung mới trong nhóm.</summary>
+    private void ApplySurveySection(ObjectId id, ObjectId sectionStyle, ObjectId viewStyle, ObjectId guide)
+    {
+        var sv = Open<SectionView>(id);
+        var line = Open<SampleLine>(sv.SampleLineId);
+        var section = Open<CD.Section>(line.GetSectionIds().Cast<ObjectId>().Single());
+        section.StyleId = sectionStyle;
+        sv.Name = $"TN-{_data.Name}-{line.Name}";
+        sv.StyleId = viewStyle;
+
+        var bands = sv.Bands.GetBottomBandItems();
+        for (int i = 0; i < bands.Count; i++)
+        {
+            var b = bands[i];
+            b.Section1Id = section.ObjectId;
+            b.Section2Id = section.ObjectId;
+            b.ShowLabels = true;
+            b.Gap = 0;
+            b.Weeding = 1;
+        }
+        sv.Bands.SetBottomBandItems(bands);
+        var labels = SectionGradeBreakLabelGroup.GetAvailableLabelGroupIds(id, section.ObjectId);
+        var guideId = labels.Count == 0 ? SectionGradeBreakLabelGroup.Create(id, section.ObjectId, guide) : labels[0];
+        var label = Open<SectionGradeBreakLabelGroup>(guideId);
+        label.StyleId = guide;
+        label.Weeding = .1;
+#pragma warning disable CS0618
+        label.DefaultDimensionAnchorOption = DimensionAnchorOptionType.ViewBottom;
+        label.DefaultDimensionAnchorValue = 0;
+#pragma warning restore CS0618
+        label.Layer = "C-ROAD-SCTN-TEXT";
+    }
+
+    // Chỉ ba loại nhãn Civil tự sinh ngoài bộ gióng và bảng khảo sát.
+    private static bool IsExtraSectionLabel(ObjectId id) => id.ObjectClass.DxfName is
+        "AECC_SECTION_OFFSET_LABEL_GROUP" or "AECC_SECTION_MINOR_OFFSET_LABEL_GROUP" or
+        "AECC_SECTION_SEGMENT_LABEL_GROUP";
 
     private void Note(string value, double x, double y, double height)
     {
