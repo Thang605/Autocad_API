@@ -17,8 +17,8 @@ internal static class ChuyenNtdHangLoatService
         {
             var options = items[index] with { Output = stage };
             var rowProgress = new RowProgress(index + 1, options.Route, progress);
-            rowProgress.Report("Đọc mặt cắt và lập biên TIN…");
-            var model = options.Prepare(token, measuredOnly: true);
+            rowProgress.Report("Đọc cao độ tim, mặt cắt và lập biên TIN…");
+            var model = options.Prepare(token);
             string summary = $"{model.Profile[^1][0]:N2} m • {model.Axis.Length} đỉnh • {model.Profile.Length} PVI • " +
                 $"{model.Sections.Length} mặt cắt • {model.Points.Length} điểm TIN" +
                 (options.Local ? " • cục bộ (0, 0), hướng Đông" : "");

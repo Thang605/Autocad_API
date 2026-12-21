@@ -40,7 +40,12 @@ static void Real(string root, string file, string name, double e, double n, doub
             Near(Dist(cut.Points[^1], m.Centers[Array.FindIndex(m.Profile, p => p[0] == cut.Station)]), 15);
         }
     }
-    if (name == "TNN") Check(m.Warnings.Any(w => w.Contains("D32")), "Tên đỉnh D32");
+    if (name == "TNN")
+    {
+        Check(m.Warnings.Any(w => w.Contains("D32")), "Tên đỉnh D32");
+        Near(m.Profile.Single(p => Math.Abs(p[0] - 276.18) < 1e-8)[1], 87.62);
+        Check(!m.Sections.Any(c => Math.Abs(c.Station - 276.18) < 1e-8), "Cọc LT 0+276.18 chỉ có tim");
+    }
     Geometry(m);
     Console.WriteLine($"{name}: {vertices} đỉnh, {profile} PVI, {sections} mặt cắt, {points} điểm, " +
         $"{m.Boundary.Length} đỉnh biên, cuối ({m.Axis[^1][0]:F4}; {m.Axis[^1][1]:F4}).");
@@ -190,30 +195,28 @@ static void Synthetic()
         var single = Parse(header + start + corner + end);
         Check(single.Profile.Length == 3 && single.Centers.Length == 3 && single.Points.Length == 7,
             "Chế độ đơn giữ cao độ của đỉnh không có mặt cắt");
-        NtdModel Measured(string data, bool split = false)
-        {
-            File.WriteAllText(tmp, data, Encoding.UTF8);
-            return NtdCore.Parse(tmp, "Tuyến thử", 10, 20, 0, split, default, measuredOnly: true);
-        }
-        var measured = Measured(header + start + corner + end);
-        Check(measured.Axis.Length == 3 && measured.Profile.Length == 2 && measured.Centers.Length == 2 &&
-            measured.Sections.Length == 2 && measured.Points.Length == 6 && measured.Points.All(pt => pt[2] != 45),
-            $"Đỉnh không đo chỉ đổi hướng: có {measured.Profile.Length} PVI và {measured.Points.Length} điểm TIN");
-        Near(measured.Centers[1][0], -90); Near(measured.Centers[1][1], 120);
-        Near(measured.Profile[1][0], 200); Near(measured.Profile[1][1], 50);
-        Check(!Inside([-40, 70], measured.Boundary), "Không nối tắt qua góc khi bỏ PVI");
-        Reject(() => Measured(header + start.Replace(targets, "") + end), "Đầu tuyến");
-        Reject(() => Measured(header + start + end.Replace(targets, "")), "Cuối tuyến");
-        Reject(() => Measured(header + start + corner + "TARGETR\t3\t42\n" + end), "thiếu điểm");
-        Reject(() => Measured(header + start + step + end), "hai cao độ");
-        Reject(() => Measured(header + start + step + end, true), "đối ứng");
+        const string extra = "POLE\tLT 0+025\t25\t87.62\t0\t0\t3.141592653590\n";
+        var all = Parse(header + start + extra + corner + end);
+        Check(all.Profile.Length == 4 && all.Centers.Length == 4 && all.Points.Length == 8,
+            $"Phải giữ 4 cao độ tim kể cả cọc lẻ và đỉnh, thực tế {all.Profile.Length} PVI, {all.Points.Length} điểm TIN");
+        Near(all.Profile[1][0], 25); Near(all.Profile[1][1], 87.62);
+        Near(all.Points.Single(p => Dist(p, [10, 45]) < 1e-7)[2], 87.62);
+        Near(all.Profile[2][0], 100); Near(all.Profile[2][1], 45);
+        Near(all.Centers[^1][0], -90); Near(all.Centers[^1][1], 120);
+        Check(all.Axis.Length == 3 && !Inside([-40, 70], all.Boundary), "Không nối tắt qua góc");
+        Check(all.Sections.Select(c => c.Station).SequenceEqual(new double[] { 0, 200 }), "Không tạo mặt cắt giả");
+        var ends = Parse(header + start.Replace(targets, "") + extra + targets + end.Replace(targets, ""));
+        Check(ends.Profile.Length == 3 && ends.Points.Length == 5 && ends.Sections.Length == 1,
+            "Giữ tim đầu và cuối tuyến dù chỉ cọc giữa có dữ liệu ngang");
+        Near(ends.Profile[0][1], 40); Near(ends.Profile[^1][1], 50);
+        Reject(() => Parse(header + start.Replace(targets, "") + end.Replace(targets, "")), "Không có mặt cắt ngang");
+        Reject(() => Parse(header + start + corner + "TARGETR\t3\t42\n" + end), "thiếu điểm");
         var east = Parse(header + start + end, azimuth: 90);
         Near(east.Axis[^1][0], 210); Near(east.Axis[^1][1], 20);
         const string rise = "POLE\tC\t15\t7\t0\t0\t3.141592653590\nPOLE\tD\t15\t9\t0\t0\t3.141592653590\n";
-        var checkedSteps = Measured(header + start + step + rise + end, true);
-        Check(checkedSteps.Profile.Length == 2 && checkedSteps.Points.Length == 6 && checkedSteps.Warnings.Any(w => w.Contains("0.002")),
-            "Chỉ tách hai cặp bậc đối ứng khi cho phép, không biến bậc thành cọc đo");
         var steps = Parse(header + start + step + rise + end, true);
+        Check(steps.Profile.Length == 6 && steps.Points.Length == 10 && steps.Sections.Length == 2 &&
+            steps.Warnings.Any(w => w.Contains("0.002")), "Tách bậc giữ cao độ tim, không sinh mặt cắt");
         Near(steps.Profile[1][0], 12); Near(steps.Profile[2][0], 12.002);
         Near(steps.Profile[3][0], 14.998); Near(steps.Profile[4][0], 15);
         Geometry(steps);

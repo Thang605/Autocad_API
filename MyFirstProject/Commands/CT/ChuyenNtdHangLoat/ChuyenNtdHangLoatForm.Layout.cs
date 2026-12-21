@@ -99,7 +99,7 @@ internal sealed partial class ChuyenNtdHangLoatForm
     {
         var group = new FieldGroup("3. Tiến độ và kết quả", _tip);
         _log.AccessibleName = "Nhật ký theo hàng";
-        _log.Text = "Thêm NTD, kiểm tra mã và đích. Cọc đầu và cuối phải có mặt cắt đủ trái và phải.";
+        _log.Text = "Thêm NTD, kiểm tra mã và đích. Giữ cả cọc chỉ có cao độ tim. Mỗi tuyến cần ít nhất một mặt cắt đủ hai phía.";
         group.AddFullRow(_log, 105, "Có thể chọn và sao chép nội dung nhật ký.");
         return group.Box;
     }

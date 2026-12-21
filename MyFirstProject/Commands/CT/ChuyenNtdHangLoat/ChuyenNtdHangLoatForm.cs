@@ -216,7 +216,7 @@ internal sealed partial class ChuyenNtdHangLoatForm : Form
         string summary = $"{rows.Length} hàng • cục bộ: {rows.Count(o => o.Local)} • cho tách bậc: {rows.Count(o => o.SplitSteps)}";
         string preview = string.Join("\n", rows.Take(6).Select(o => $"{o.Route}{(o.Local ? " (cục bộ)" : "")} → {o.Output}"));
         if (rows.Length > 6) preview += $"\n… và {rows.Length - 6} hàng tiếp theo trong bảng.";
-        return MessageBox.Show(this, $"{summary}\n{preview}\n\nChỉ dùng cao độ cọc có mặt cắt hai phía.\n" +
+        return MessageBox.Show(this, $"{summary}\n{preview}\n\nGiữ cao độ tim của mọi cọc hợp lệ cho trắc dọc và TIN. Chỉ dựng trắc ngang tại cọc có số liệu hai phía.\n" +
             "Tạo DWG mới cho từng hàng hợp lệ, bỏ qua hàng lỗi và không ghi đè?", Text, MessageBoxButtons.YesNo,
             MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
     }

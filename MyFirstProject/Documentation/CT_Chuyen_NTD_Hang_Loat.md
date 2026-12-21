@@ -5,7 +5,7 @@ Gõ `CT_Chuyen_NTD_Hang_Loat` trong Civil 3D 2027 để tạo **một DWG mới 
 ## Chuẩn bị số liệu
 
 - Dùng NTD văn bản UTF-8, tiêu đề `TDN`, `Version 3.5`, phân cột bằng tab, `TYPEINPUT` toàn số 0. Kiểm tra lý trình bắt đầu từ 0 m và chiều tiến tuyến. Độ lệch trái `TARGETL` âm, phải `TARGETR` dương; cao độ là cao độ tuyệt đối.
-- **Cọc đầu và cuối phải có mặt cắt đủ hai phía.** Lệnh không ngoại suy ở hai đầu. Cọc giữa không có mặt cắt vẫn có thể là đỉnh đổi hướng, nhưng cao độ cọc đó không được dùng làm điểm đo TIN hoặc PVI trắc dọc. Mặt cắt chỉ có một phía không thay thế mặt cắt đủ hai phía.
+- **Giữ lý trình và cao độ tim của tất cả cọc `POLE` hợp lệ**, kể cả cọc lẻ, đỉnh, cọc đầu và cuối không có điểm ngang. Giống lệnh chuyển từng tuyến, các cọc này tham gia trắc dọc và TIN nhưng không sinh mặt cắt hoặc nhãn cọc ngang giả. Mỗi tuyến cần ít nhất một mặt cắt đủ hai phía để lập TIN. Mặt cắt chỉ có một phía vẫn báo lỗi.
 - Chuẩn bị DWG mẫu khảo sát hệ mét đã đóng, không Xref, có đối tượng mẫu để đọc kiểu tim, nhóm cọc, mặt tự nhiên, nhãn và bảng trắc. Không thay bằng mẫu trắng dùng cho tổng hợp. Xem [cấu trúc mẫu khảo sát và định dạng NTD](CT_Chuyen_NTD_Sang_Civil3D.md). Cần Civil 3D Core Console nạp được plugin từ nguồn tin cậy.
 
 ## Lập và chạy bảng

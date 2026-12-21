@@ -23,7 +23,7 @@ internal static class NtdCore
     }
 
     public static NtdModel Parse(string filePath, string routeName, double east, double north,
-        double azimuth, bool splitSteps, CancellationToken token = default, bool measuredOnly = false)
+        double azimuth, bool splitSteps, CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(routeName))
@@ -42,7 +42,7 @@ internal static class NtdCore
             throw new InvalidDataException("Tệp NTD không phải văn bản UTF-8 hợp lệ.", ex);
         }
         ResolveSteps(poles, splitSteps, warnings);
-        return Build(routeName.Trim(), poles, east, north, azimuth, warnings, token, measuredOnly);
+        return Build(routeName.Trim(), poles, east, north, azimuth, warnings, token);
     }
 
     private static List<Pole> ReadPoles(string path, List<string> warnings, CancellationToken token)
@@ -169,7 +169,7 @@ internal static class NtdCore
     }
 
     private static NtdModel Build(string name, List<Pole> poles, double x, double y,
-        double azimuth, List<string> warnings, CancellationToken token, bool measuredOnly)
+        double azimuth, List<string> warnings, CancellationToken token)
     {
         List<double[]> axis = [], profile = [], centers = [], points = [];
         List<NtdSection> sections = [];
@@ -193,14 +193,7 @@ internal static class NtdCore
             if (vertex || p.Targets.Count > 0)
                 knots.Add(new(x, y, p.Station, heading, p.Turn,
                     -p.Targets.FirstOrDefault().Key, p.Targets.LastOrDefault().Key));
-            // Giữ đỉnh để bẻ hướng tim và nội suy bề rộng, không suy ra điểm đo hoặc cao độ.
-            if (measuredOnly && p.Targets.Count == 0)
-            {
-                if (p == poles[0] || p == poles[^1])
-                    throw Error(p.Line, $"Cọc {p.Name} ở đầu hoặc cuối tuyến cần mặt cắt đủ hai phía; không ngoại suy.");
-                heading += p.Turn;
-                continue;
-            }
+            // POLE luôn có cao độ tim; chỉ các điểm ngang mới phụ thuộc TARGETL/TARGETR.
             centers.Add(xyCenter);
             profile.Add([p.Station, p.Z]);
             double[] center = [x, y, p.Z];
@@ -225,8 +218,6 @@ internal static class NtdCore
             heading += p.Turn;
         }
         if (sections.Count == 0) throw new InvalidDataException("Không có mặt cắt ngang để lập mặt TIN.");
-        if (measuredOnly && sections.Count < poles.Count)
-            warnings.Add($"Không lấy cao độ tại {poles.Count - sections.Count} cọc không có mặt cắt.");
         var boundary = NtdBoundary.Create(knots, points, token);
         return new(name, axis.ToArray(), profile.ToArray(), sections.ToArray(), points.ToArray(),
             boundary, centers.ToArray(), warnings.ToArray());

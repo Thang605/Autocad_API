@@ -21,7 +21,7 @@ Gõ tên lệnh, hoặc vào Tool Palette: **C10** hồ sơ và Data Shortcuts, 
 
 ## Phân biệt nguồn, nền và bản thiết kế
 
-1. **Nguồn khảo sát:** giữ NTD gốc và DWG từng tuyến ở vị trí ổn định. Mẫu chuyển NTD cần đối tượng minh họa và kiểu khảo sát. Cọc đầu và cuối cần mặt cắt đủ hai bên. Không dùng tuyến đặt cục bộ tại (0; 0), hướng Đông để ghép với số liệu đã định vị.
+1. **Nguồn khảo sát:** giữ NTD gốc và DWG từng tuyến ở vị trí ổn định. Mẫu chuyển NTD cần đối tượng minh họa và kiểu khảo sát. Giữ cao độ tim cả ở cọc không có trắc ngang. Cần ít nhất một mặt cắt đủ hai bên để lập TIN. Không dùng tuyến đặt cục bộ tại (0; 0), hướng Đông để ghép với số liệu đã định vị.
 2. **Bản tổng hợp:** Data Shortcuts (DS) lưu liên kết tới nguồn; đối tượng đọc qua liên kết trong DWG là DREF. Dùng mẫu sạch chưa gắn dự án khi tạo dự án mới. Với dự án có sẵn, có thể dùng lại nền chỉ có DREF hợp lệ thuộc đúng dự án. Không dùng DWG mẫu khảo sát chứa mô hình làm nền sạch.
 3. **Bản thiết kế:** giữ riêng bản tổng hợp chỉ có DREF. Tạo bản sao được phép chỉnh sửa trước khi thêm tim thiết kế, ranh vật cản, dấu lỗi hoặc Assembly. Kiểm tra liên kết sau khi sao chép. Tim mới độc lập, không tự thay đổi theo tim khảo sát. Lưu từng phương án dưới tên riêng.
 
