@@ -1,0 +1,12 @@
+{
+    "agy-memory-v3":  {
+                          "Stop":  [
+                                       {
+                                           "command":  "if exist \"%LOCALAPPDATA%\\AGYMemoryV3\\Save.ps1\" (\"%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -NonInteractive -File \"%LOCALAPPDATA%\\AGYMemoryV3\\Save.ps1\" -Mode Stop) else (echo {})",
+                                           "timeout":  45,
+                                           "type":  "command"
+                                       }
+                                   ],
+                          "enabled":  true
+                      }
+}
