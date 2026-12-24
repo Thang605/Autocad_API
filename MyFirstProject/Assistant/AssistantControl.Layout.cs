@@ -82,7 +82,7 @@ public sealed partial class AssistantControl
         _reconcile.Click += async (_, _) => await SendAsync("reconcile");
         recovery.Controls.Add(_operations, 0, 0); recovery.Controls.Add(_reconcile, 1, 0);
         _tips.SetToolTip(_reconcile, "Tra journal sau timeout hoặc mất kết nối; không gửi lại thao tác ghi.");
-        Controls.Add(_tabs); Controls.Add(recovery); Controls.Add(_status); Controls.Add(toolbar);
+        Controls.Add(_tabs); Controls.Add(recovery); Controls.Add(BuildPermissionBar()); Controls.Add(_status); Controls.Add(toolbar);
         Resize += (_, _) => WrapLabels();
         WrapLabels();
         ResumeLayout(true);

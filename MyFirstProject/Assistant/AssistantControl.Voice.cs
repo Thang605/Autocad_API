@@ -21,6 +21,11 @@ public sealed partial class AssistantControl
 
     private void SetVoiceState(string state)
     {
+        if (state is "recording" or "transcribing" or "speaking")
+        {
+            _phase = "";
+            _deadline = null; // Bắt đầu lại hạn AI khi nhận acp_start, không tính thời gian thu và phát.
+        }
         _recording = state == "recording";
         _microphone.Text = _recording ? "Nói xong" : "Nói";
         UpdateVoiceButton();

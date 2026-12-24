@@ -1,6 +1,6 @@
 ﻿# BuildProject.ps1
 # Khi thiếu bộ nhớ: .\BuildProject.ps1 -LowMemory (giảm song song, có thể chậm hơn).
-param([switch]$LowMemory)
+param([switch]$LowMemory, [switch]$SideBySide)
 $ErrorActionPreference = "Stop"
 
 # Detect dotnet executable & directory dynamically
@@ -45,7 +45,14 @@ $csproj = "$projectDir\MyFirstProject.csproj"
 
 # Build the out-of-process AI/MCP host separately from the CAD plugin.
 $assistantProject = Join-Path $repoRoot 'Assistant/Host/Civil3D.Assistant.Host.csproj'
-$assistantOutput = Join-Path $buildRoot 'MyFirstProject/bin/Debug/AssistantHost'
+$binDebugDir = Join-Path $buildRoot 'MyFirstProject/bin/Debug'
+$extraBuildArgs = @()
+if ($SideBySide) {
+    # Gói độc lập khi Civil 3D đang dùng AssistantHost. Không thay bản chạy hoặc đích RELOAD.
+    $binDebugDir = Join-Path $binDebugDir ('Assistant_' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
+    $extraBuildArgs += "/p:OutputPath=$binDebugDir"
+}
+$assistantOutput = Join-Path $binDebugDir 'AssistantHost'
 
 # Chỉ áp dụng trong lúc chạy dotnet, kể cả khi gọi trực tiếp từ PowerShell.
 $previousEnvironment = @{}
@@ -62,7 +69,7 @@ try {
     $randomName = [System.IO.Path]::GetRandomFileName().Replace(".", "")
     $uniqueAssemblyName = "Civil3D_Tools_$randomName"
 
-    & $dotnetExe build $csproj -c Debug /p:AssemblyName=$uniqueAssemblyName "/p:CadBuildRoot=$buildRoot" /p:Clean=false /nowarn:MSB3061,NU1510
+    & $dotnetExe build $csproj -c Debug /p:AssemblyName=$uniqueAssemblyName "/p:CadBuildRoot=$buildRoot" /p:Clean=false /nowarn:MSB3061,NU1510 @extraBuildArgs
 } finally {
     foreach ($key in $previousEnvironment.Keys) {
         [Environment]::SetEnvironmentVariable($key, $previousEnvironment[$key])
@@ -70,7 +77,14 @@ try {
 }
 
 if ($LASTEXITCODE -eq 0) {
-    $binDebugDir = Join-Path $buildRoot "MyFirstProject/bin/Debug"
+    if ($SideBySide) {
+        $plugin = Join-Path $binDebugDir "$uniqueAssemblyName.dll"
+        $hostExe = Join-Path $assistantOutput 'Civil3D.Assistant.Host.exe'
+        if (!(Test-Path -LiteralPath $plugin) -or !(Test-Path -LiteralPath $hostExe)) { throw 'Missing side-by-side output' }
+        Write-Output "PLUGIN=$plugin"
+        Write-Output "ASSISTANT=$hostExe"
+        exit 0
+    }
     $dllPath = "$binDebugDir\$uniqueAssemblyName.dll"
     $forwardSlashPath = $dllPath.Replace("\", "/")
 

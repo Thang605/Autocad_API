@@ -28,18 +28,19 @@ internal sealed class AssistantProcess(string settingsPath) : IDisposable
         start.ArgumentList.Add("--settings"); start.ArgumentList.Add(settingsPath);
         _process = Process.Start(start) ?? throw new InvalidOperationException("Không mở được Assistant Host.");
         _ = ReadAsync(_process);
-        _ = _process.StandardError.ReadToEndAsync();
+        _ = _process.StandardError.BaseStream.CopyToAsync(Stream.Null);
     }
 
     public async Task SendAsync(JsonObject request)
     {
         Start();
-        await _write.WaitAsync();
+        await _write.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (_process == null || _process.HasExited) throw new InvalidOperationException("Host đã dừng. Bấm Kết nối lại.");
-            await _process.StandardInput.WriteLineAsync(request.ToJsonString());
-            await _process.StandardInput.FlushAsync();
+            var child = _process;
+            if (child == null || child.HasExited) throw new InvalidOperationException("Host đã dừng. Bấm Kết nối lại.");
+            await child.StandardInput.WriteLineAsync(request.ToJsonString()).ConfigureAwait(false);
+            await child.StandardInput.FlushAsync().ConfigureAwait(false);
         }
         finally { _write.Release(); }
     }
@@ -48,11 +49,14 @@ internal sealed class AssistantProcess(string settingsPath) : IDisposable
     {
         try
         {
-            while (await process.StandardOutput.ReadLineAsync() is { } line)
+            while (await process.StandardOutput.ReadLineAsync().ConfigureAwait(false) is { } line)
                 Received?.Invoke(JsonData.Object(line));
-            Received?.Invoke(new() { ["type"] = "disconnected", ["text"] = "Bộ điều phối đã dừng. Kết nối lại và đối soát thao tác đang chờ." });
         }
-        catch (Exception ex) when (ex is IOException or ObjectDisposedException or System.Text.Json.JsonException) { }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or System.Text.Json.JsonException) { }
+        finally
+        {
+            Received?.Invoke(new() { ["type"] = "disconnected", ["text"] = "Mất kết nối với bộ điều phối." });
+        }
     }
 
     private string LocateHost()
@@ -78,14 +82,22 @@ internal sealed class AssistantProcess(string settingsPath) : IDisposable
             {
                 if (!process.HasExited)
                 {
-                    await process.StandardInput.WriteLineAsync("{\"action\":\"cancel\"}");
-                    process.StandardInput.Close();
                     using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(12));
-                    try { await process.WaitForExitAsync(timeout.Token); }
-                    catch (OperationCanceledException) { if (!process.HasExited) process.Kill(entireProcessTree: true); }
+                    await _write.WaitAsync(timeout.Token);
+                    try
+                    {
+                        await process.StandardInput.WriteLineAsync("{\"action\":\"cancel\"}").WaitAsync(timeout.Token);
+                        await process.StandardInput.DisposeAsync().AsTask().WaitAsync(timeout.Token);
+                    }
+                    finally { _write.Release(); }
+                    await process.WaitForExitAsync(timeout.Token);
                 }
             }
-            catch (Exception ex) when (ex is IOException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
+            catch (Exception ex) when (ex is IOException or InvalidOperationException or System.ComponentModel.Win32Exception or OperationCanceledException)
+            {
+                try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
+                catch (Exception error) when (error is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+            }
             finally { process.Dispose(); }
         });
     }

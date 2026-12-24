@@ -45,6 +45,16 @@ internal static class FixtureAcp
             Require(prompt.Text("method") == "session/prompt" && prompt["params"]!["sessionId"]!.GetValue<string>() == "current");
             string text = prompt["params"]!["prompt"]![0]!["text"]!.GetValue<string>();
             if (text.Contains("Chờ hủy")) continue;
+            if (text.Contains("Kiểm tra Surface chậm"))
+            {
+                await tools.CallAsync("civil_surface_check", new(), default);
+                continue;
+            }
+            if (text.Contains("CLI không phản hồi"))
+            {
+                await Task.Delay(TimeSpan.FromSeconds(12));
+                return;
+            }
             if (text.Contains("Cần đăng nhập"))
             {
                 Console.WriteLine(new JsonObject { ["jsonrpc"] = "2.0", ["id"] = prompt["id"]!.DeepClone(),

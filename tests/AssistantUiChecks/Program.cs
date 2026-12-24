@@ -27,6 +27,7 @@ internal static partial class Program
             var context = JsonNode.Parse("{\"type\":\"context\",\"result\":{\"status\":\"ok\",\"document_name\":\"Synthetic.dwg\",\"insertion_units\":\"Meters\",\"selection_count\":1,\"active\":true}}")!.AsObject();
             Receive(control, context);
             CheckReasoning(control, settingsPath);
+            CheckRecovery(control, settingsPath);
             Capture(control, Path.Combine(output, "chat.png"));
             var microphone = Descendants(control).OfType<Button>().Single(b => b.Text == "Nói");
             Receive(control, new() { ["type"] = "busy", ["value"] = true });
@@ -45,6 +46,7 @@ internal static partial class Program
             if (grid.Rows.Count != 2) throw new Exception("Plan must display all PVI changes");
             var approve = Descendants(control).OfType<Button>().Single(b => b.Text == "Duyệt thay đổi");
             if (!approve.Enabled) throw new Exception("Approval must be enabled only after preview");
+            if (Field<Button>(control, "_refresh").Enabled) throw new Exception("Không làm mới ngữ cảnh khi đang chờ duyệt");
             if (microphone.Enabled) throw new Exception("Pending preview must block new voice requests");
             CheckReasoningLocked(control, settingsPath);
             foreach (var button in Descendants(control).OfType<Button>())

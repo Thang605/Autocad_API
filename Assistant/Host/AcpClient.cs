@@ -55,7 +55,8 @@ internal sealed class AcpClient(Process process, Func<JsonObject, CancellationTo
         await SendAsync(new() { ["method"] = method, ["params"] = args, ["id"] = id }, ct);
         while (true)
         {
-            string? line = await process.StandardOutput.ReadLineAsync(ct);
+            // Trên Windows việc đọc pipe có thể bỏ qua token. Lượt bị hủy sẽ bỏ hẳn client, không đọc chồng.
+            string? line = await process.StandardOutput.ReadLineAsync(ct).AsTask().WaitAsync(ct);
             if (line == null) throw new InvalidOperationException("Antigravity CLI đã dừng. Kiểm tra đăng nhập và kết nối lại.");
             if (line.Length > 4000000) throw new InvalidOperationException("Gói dữ liệu ACP quá lớn.");
             if (string.IsNullOrWhiteSpace(line)) continue;
@@ -105,18 +106,18 @@ internal sealed class AcpClient(Process process, Func<JsonObject, CancellationTo
     private async Task SendAsync(JsonObject msg, CancellationToken ct)
     {
         msg["jsonrpc"] = "2.0";
-        await process.StandardInput.WriteLineAsync(msg.ToJsonString().AsMemory(), ct);
-        await process.StandardInput.FlushAsync(ct);
+        await process.StandardInput.WriteLineAsync(msg.ToJsonString().AsMemory(), ct).WaitAsync(ct);
+        await process.StandardInput.FlushAsync(ct).WaitAsync(ct);
     }
 
     public async ValueTask DisposeAsync()
     {
-        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+        using var stop = new CancellationTokenSource(TimeSpan.FromMilliseconds(600));
         try
         {
             if (!process.HasExited && _session.Length > 0)
                 await SendAsync(new() { ["method"] = "session/cancel", ["params"] = new JsonObject { ["sessionId"] = _session } }, stop.Token);
-            process.StandardInput.Close();
+            await process.StandardInput.DisposeAsync().AsTask().WaitAsync(stop.Token);
             await process.WaitForExitAsync(stop.Token);
             await _drain.WaitAsync(stop.Token);
         }
@@ -124,7 +125,7 @@ internal sealed class AcpClient(Process process, Func<JsonObject, CancellationTo
         finally
         {
             try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
-            catch (InvalidOperationException) { }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
             finally { process.Dispose(); }
         }
     }

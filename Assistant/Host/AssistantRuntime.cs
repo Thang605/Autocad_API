@@ -14,10 +14,12 @@ public sealed partial class AssistantRuntime(AssistantSettings settings, string 
 
     public async Task RunAsync()
     {
+        // Console.In đồng bộ hóa ReadLineAsync; dùng luồng UTF-8 riêng để không phải chờ lệnh kế tiếp.
+        using var stdin = input == null ? new StreamReader(Console.OpenStandardInput(), System.Text.Encoding.UTF8) : null;
         Emit(new() { ["type"] = "ready", ["text"] = "Trợ lý sẵn sàng. Kết nối để đọc ngữ cảnh Civil 3D." });
         try
         {
-            while (await (input ?? Console.In).ReadLineAsync() is { } line)
+            while (await (input ?? stdin!).ReadLineAsync() is { } line)
             {
                 JsonObject request;
                 try
@@ -38,7 +40,12 @@ public sealed partial class AssistantRuntime(AssistantSettings settings, string 
                         agy.ResolvePermission(key, request["allow"] is JsonValue answer && answer.TryGetValue<bool>(out var allow) && allow);
                     continue;
                 }
-                if (action == "cancel") { _activeCancellation?.Cancel(); continue; }
+                if (action == "cancel")
+                {
+                    // Chỉ finally của lượt đang chạy được báo rảnh, kể cả khi Dừng đến muộn.
+                    if (!_active.IsCompleted && _activeCancellation != null) _ = _activeCancellation.CancelAsync();
+                    continue;
+                }
                 if (action == "voice_stop") { _voice.StopRecording(); continue; }
                 if (!_active.IsCompleted) { EmitError("Đang xử lý; chờ kết quả hoặc bấm Dừng."); continue; }
                 _activeCancellation?.Dispose();
@@ -74,15 +81,15 @@ public sealed partial class AssistantRuntime(AssistantSettings settings, string 
             }
             if (_tools == null)
             {
-                _tools = await McpConnection.StartAsync(settingsPath, ct, sessionDirectory, journalDirectory);
-                var connected = await _tools.CallAsync("civil_connect", new() { ["pid"] = pid }, ct);
-                Emit(new() { ["type"] = "connection", ["result"] = connected.Copy() });
-                if (connected.Text("status") != "ok")
+                var candidate = await McpConnection.StartAsync(settingsPath, ct, sessionDirectory, journalDirectory);
+                try
                 {
-                    if (_tools is IAsyncDisposable disposable) await disposable.DisposeAsync();
-                    _tools = null;
-                    return;
+                    var connected = await candidate.CallAsync("civil_connect", new() { ["pid"] = pid }, ct).WaitAsync(ct);
+                    Emit(new() { ["type"] = "connection", ["result"] = connected.Copy() });
+                    if (connected.Text("status") != "ok") return;
+                    _tools = candidate;
                 }
+                finally { if (_tools == null) await candidate.DisposeAsync(); }
             }
             _conversation ??= settings.Provider == "antigravity"
                 ? new AntigravityConversation(settings, _tools, ReceiveConversation)
@@ -122,5 +129,13 @@ public sealed partial class AssistantRuntime(AssistantSettings settings, string 
     }
 
     private void EmitError(string message) => Emit(new() { ["type"] = "error", ["text"] = message });
-    private void Emit(JsonObject item) { lock (_outputLock) (output ?? Console.Out).WriteLine(item.ToJsonString()); }
+    private void Emit(JsonObject item)
+    {
+        lock (_outputLock)
+        {
+            var writer = output ?? Console.Out;
+            writer.WriteLine(item.ToJsonString());
+            writer.Flush();
+        }
+    }
 }

@@ -24,6 +24,7 @@ public sealed partial class AssistantControl : UserControl
         _configure = configure;
         _settingsPath = settingsPath ?? AssistantSettings.DefaultPath;
         BuildLayout();
+        _progressTimer.Tick += (_, _) => UpdateProgress();
         _input.Text = _lastInput; _history.Text = _lastHistory; _operations.Text = _lastOperation;
         _details.Text = _lastDetails;
         _tabs.SelectedIndex = Math.Clamp(_lastTab, 0, _tabs.TabCount - 1);
@@ -40,6 +41,7 @@ public sealed partial class AssistantControl : UserControl
         {
             var settings = AssistantSettings.Load(_settingsPath);
             _usesAntigravity = settings.Provider == "antigravity";
+            _timeoutSeconds = settings.ProviderTimeoutSeconds;
             ShowReasoningEffort(settings.ReasoningEffort);
             _voiceEnabled = settings.Voice.Enabled;
             SetVoiceState("idle");
@@ -52,12 +54,19 @@ public sealed partial class AssistantControl : UserControl
 
     private async Task SendAsync(string action, string? text = null)
     {
+        if (action == "cancel")
+        {
+            if (!_busy || _cancelAt != null) return;
+            BeginStop();
+            if (_process == null) return;
+        }
+        int generation = _generation;
         try
         {
             if (_process == null)
             {
                 _process = new AssistantProcess(_settingsPath);
-                int generation = _generation;
+                // Bỏ mọi phản hồi của tiến trình đã thay thế.
                 _process.Received += item => ReceiveFromProcess(item, generation);
             }
             if (action == "chat")
@@ -66,10 +75,17 @@ public sealed partial class AssistantControl : UserControl
                 _input.Clear(); _lastInput = "";
             }
             if (action is "approve" or "reject") _hasPlan = false;
-            if (action is not ("cancel" or "voice_stop")) SetBusy(true);
+            if (action is not ("cancel" or "voice_stop"))
+            {
+                _pendingAction = action;
+                SetBusy(true);
+            }
             await _process.SendAsync(BuildRequest(action, text));
         }
-        catch (Exception ex) { Append("Lỗi", ex.Message); SetBusy(false); }
+        catch (Exception ex)
+        {
+            if (generation == _generation && !IsDisposed) Recover(ex.Message);
+        }
     }
 
     private void ReceiveFromProcess(JsonObject item, int generation)
@@ -82,12 +98,18 @@ public sealed partial class AssistantControl : UserControl
     private void HandleMessage(JsonObject item)
     {
         string type = item.Text("type");
-        if (type == "acp_permission") { AskOnce(item); return; }
+        if (type == "disconnected") { Recover(item.Text("text")); return; }
+        if (type == "acp_permission") { ShowPermission(item); return; }
         if (type == "voice") { SetVoiceState(item.Text("state")); return; }
         if (type == "transcript") { Append("Bạn (giọng nói)", item.Text("text")); return; }
         if (type == "busy") { SetBusy(item["value"]?.GetValue<bool>() == true); return; }
-        if (type == "progress") { _status.Text = item.Text("text"); return; }
+        if (type == "progress") { ShowProgress(item); return; }
         if (type == "cancelled") _hasPlan = false;
+        if (_cancelAt != null && type == "approval")
+        {
+            Recover("Đã dừng khi bản xem trước vừa tới. Chưa duyệt thay đổi.");
+            return;
+        }
         if (type == "approval" && item["plan"] is JsonObject plan)
         {
             _hasPlan = true; SetBusy(_busy); ShowPlan(plan); _tabs.SelectedIndex = 1;
@@ -108,26 +130,12 @@ public sealed partial class AssistantControl : UserControl
             {
                 AddOperation(result.Text("operation_id"));
                 string label = type == "tool_result" ? ToolLabel(item.Text("tool")) : "Kết quả";
+                if (type == "tool_result") label += FinishTool(item);
                 Append(label, ResultSummary(result)); AddDetails(label, result);
             }
             if (type == "result") _hasPlan = false;
         }
         else Append(type == "message" ? "Trợ lý" : "Trạng thái", item.Text("text"));
-        if (type == "disconnected") { _hasPlan = false; SetVoiceState("idle"); SetBusy(false); }
-    }
-
-    private async void AskOnce(JsonObject item)
-    {
-        var origin = _process;
-        if (origin == null || !_busy || IsDisposed) return;
-        bool allow = MessageBox.Show(this,
-            "Antigravity đề nghị dùng công cụ:\n\n" + item.Text("text") +
-            "\n\nCho phép một lần? Đây không phải là thao tác duyệt ghi bản vẽ.",
-            "Quyền sử dụng công cụ Civil 3D", MessageBoxButtons.YesNo, MessageBoxIcon.Question,
-            MessageBoxDefaultButton.Button2) == DialogResult.Yes;
-        if (IsDisposed || origin != _process || !_busy) return;
-        try { await origin.SendAsync(new() { ["action"] = "acp_permission", ["id"] = item.Text("id"), ["allow"] = allow }); }
-        catch (Exception) { if (!IsDisposed) Append("Lỗi", "Không gửi được quyết định cấp quyền. Hãy kết nối lại."); }
     }
 
     private void ShowContext(JsonObject context)
@@ -154,7 +162,7 @@ public sealed partial class AssistantControl : UserControl
             _grid.Rows.Clear();
             int index = 0;
             foreach (var point in plan["points"]!.AsArray())
-                _grid.Rows.Add(++index, point![0]?.ToString(), point[1]?.ToString(), plan.Text("units"));
+                _grid.Rows.Add(++index, point![0]?.ToString() ?? "", point[1]?.ToString() ?? "", plan.Text("units"));
             return;
         }
         _planTitle.Text = $"Profile: {plan.Text("profile_name")} | Handle {plan.Text("handle")} | " +
@@ -190,11 +198,13 @@ public sealed partial class AssistantControl : UserControl
 
     private void SetBusy(bool busy)
     {
-        _busy = busy; UseWaitCursor = busy;
-        _send.Enabled = !busy && !_hasPlan; _refresh.Enabled = !busy; _reconnect.Enabled = !busy;
+        if (busy && !_busy) StartProgress();
+        if (!busy) EndProgress();
+        _busy = busy; UseWaitCursor = busy && _permissionId == null;
+        _send.Enabled = !busy && !_hasPlan; _refresh.Enabled = !busy && !_hasPlan; _reconnect.Enabled = !busy;
         _configureButton.Enabled = !busy; _reconcile.Enabled = !busy && !_hasPlan;
         _approve.Enabled = !busy && _hasPlan; _reject.Enabled = !busy && _hasPlan;
-        _stop.Enabled = busy; _input.ReadOnly = busy || _hasPlan;
+        _stop.Enabled = busy && _cancelAt == null; _input.ReadOnly = busy || _hasPlan;
         UpdateVoiceButton();
         UpdateReasoningButton();
         if (!busy && _contextSummary.Length > 0)
@@ -208,6 +218,7 @@ public sealed partial class AssistantControl : UserControl
             _lastInput = _input.Text; _lastHistory = _history.Text;
             _lastOperation = _operations.Text; _lastTab = _tabs.SelectedIndex;
             _lastDetails = _details.Text;
+            _progressTimer.Dispose();
             _process?.Dispose(); _process = null; _tips.Dispose(); _reasoningMenu.Dispose();
         }
         base.Dispose(disposing);

@@ -73,7 +73,7 @@ internal sealed class AcpToolPipe : IAsyncDisposable
     private async Task<ListToolsResult> ListAsync(CancellationToken ct)
     {
         var list = new ListToolsResult { Tools = [] };
-        foreach (var item in await _tools.SchemasAsync(ct))
+        foreach (var item in await _tools.SchemasAsync(ct).WaitAsync(ct))
         {
             if (item?["function"] is not JsonObject fn || !Conversation.AllowsTool(fn.Text("name"))) continue;
             list.Tools.Add(new Tool { Name = fn.Text("name"), Description = fn.Text("description"),

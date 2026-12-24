@@ -44,6 +44,12 @@ Build chỉ tạo artifact cục bộ. Không tự nạp DLL, đổi cấu hình
 - ACP chạy theo từng phiên, dùng MCP `civil3d_preview` qua stdio và đường ống cục bộ của người dùng. Công cụ ghi và chọn phiên không được công bố hoặc chấp nhận qua đầu nối này. Không dùng `--dangerously-skip-permissions`, không thay đổi cấu hình MCP toàn máy. Quy tắc quyền và công cụ đã được cho phép ở CLI là phạm vi độc lập; không cấp quyền tự động cho máy chủ khác có thể ghi bản vẽ.
 - Kiểm thử mặc định: `dotnet run --project tests/AssistantChecks/AssistantChecks.csproj -c Debug` (ACP giả lập). Kiểm tra có dùng hạn mức, chỉ khi được phép: thêm `-- --real-acp <đường-dẫn-host>` cho một tin nhắn thật hoặc `-- --real-acp-profile <đường-dẫn-host>` để tự xác nhận đọc Profile giả qua terminal. Không mở DWG thật.
 
+### Dừng và theo dõi lượt Antigravity
+
+Dòng trạng thái hiển thị thời gian cả lượt và thời gian công cụ đang chạy. Lịch sử lưu thời lượng từng kết quả. Khi cần xác nhận, chọn **Cho phép một lần** hoặc **Từ chối** ngay trên bảng, không phải duyệt ghi. **Dừng** cũng dùng được khi chờ xác nhận. Nếu Host vẫn chưa phản hồi sau khoảng 2 giây kể từ khi bấm Dừng hoặc quá hạn chờ ACP, bảng ngắt phiên cũ; kiểm tra bản vẽ hiện hành trước khi gửi yêu cầu tiếp theo. Trợ lý không tự gửi lại câu hỏi hoặc thao tác ghi. Nếu đã duyệt ghi, dùng **Đối soát** trước khi làm tiếp; Dừng không hoàn tác bản vẽ.
+
+Khi Host đang được sử dụng, `BuildProject.ps1 -SideBySide` tạo thư mục riêng chứa DLL và `AssistantHost`, không thay đích nạp lại mặc định. Giữ nguyên cả thư mục và để trống ô **Assistant Host** để dùng bản đi kèm.
+
 ## Thiết lập và sử dụng với API
 
 Sau khi người phụ trách tích hợp/nạp plugin vào Civil 3D:

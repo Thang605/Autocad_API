@@ -10,6 +10,7 @@ public sealed class AntigravityConversation(AssistantSettings settings, IAssista
     private AcpToolPipe? _pipe;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private int _count;
+    private volatile object? _lease;
     private volatile bool _acceptTools;
     private CancellationToken _turnToken;
     private JsonObject? _plan;
@@ -33,9 +34,9 @@ public sealed class AntigravityConversation(AssistantSettings settings, IAssista
         var token = timeout.Token;
         try
         {
-            emit(new() { ["type"] = "progress", ["text"] = "Đang kết nối Antigravity…" });
+            emit(new() { ["type"] = "progress", ["phase"] = "acp_start", ["text"] = "Đang kết nối Antigravity…" });
             if (_client == null) await OpenAsync(token);
-            var context = (await tools.CallAsync("civil_context", new(), token)).RequireSuccess();
+            var context = (await tools.CallAsync("civil_context", new(), token).WaitAsync(token)).RequireSuccess();
             string prompt = Instructions + _decision + "\nYêu cầu: " + text + "\nNgữ cảnh tham khảo:\n" + ForAgent(context).ToJsonString();
             if (prompt.Length > 250000) throw new InvalidOperationException("Ngữ cảnh quá lớn. Giảm số đối tượng đang chọn.");
             _count = 0;
@@ -56,7 +57,7 @@ public sealed class AntigravityConversation(AssistantSettings settings, IAssista
         catch (Exception ex)
         {
             bool expired = token.IsCancellationRequested;
-            timeout.Cancel();
+            _ = timeout.CancelAsync();
             await CloseAsync();
             _plan = null;
             if (expired) token.ThrowIfCancellationRequested();
@@ -70,12 +71,15 @@ public sealed class AntigravityConversation(AssistantSettings settings, IAssista
         string cwd = Directory.CreateDirectory(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "Civil3D_Tools_AI", "Antigravity")).FullName;
         var info = start?.Invoke(cwd) ?? AntigravityCli.Acp(cwd, settings.ApiKeyEnvironmentVariable);
-        _pipe = new AcpToolPipe(tools, CallToolAsync);
+        // Không cho công cụ của phiên đang đóng chạy trong phiên kế tiếp.
+        var lease = new object();
+        _lease = lease;
+        _pipe = new AcpToolPipe(tools, (name, args, token) => CallToolAsync(lease, name, args, token));
         _client = new AcpClient(Process.Start(info) ?? throw new InvalidOperationException("Không chạy được Antigravity CLI."), AskPermissionAsync);
         await _client.OpenAsync(_pipe.Descriptor(), ct);
     }
 
-    private async Task<JsonObject> CallToolAsync(string name, JsonObject args, CancellationToken ct)
+    private async Task<JsonObject> CallToolAsync(object lease, string name, JsonObject args, CancellationToken ct)
     {
         if (!_acceptTools) return JsonData.Error("tool_forbidden", "Ngoài lượt yêu cầu.");
         var turn = _turnToken;
@@ -83,15 +87,20 @@ public sealed class AntigravityConversation(AssistantSettings settings, IAssista
         await _gate.WaitAsync(linked.Token);
         try
         {
-            if (!_acceptTools || turn != _turnToken || !Conversation.AllowsTool(name)) return JsonData.Error("tool_forbidden", "Ngoài lượt yêu cầu.");
+            if (!_acceptTools || lease != _lease || turn != _turnToken || !Conversation.AllowsTool(name)) return JsonData.Error("tool_forbidden", "Ngoài lượt yêu cầu.");
             if (_plan != null) return JsonData.Error("approval_pending", "Chờ người dùng duyệt kế hoạch.");
             if (++_count > settings.MaxSteps) return JsonData.Error("step_limit", "Đã đạt giới hạn công cụ, dừng lượt này.");
-            emit(new() { ["type"] = "progress", ["text"] = "Đang gọi " + name + "…" });
-            var value = await tools.CallAsync(name, args, linked.Token);
+            long started = Stopwatch.GetTimestamp();
+            emit(new() { ["type"] = "progress", ["tool"] = name, ["step"] = _count, ["limit"] = settings.MaxSteps,
+                ["text"] = "Đang gọi " + name + "…" });
+            // Hủy chờ độc lập với việc SDK/Bridge có hợp tác hay không. Không áp dụng cho lệnh ghi đã duyệt.
+            var value = await tools.CallAsync(name, args, linked.Token).WaitAsync(linked.Token);
             linked.Token.ThrowIfCancellationRequested();
+            if (lease != _lease || turn != _turnToken) throw new OperationCanceledException(linked.Token);
             if (name.StartsWith("civil_plan_", StringComparison.Ordinal) && value.Text("status") == "awaiting_approval" && value.Text("plan_id").Length > 0)
                 _plan = value.Copy();
-            emit(new() { ["type"] = "tool_result", ["tool"] = name, ["result"] = value.Copy() });
+            emit(new() { ["type"] = "tool_result", ["tool"] = name, ["result"] = value.Copy(),
+                ["elapsed_ms"] = (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds });
             return ForAgent(value);
         }
         finally { _gate.Release(); }
@@ -161,19 +170,21 @@ public sealed class AntigravityConversation(AssistantSettings settings, IAssista
     private async Task CloseAsync()
     {
         _acceptTools = false;
-        try { if (_client != null) await _client.DisposeAsync(); }
-        finally
-        {
-            _client = null;
-            var pipe = _pipe;
-            _pipe = null;
-            if (pipe != null) await pipe.DisposeAsync();
-        }
+        _lease = null;
+        var client = _client; _client = null;
+        var pipe = _pipe; _pipe = null;
+        // Đóng từng tài nguyên riêng để đường ống treo không ngăn kết thúc CLI hoặc giữ giao diện bận.
+        var cleanup = Task.WhenAll(CloseResourceAsync(client), CloseResourceAsync(pipe));
+        try { await cleanup.WaitAsync(TimeSpan.FromMilliseconds(950)); }
+        catch (TimeoutException) { /* Phiên đã cô lập; dọn tiếp ngoài luồng giao diện. */ }
     }
 
-    public async ValueTask DisposeAsync()
+    private static Task CloseResourceAsync(IAsyncDisposable? resource) => Task.Run(async () =>
     {
-        await CloseAsync();
-        _gate.Dispose();
-    }
+        if (resource == null) return;
+        try { await resource.DisposeAsync(); }
+        catch (Exception ex) { Trace.TraceWarning("Đóng kết nối trợ lý: {0}", ex.GetType().Name); }
+    });
+
+    public ValueTask DisposeAsync() => new(CloseAsync());
 }

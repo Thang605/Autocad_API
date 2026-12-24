@@ -40,7 +40,7 @@ internal static class AntigravityChecks
 
     private static async Task RunAcp(string path, string root, AssistantSettings settings)
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(40));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(65));
         var ct = timeout.Token;
         await using var bridge = new MockBridgeServer(Path.Combine(root, "acp-sessions"));
         string dotnet = Path.GetFullPath(Path.Combine(System.Runtime.InteropServices.RuntimeEnvironment.GetRuntimeDirectory(), "..", "..", "..", "dotnet.exe"));
@@ -60,6 +60,7 @@ internal static class AntigravityChecks
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
             ArgumentList = { typeof(FixtureAcp).Assembly.Location, "--fixture-acp" }
         };
+        await AssistantTimeoutChecks.Run(tools, Start, ct);
         AntigravityConversation? active = null;
         int asked = 0;
         void Receive(JsonObject e)
@@ -76,6 +77,8 @@ internal static class AntigravityChecks
             "ACP qua tiến trình MCP riêng: không cho ghi hoặc đổi phiên; đề xuất chờ duyệt");
         Checks.That(events.Any(e => e.Text("text") == "Đã xem trước") && !events.Any(e => e.Text("text").Contains("nội bộ")),
             "Chỉ ghép tin nhắn của phiên, bỏ suy luận và thông báo phiên khác");
+        Checks.That(events.Any(e => e.Text("type") == "progress" && e.Text("tool") == "civil_plan_profile_shift" && e.Number("step") == 1) &&
+            events.Any(e => e.Text("type") == "tool_result" && e.Number("elapsed_ms") >= 0), "Báo đúng bước và thời gian chạy của công cụ");
         await Checks.Throws(() => session.AskAsync("xen ngang", ct), "Không cho gửi tiếp khi đang chờ duyệt");
         await session.DecideAsync(false, ct);
         Checks.That(bridge.State.Writes == 0 && events.Last()["result"]!.AsObject().Text("status") == "cancelled", "Từ chối không ghi");
