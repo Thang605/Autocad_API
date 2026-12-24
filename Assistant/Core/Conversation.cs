@@ -8,8 +8,15 @@ public interface IAssistantTools
     Task<JsonObject> CallAsync(string name, JsonObject args, CancellationToken ct);
 }
 
+public interface IAssistantConversation
+{
+    Task AskAsync(string text, CancellationToken ct);
+    Task DecideAsync(bool approve, CancellationToken ct);
+    void ResetAfterCancellation();
+}
+
 public sealed class Conversation(IChatProvider provider, IAssistantTools tools, int maxSteps,
-    Action<JsonObject> emit)
+    Action<JsonObject> emit) : IAssistantConversation
 {
     private readonly JsonArray _messages = new();
     private string? _pendingPlan;
@@ -19,6 +26,8 @@ public sealed class Conversation(IChatProvider provider, IAssistantTools tools, 
         "civil_property_sets", "civil_plan_profile_shift", "library_search", "civil_reconcile",
         "civil_plan_alignment", "civil_plan_crossing_road", "civil_plan_intersection"
     ];
+
+    public static bool AllowsTool(string name) => ModelTools.Contains(name);
 
     public async Task AskAsync(string text, CancellationToken ct)
     {

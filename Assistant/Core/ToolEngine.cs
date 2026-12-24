@@ -25,7 +25,7 @@ public sealed class ToolEngine(IBridgeClient bridge, ProfilePlans plans, Library
             if (connection.Text("status") != "ok") return connection;
             var payload = new JsonObject { ["document_name"] = args.Text("document_name") };
             var context = (await bridge.RequestAsync("/assistant/context", payload, ct)).RequireSuccess();
-            context["recent_operations"] = plans.Recent();
+            context["recent_operations"] = plans.Recent(context.Text("document_id"));
             _documentId = context.Text("document_id");
             connection["context"] = context; connection["pending_operations"] = plans.Pending();
             return connection;
@@ -37,12 +37,14 @@ public sealed class ToolEngine(IBridgeClient bridge, ProfilePlans plans, Library
             return await plans.PrepareAsync(_documentId, args.Text("handle"), args["delta"]!.GetValue<double>(),
                 args["start"]?.GetValue<double>(), args["end"]?.GetValue<double>(), ct);
         if (name == "civil_apply_plan") return await plans.ApplyAsync(args.Text("plan_id"), args["approved"]?.GetValue<bool>() == true, ct);
-        if (name == "civil_reconcile") return await plans.ReconcileAsync(args.Text("operation_id"), ct);
+        if (name == "civil_reconcile") return await plans.ReconcileAsync(args.Text("operation_id"), ct, _documentId);
         var bound = new JsonObject { ["document_id"] = _documentId, ["expected_document_id"] = _documentId };
         if (name == "civil_context")
         {
             var context = await bridge.RequestAsync("/assistant/context", bound, ct);
-            context["recent_operations"] = plans.Recent();
+            if (context.Text("status") != "error" && context.Text("document_id") != _documentId)
+                return JsonData.Error("wrong_document", "Bản vẽ thay đổi. Hãy kết nối lại.");
+            context["recent_operations"] = plans.Recent(context.Text("document_id"));
             return context;
         }
         if (name == "civil_profile")

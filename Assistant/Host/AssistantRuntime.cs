@@ -8,7 +8,7 @@ public sealed partial class AssistantRuntime(AssistantSettings settings, string 
 {
     private readonly object _outputLock = new();
     private IAssistantTools? _tools = toolConnection;
-    private Conversation? _conversation;
+    private IAssistantConversation? _conversation;
     private CancellationTokenSource? _activeCancellation;
     private Task _active = Task.CompletedTask;
 
@@ -22,11 +22,22 @@ public sealed partial class AssistantRuntime(AssistantSettings settings, string 
                 JsonObject request;
                 try
                 {
-                    if (line.Length > 20000) throw new ArgumentException("Yêu cầu quá dài.");
+                    if (line.Length > 80000) throw new ArgumentException("Yêu cầu quá dài.");
                     request = JsonData.Object(line);
                 }
-                catch (Exception) { EmitError("Yêu cầu giao diện không hợp lệ."); continue; }
+                catch (Exception)
+                {
+                    EmitError("Yêu cầu giao diện không hợp lệ.");
+                    if (_active.IsCompleted) Emit(new() { ["type"] = "busy", ["value"] = false });
+                    continue;
+                }
                 string action = request.Text("action");
+                if (action == "acp_permission")
+                {
+                    if (_conversation is AntigravityConversation agy && request["id"] is JsonValue id && id.TryGetValue<string>(out var key))
+                        agy.ResolvePermission(key, request["allow"] is JsonValue answer && answer.TryGetValue<bool>(out var allow) && allow);
+                    continue;
+                }
                 if (action == "cancel") { _activeCancellation?.Cancel(); continue; }
                 if (action == "voice_stop") { _voice.StopRecording(); continue; }
                 if (!_active.IsCompleted) { EmitError("Đang xử lý; chờ kết quả hoặc bấm Dừng."); continue; }
@@ -39,6 +50,7 @@ public sealed partial class AssistantRuntime(AssistantSettings settings, string 
         {
             _activeCancellation?.Cancel();
             await _active;
+            if (_conversation is IAsyncDisposable session) await session.DisposeAsync();
             if (_tools is IAsyncDisposable disposable) await disposable.DisposeAsync();
             _activeCancellation?.Dispose();
         }
@@ -72,7 +84,9 @@ public sealed partial class AssistantRuntime(AssistantSettings settings, string 
                     return;
                 }
             }
-            _conversation ??= new(new ChatProvider(http, settings), _tools, settings.MaxSteps, ReceiveConversation);
+            _conversation ??= settings.Provider == "antigravity"
+                ? new AntigravityConversation(settings, _tools, ReceiveConversation)
+                : new Conversation(new ChatProvider(http, settings), _tools, settings.MaxSteps, ReceiveConversation);
             switch (action)
             {
                 case "connect":

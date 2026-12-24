@@ -103,13 +103,15 @@ public sealed partial class ProfilePlans(IBridgeClient bridge, string? journalFo
         return pending;
     }
 
-    public JsonArray Recent()
+    public JsonArray Recent(string? documentId = null)
     {
         var recent = new JsonArray();
         if (!Directory.Exists(_folder)) return recent;
         foreach (string file in Directory.EnumerateFiles(_folder, "*.json").OrderByDescending(File.GetLastWriteTimeUtc).Take(10))
         {
             var record = JsonData.Object(File.ReadAllText(file));
+            if (documentId != null && (record.Text("document_id") != documentId || bridge.Session == null ||
+                !JsonNode.DeepEquals(record["session"], bridge.Session.PublicInfo()))) continue;
             var item = new JsonObject();
             foreach (string field in new[] { "operation_id", "status", "submitted_utc", "document_id", "profile_name", "handle", "delta", "start", "end", "kind", "name" })
                 item[field] = record[field]?.DeepClone();
@@ -118,10 +120,12 @@ public sealed partial class ProfilePlans(IBridgeClient bridge, string? journalFo
         return recent;
     }
 
-    public async Task<JsonObject> ReconcileAsync(string operationId, CancellationToken ct)
+    public async Task<JsonObject> ReconcileAsync(string operationId, CancellationToken ct, string? documentId = null)
     {
         if (!Guid.TryParseExact(operationId, "N", out _)) throw new ArgumentException("Mã thao tác không hợp lệ.");
         var plan = JsonData.Object(File.ReadAllText(Path.Combine(_folder, operationId + ".json")));
+        if (documentId != null && plan.Text("document_id") != documentId)
+            throw new InvalidOperationException("Không thể đối soát thao tác thuộc bản vẽ khác.");
         AssertSession(plan);
         try
         {

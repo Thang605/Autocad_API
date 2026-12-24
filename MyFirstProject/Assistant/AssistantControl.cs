@@ -39,10 +39,12 @@ public sealed partial class AssistantControl : UserControl
         try
         {
             var settings = AssistantSettings.Load(_settingsPath);
+            _usesAntigravity = settings.Provider == "antigravity";
             ShowReasoningEffort(settings.ReasoningEffort);
             _voiceEnabled = settings.Voice.Enabled;
             SetVoiceState("idle");
-            _status.Text = settings.Endpoint.Length == 0 ? "Chưa cấu hình AI. Có thể kết nối để đọc ngữ cảnh." :
+            _status.Text = _usesAntigravity ? "AI: Antigravity — bấm Kết nối để chọn bản vẽ hiện hành." :
+                settings.Endpoint.Length == 0 ? "Chưa cấu hình AI. Có thể kết nối để đọc ngữ cảnh." :
                 "AI: " + settings.Model + " — bấm Kết nối để chọn bản vẽ hiện hành.";
         }
         catch (Exception ex) { _status.Text = "Lỗi cấu hình: " + ex.Message; }
@@ -80,6 +82,7 @@ public sealed partial class AssistantControl : UserControl
     private void HandleMessage(JsonObject item)
     {
         string type = item.Text("type");
+        if (type == "acp_permission") { AskOnce(item); return; }
         if (type == "voice") { SetVoiceState(item.Text("state")); return; }
         if (type == "transcript") { Append("Bạn (giọng nói)", item.Text("text")); return; }
         if (type == "busy") { SetBusy(item["value"]?.GetValue<bool>() == true); return; }
@@ -111,6 +114,20 @@ public sealed partial class AssistantControl : UserControl
         }
         else Append(type == "message" ? "Trợ lý" : "Trạng thái", item.Text("text"));
         if (type == "disconnected") { _hasPlan = false; SetVoiceState("idle"); SetBusy(false); }
+    }
+
+    private async void AskOnce(JsonObject item)
+    {
+        var origin = _process;
+        if (origin == null || !_busy || IsDisposed) return;
+        bool allow = MessageBox.Show(this,
+            "Antigravity đề nghị dùng công cụ:\n\n" + item.Text("text") +
+            "\n\nCho phép một lần? Đây không phải là thao tác duyệt ghi bản vẽ.",
+            "Quyền sử dụng công cụ Civil 3D", MessageBoxButtons.YesNo, MessageBoxIcon.Question,
+            MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+        if (IsDisposed || origin != _process || !_busy) return;
+        try { await origin.SendAsync(new() { ["action"] = "acp_permission", ["id"] = item.Text("id"), ["allow"] = allow }); }
+        catch (Exception) { if (!IsDisposed) Append("Lỗi", "Không gửi được quyết định cấp quyền. Hãy kết nối lại."); }
     }
 
     private void ShowContext(JsonObject context)
@@ -175,7 +192,7 @@ public sealed partial class AssistantControl : UserControl
     {
         _busy = busy; UseWaitCursor = busy;
         _send.Enabled = !busy && !_hasPlan; _refresh.Enabled = !busy; _reconnect.Enabled = !busy;
-        _configureButton.Enabled = !busy; _reconcile.Enabled = !busy;
+        _configureButton.Enabled = !busy; _reconcile.Enabled = !busy && !_hasPlan;
         _approve.Enabled = !busy && _hasPlan; _reject.Enabled = !busy && _hasPlan;
         _stop.Enabled = busy; _input.ReadOnly = busy || _hasPlan;
         UpdateVoiceButton();

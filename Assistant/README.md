@@ -35,7 +35,16 @@ Output Codex:
 
 Build chỉ tạo artifact cục bộ. Không tự nạp DLL, đổi cấu hình MCP toàn cục, push hay tích hợp vào master.
 
-## Thiết lập và sử dụng
+## Antigravity – Đăng nhập Google (Windows)
+
+- Dùng CLI Windows chính thức tại `%LOCALAPPDATA%\agy\bin\agy.exe`. Cài theo [hướng dẫn của Google](https://antigravity.google/docs/getting-started). Không cần đưa CLI vào PATH. Plugin gọi `agy login --status`, `agy login` và `agy acp`, không đọc kho thông tin đăng nhập.
+- Nạp bản plugin mới khi phù hợp, mở `CT_Cau_Hinh_Tro_Ly_AI` → **Giao thức** → **Antigravity – Đăng nhập Google** → **Kiểm tra đăng nhập**. Chỉ bấm **Đăng nhập Google** nếu chưa đăng nhập. Chọn **Lưu và mở trợ lý**. Để trống Assistant Host để dùng bản đóng gói cùng plugin. Chọn lại giao thức cũ nếu muốn dùng API; không tự chuyển sang API trả phí khi CLI lỗi.
+- Bật `AT_Khoi_Dong_Mcp_Bridge` ở **ReadOnly** để thử, chọn đúng bản vẽ rồi **Kết nối lại**. Hỏi “Đang chọn những đối tượng nào?” hoặc chọn một Profile rồi hỏi “Đọc Profile đang chọn, cho biết số PVI, không chỉnh sửa”. Khi CLI hỏi dùng công cụ, kiểm tra tên trước khi cho phép **một lần**. Đây không phải là nút **Duyệt thay đổi**. Chỉ duyệt ghi sau khi kiểm tra bảng xem trước và quyền Bridge cho phép. **Dừng** không phải Undo.
+- Model và mức suy luận do CLI chọn, không lấy từ cấu hình HTTP. **Chờ AI** tính cả thời gian chờ cấp quyền; **Số bước tối đa** giới hạn số lần gọi công cụ Civil 3D mỗi lượt, không phải hạn mức tài khoản. Thao tác gửi chat/giọng nói gửi nội dung, ngữ cảnh và dữ liệu công cụ tới Antigravity; áp dụng hạn mức, xử lý dữ liệu và lịch sử phiên của CLI. Không gửi dữ liệu chưa được phép chia sẻ.
+- ACP chạy theo từng phiên, dùng MCP `civil3d_preview` qua stdio và đường ống cục bộ của người dùng. Công cụ ghi và chọn phiên không được công bố hoặc chấp nhận qua đầu nối này. Không dùng `--dangerously-skip-permissions`, không thay đổi cấu hình MCP toàn máy. Quy tắc quyền và công cụ đã được cho phép ở CLI là phạm vi độc lập; không cấp quyền tự động cho máy chủ khác có thể ghi bản vẽ.
+- Kiểm thử mặc định: `dotnet run --project tests/AssistantChecks/AssistantChecks.csproj -c Debug` (ACP giả lập). Kiểm tra có dùng hạn mức, chỉ khi được phép: thêm `-- --real-acp <đường-dẫn-host>` cho một tin nhắn thật hoặc `-- --real-acp-profile <đường-dẫn-host>` để tự xác nhận đọc Profile giả qua terminal. Không mở DWG thật.
+
+## Thiết lập và sử dụng với API
 
 Sau khi người phụ trách tích hợp/nạp plugin vào Civil 3D:
 

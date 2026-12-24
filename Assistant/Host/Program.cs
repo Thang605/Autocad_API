@@ -7,6 +7,12 @@ using Microsoft.Extensions.Logging;
 string settingsPath = Option("--settings") ?? AssistantSettings.DefaultPath;
 try
 {
+    // Đầu nối ACP chỉ chuyển tiếp stdio, không đọc cấu hình, không tạo Bridge riêng.
+    if (args is ["--acp-tools", var pipe])
+    {
+        await AcpToolPipe.RelayAsync(pipe);
+        return;
+    }
     var settings = AssistantSettings.Load(settingsPath);
     settings.Validate(requireProvider: false);
     using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false };

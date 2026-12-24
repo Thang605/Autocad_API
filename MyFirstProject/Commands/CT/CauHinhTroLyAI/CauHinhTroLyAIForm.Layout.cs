@@ -1,11 +1,16 @@
 using System.Drawing;
 using System.Windows.Forms;
 using MyFirstProject.Shared.UI;
+using WinFormsLabel = System.Windows.Forms.Label;
 
 namespace MyFirstProject.Commands.CT.CauHinhTroLyAI;
 public partial class CauHinhTroLyAIForm
 {
     private TextBox _endpoint = null!, _model = null!, _keyVariable = null!, _roots = null!, _host = null!;
+    private const int AntigravityIndex = 1;
+    private ComboBox _provider = null!;
+    private FlowLayoutPanel _loginActions = null!;
+    private WinFormsLabel _loginStatus = null!;
     private NumericUpDown _steps = null!, _timeout = null!;
     private ComboBox _reasoning = null!;
     private CheckBox _voiceEnabled = null!, _speakReplies = null!;
@@ -25,7 +30,17 @@ public partial class CauHinhTroLyAIForm
         _reasoning = new() { AccessibleName = "Mức suy luận", DropDownStyle = ComboBoxStyle.DropDownList };
         _reasoning.Items.AddRange(["auto", "minimal", "low", "medium", "high", "xhigh", "max"]);
         _reasoning.SelectedIndex = 0;
-        var provider = new FieldGroup("1. Nhà cung cấp AI (Chat Completions tương thích OpenAI)", _tips)
+        _provider = new() { AccessibleName = "Giao thức nhà cung cấp", DropDownStyle = ComboBoxStyle.DropDownList };
+        _provider.Items.AddRange(["OpenAI tương thích (Chat Completions)",
+            "Antigravity – Đăng nhập Google"]);
+        _loginActions = BuildLoginActions();
+        _loginStatus = FormBuilder.Label("");
+        _loginStatus.AccessibleName = "Trạng thái đăng nhập Antigravity";
+        _provider.SelectedIndexChanged += (_, _) => UpdateProviderControls();
+        var provider = new FieldGroup("1. Nhà cung cấp AI", _tips)
+            .AddRow("Giao thức:", _provider, tooltip: "Antigravity dùng phiên Google của CLI, không cần API key.")
+            .AddFullRow(_loginActions)
+            .AddFullRow(_loginStatus)
             .AddRow("Endpoint đầy đủ:", _endpoint, tooltip: "Chỉ gọi khi gửi chat. Hỗ trợ HTTPS hoặc HTTP localhost.")
             .AddRow("Model:", _model).AddRow("Biến API key:", _keyVariable,
                 tooltip: "Chỉ lưu tên biến môi trường. Không nhập API key vào ô này.")
@@ -42,6 +57,18 @@ public partial class CauHinhTroLyAIForm
         save.Click += Save;
         AcceptButton = save; CancelButton = cancel;
         FormBuilder.BuildBody(this, FormBuilder.ButtonBar(save, cancel), provider.Box, BuildVoiceGroup().Box, library.Box, runtime.Box);
+    }
+
+    private FlowLayoutPanel BuildLoginActions()
+    {
+        var login = FormBuilder.ActionButton("Đăng nhập Google");
+        var check = FormBuilder.ActionButton("Kiểm tra đăng nhập");
+        login.TabIndex = 0; check.TabIndex = 1;
+        _tips.SetToolTip(login, "Mở Antigravity CLI để bạn đăng nhập bằng tài khoản Google.");
+        _tips.SetToolTip(check, "Chỉ kiểm tra phiên hiện tại, không mở đăng nhập.");
+        login.Click += LoginGoogle;
+        check.Click += CheckLoginAsync;
+        return FormBuilder.ButtonBar(login, check);
     }
 
     private FieldGroup BuildVoiceGroup()

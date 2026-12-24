@@ -1,9 +1,16 @@
 using Civil3D.Assistant;
 
+if (args is ["--fixture-acp"]) { await FixtureAcp.RunAsync(); return; }
+
 string root = Path.Combine(Path.GetTempPath(), "Civil3D-AssistantChecks-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(root);
 try
 {
+    if (args is ["--real-acp" or "--real-acp-profile", var exe])
+    {
+        await RealAcpChecks.Run(root, Path.GetFullPath(exe), args[0] == "--real-acp-profile");
+        return;
+    }
     if (args.Length == 2 && args[0] == "--real-provider")
     {
         await RealProviderChecks.Run(Path.Combine(root, "real-provider"), Path.GetFullPath(args[1]));
@@ -15,6 +22,7 @@ try
         Console.WriteLine($"RESULT: {Checks.Passed} local voice checks passed; no microphone, speaker, CAD or AI provider used.");
         return;
     }
+    await AntigravityChecks.Run(root);
     await PlanChecks.Run(root);
     await ProviderChecks.Run();
     await VoiceRuntimeChecks.Run();
