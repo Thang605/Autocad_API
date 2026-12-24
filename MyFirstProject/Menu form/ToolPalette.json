@@ -1250,6 +1250,81 @@
           "description": "Mở hộp thoại chọn đường dẫn và cấu hình tự động nạp lại DLL (NETRELOADUI)"
         }
       ]
+    },
+    {
+      "name": "AutoCAD — 10. Vẽ nhanh 2D",
+      "commands": [
+        {
+          "label": "[D1] Dim liên tục qua các điểm",
+          "command": "AT_Dim_Lien_Tuc",
+          "description": "Chọn lần lượt các điểm đo, Enter rồi đặt đường kích thước."
+        },
+        {
+          "label": "[D2] Dim toàn bộ Polyline",
+          "command": "AT_Dim_Polyline",
+          "description": "Đo các cạnh thẳng và chiều dài cung của Polyline 2D."
+        },
+        {
+          "label": "[D3] Dim theo đường quét",
+          "command": "AT_Dim_Theo_Duong_Quet",
+          "description": "Đặt đoạn quét qua các đối tượng đã chọn, đo các giao điểm theo thứ tự."
+        },
+        {
+          "label": "[OO] Offset liên tiếp",
+          "command": "AT_Offset_Lien_Tiep",
+          "description": "Chọn đường gốc và một điểm phía cần offset. Các bước được cộng dồn."
+        },
+        {
+          "label": "[XX] Vẽ tim giữa hai đường",
+          "command": "AT_Ve_Tim_Giua_Hai_Duong",
+          "description": "Chọn hai Line hoặc Polyline mở. Nối trung điểm theo chiều dài tương đối."
+        },
+        {
+          "label": "[HT] Hatch vật liệu",
+          "command": "AT_Hatch_Vat_Lieu",
+          "description": "Tô riêng các biên kín theo mẫu bê tông, đất hoặc đá."
+        },
+        {
+          "label": "[VC] Vẽ thép chủ và đai",
+          "command": "AT_Ve_Cot_Thep",
+          "description": "Chọn góc trái dưới tiết diện chữ nhật. Bố trí hai hàng thép và đai kín."
+        },
+        {
+          "label": "[RC] Vẽ mặt cắt chữ nhật",
+          "command": "AT_Ve_Mat_Cat_Chu_Nhat",
+          "description": "Chọn góc trái dưới để vẽ tiết diện và ghi kích thước rộng, cao."
+        },
+        {
+          "label": "[DD] Vẽ đường theo độ dốc",
+          "command": "AT_Ve_Duong_Doc",
+          "description": "Chọn điểm đầu, nhập chiều dài chiếu ngang và độ dốc theo hướng đi."
+        },
+        {
+          "label": "[CD] Ghi cao độ theo mốc",
+          "command": "AT_Ghi_Cao_Do",
+          "description": "Chọn mốc rồi chọn các điểm ghi cao độ theo chênh lệch Y trên bản vẽ."
+        },
+        {
+          "label": "[TL] Vẽ ký hiệu taluy",
+          "command": "AT_Ve_Ky_Hieu_Taluy",
+          "description": "Chọn đường đỉnh mái và một điểm phía chân để rải vạch dài, ngắn."
+        },
+        {
+          "label": "[NG] Vẽ ký hiệu ngắt đoạn",
+          "command": "AT_Ve_Ngat_Doan",
+          "description": "Chọn hai đầu đường ngắt để tạo nét gãy giữa đoạn, giữ nguyên cấu kiện."
+        },
+        {
+          "label": "[ML] Ghi chú vật liệu",
+          "command": "AT_Ghi_Chu_Vat_Lieu",
+          "description": "Chọn mẫu, chỉnh nội dung và chọn đầu mũi tên cùng vị trí ghi chú."
+        },
+        {
+          "label": "[CT] Phóng to chi tiết",
+          "command": "AT_Phong_To_Chi_Tiet",
+          "description": "Sao chép chi tiết từ điểm gốc đến vị trí mới, hiệu chỉnh chữ và Dim."
+        }
+      ]
     }
   ]
 }

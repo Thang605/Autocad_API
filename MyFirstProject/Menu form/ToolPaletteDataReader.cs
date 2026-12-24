@@ -511,6 +511,22 @@ namespace MyFirstProject
             Add(A9, "Tự động Build & nạp lại Code mới", "RELOAD", "Tải lại bản build Civil3D_Tools.dll mới nhất không cần tắt AutoCAD (NETRELOAD)");
             Add(A9, "Bảng điều khiển nạp lại DLL", "RELOADUI", "Mở hộp thoại chọn đường dẫn và cấu hình tự động nạp lại DLL (NETRELOADUI)");
 
+            const string A10 = "AutoCAD — 10. Vẽ nhanh 2D";
+            Add(A10, "[D1] Dim liên tục qua các điểm", "AT_Dim_Lien_Tuc", "Chọn lần lượt các điểm đo, Enter rồi đặt đường kích thước.");
+            Add(A10, "[D2] Dim toàn bộ Polyline", "AT_Dim_Polyline", "Đo các cạnh thẳng và chiều dài cung của Polyline 2D.");
+            Add(A10, "[D3] Dim theo đường quét", "AT_Dim_Theo_Duong_Quet", "Đặt đoạn quét qua các đối tượng đã chọn, đo các giao điểm theo thứ tự.");
+            Add(A10, "[OO] Offset liên tiếp", "AT_Offset_Lien_Tiep", "Chọn đường gốc và một điểm phía cần offset. Các bước được cộng dồn.");
+            Add(A10, "[XX] Vẽ tim giữa hai đường", "AT_Ve_Tim_Giua_Hai_Duong", "Chọn hai Line hoặc Polyline mở. Nối trung điểm theo chiều dài tương đối.");
+            Add(A10, "[HT] Hatch vật liệu", "AT_Hatch_Vat_Lieu", "Tô riêng các biên kín theo mẫu bê tông, đất hoặc đá.");
+            Add(A10, "[VC] Vẽ thép chủ và đai", "AT_Ve_Cot_Thep", "Chọn góc trái dưới tiết diện chữ nhật. Bố trí hai hàng thép và đai kín.");
+            Add(A10, "[RC] Vẽ mặt cắt chữ nhật", "AT_Ve_Mat_Cat_Chu_Nhat", "Chọn góc trái dưới để vẽ tiết diện và ghi kích thước rộng, cao.");
+            Add(A10, "[DD] Vẽ đường theo độ dốc", "AT_Ve_Duong_Doc", "Chọn điểm đầu, nhập chiều dài chiếu ngang và độ dốc theo hướng đi.");
+            Add(A10, "[CD] Ghi cao độ theo mốc", "AT_Ghi_Cao_Do", "Chọn mốc rồi chọn các điểm ghi cao độ theo chênh lệch Y trên bản vẽ.");
+            Add(A10, "[TL] Vẽ ký hiệu taluy", "AT_Ve_Ky_Hieu_Taluy", "Chọn đường đỉnh mái và một điểm phía chân để rải vạch dài, ngắn.");
+            Add(A10, "[NG] Vẽ ký hiệu ngắt đoạn", "AT_Ve_Ngat_Doan", "Chọn hai đầu đường ngắt để tạo nét gãy giữa đoạn, giữ nguyên cấu kiện.");
+            Add(A10, "[ML] Ghi chú vật liệu", "AT_Ghi_Chu_Vat_Lieu", "Chọn mẫu, chỉnh nội dung và chọn đầu mũi tên cùng vị trí ghi chú.");
+            Add(A10, "[CT] Phóng to chi tiết", "AT_Phong_To_Chi_Tiet", "Sao chép chi tiết từ điểm gốc đến vị trí mới, hiệu chỉnh chữ và Dim.");
+
             return list;
         }
     }

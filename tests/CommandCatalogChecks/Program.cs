@@ -33,7 +33,8 @@ internal static class Program
         ("A6", "AutoCAD \u2014 6. Viewport, Layout & Xoay"),
         ("A7", "AutoCAD \u2014 7. Quản lý Xref"),
         ("A8", "AutoCAD \u2014 8. Bảng biểu, Xuất dữ liệu & In ấn"),
-        ("A9", "AutoCAD \u2014 9. Hệ thống, Palette & Nạp lại Code")
+        ("A9", "AutoCAD \u2014 9. Hệ thống, Palette & Nạp lại Code"),
+        ("A10", "AutoCAD \u2014 10. Vẽ nhanh 2D")
     };
 
     private static readonly HashSet<string> MyFirstProjectAllowlist = new(StringComparer.Ordinal)
@@ -264,7 +265,7 @@ internal static class Program
         // 6. Prefix-to-group consistency with explicit documented legacy exceptions
         var categoryToGroup = CanonicalGroups.ToDictionary(g => g.CategoryName, g => g.GroupCode, StringComparer.Ordinal);
         Check(defaultCatOrder.SequenceEqual(CanonicalGroups.Select(g => g.CategoryName), StringComparer.Ordinal),
-            "all 19 canonical categories (C1..C10, A1..A9) present in canonical order");
+            "all 20 canonical categories (C1..C10, A1..A10) present in canonical order");
 
         var groupViolations = new List<string>();
         var seenLegacyExceptions = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
@@ -294,7 +295,7 @@ internal static class Program
                 "C4" or "C5" => item.Command.StartsWith("CTS_", StringComparison.Ordinal),
                 "C6" => item.Command.StartsWith("CTT_", StringComparison.Ordinal),
                 "C7" or "C8" or "C9" or "C10" => item.Command.StartsWith("CT_", StringComparison.Ordinal),
-                "A1" or "A2" or "A3" or "A4" or "A5" or "A6" or "A7" or "A8" or "A9"
+                "A1" or "A2" or "A3" or "A4" or "A5" or "A6" or "A7" or "A8" or "A9" or "A10"
                     => item.Command.StartsWith("AT_", StringComparison.Ordinal),
                 _ => false
             };
@@ -305,7 +306,7 @@ internal static class Program
             }
         }
         Check(groupViolations.Count == 0,
-            "prefix-to-group consistency across C1..C10 and A1..A9" +
+            "prefix-to-group consistency across C1..C10 and A1..A10" +
             (groupViolations.Count > 0 ? $" -> {string.Join("; ", groupViolations)}" : ""));
 
         var staleExceptions = new List<string>();

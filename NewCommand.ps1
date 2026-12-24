@@ -28,7 +28,7 @@
     Tên gốc cho class/thư mục (mặc định: bỏ tiền tố và dấu gạch dưới của Name, ví dụ TaoMatPhangTuFeatureline).
 
 .PARAMETER Group
-    Nhóm Tool Palette: C1..C10 (Civil), A1..A9 (AutoCAD). Mặc định suy ra từ tiền tố:
+    Nhóm Tool Palette: C1..C10 (Civil), A1..A10 (AutoCAD). Mặc định suy ra từ tiền tố:
     CTA→C1, CTP→C2, CTC→C3, CTS→C4, CTT→C6. Tiền tố AT_/CT_ bắt buộc chỉ định khi dùng -Register.
 
 .PARAMETER Register
@@ -50,7 +50,7 @@ param(
     [string]$Description = "",
     [string]$BaseName = "",
     [ValidateSet("", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10",
-                 "A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9")]
+                 "A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "A10")]
     [string]$Group = "",
     [switch]$Register,
     [switch]$Force
@@ -493,6 +493,7 @@ $groupCategoryMap = [ordered]@{
     "A7"  = "AutoCAD $emDash 7. Quản lý Xref"
     "A8"  = "AutoCAD $emDash 8. Bảng biểu, Xuất dữ liệu & In ấn"
     "A9"  = "AutoCAD $emDash 9. Hệ thống, Palette & Nạp lại Code"
+    "A10" = "AutoCAD $emDash 10. Vẽ nhanh 2D"
 }
 
 $titleArg = ConvertTo-CSharpString $Title
@@ -563,7 +564,7 @@ $paletteLine = "Add(<Nhom>, `"$titleArg`", `"$Name`", `"$descArg`");"
 
 if ($Register -and -not [string]::IsNullOrWhiteSpace($Group)) {
     if (-not $groupCategoryMap.Contains($Group)) {
-        throw "Nhóm '$Group' không nằm trong danh sách 19 nhóm hợp lệ (C1..C10, A1..A9)."
+        throw "Nhóm '$Group' không nằm trong danh sách 20 nhóm hợp lệ (C1..C10, A1..A10)."
     }
 
     $readerTextNow = [System.Text.UTF8Encoding]::new($false, $true).GetString([System.IO.File]::ReadAllBytes($paletteFile)).TrimStart([char]0xFEFF)
@@ -584,7 +585,7 @@ if ($Register -and -not [string]::IsNullOrWhiteSpace($Group)) {
     }
 }
 else {
-    if ($Register) { Write-Warning "Tiền tố $prefix chưa có nhóm mặc định - chạy lại với -Group (C1..C10 / A1..A9) hoặc thêm tay:" }
+    if ($Register) { Write-Warning "Tiền tố $prefix chưa có nhóm mặc định - chạy lại với -Group (C1..C10 / A1..A10) hoặc thêm tay:" }
     else { Write-Host "Chưa đăng ký Palette (thêm -Register để tự chèn). Dòng cần thêm:" -ForegroundColor Yellow }
     Write-Host "  ToolPaletteDataReader.cs : $paletteLine"
 }
