@@ -1,4 +1,8 @@
-# Trợ lý AI và MCP Civil 3D
+# Trợ lý AI trong Civil 3D (bản cũ, không còn đóng gói)
+
+> **Cách dùng hiện tại:** nhập yêu cầu trực tiếp trong Antigravity. Trong Civil 3D, chạy `AT_Khoi_Dong_Mcp_Bridge`, chọn **Chỉ đọc (ReadOnly)** và đóng hộp thoại. Xem [hướng dẫn MCP](../docs/MCP_CIVIL3D_2027.md). Không cần chạy Assistant Host hay Antigravity CLI. Các hướng dẫn bên dưới chỉ mô tả bản cũ, không áp dụng cho plugin hiện tại.
+
+## Ghi chú lịch sử
 
 Bản triển khai cung cấp tab **Trợ lý AI** cạnh tab Commands, bộ điều phối AI ngoài tiến trình CAD và MCP server stdio của dự án. Có luồng thực thi hoàn chỉnh cho dịch cao độ Profile FG: đọc ngữ cảnh → lập kế hoạch → duyệt → ghi → đọc lại mọi PVI.
 

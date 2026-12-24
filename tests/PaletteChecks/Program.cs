@@ -38,6 +38,39 @@ internal static class Program
 
     private static void VerifyPalette()
     {
+        var defaults = ToolPaletteDataReader.GetDefaultCommands();
+        const string bridge = "AT_Khoi_Dong_Mcp_Bridge";
+        const string retired = "CT_Cau_Hinh_Tro_Ly_AI";
+        Check(defaults.Count(c => c.Command == bridge) == 1, "Giữ một lệnh MCP Bridge trong bảng mặc định");
+        Check(!defaults.Any(c => c.Command == retired), "Bỏ cấu hình trợ lý AI khỏi bảng mặc định");
+        var migrated = new ToolPaletteControl(_ => { });
+        var oldList = new List<PaletteCommandInfo>
+        {
+            new() { Category = "Cũ", Label = "Cấu hình trợ lý", Command = retired.ToLowerInvariant() },
+            new() { Category = "Kết nối", Label = "MCP Bridge", Command = bridge }
+        };
+        var tmp = Directory.CreateTempSubdirectory("PaletteChecks-");
+        try
+        {
+            string json = Path.Combine(tmp.FullName, "legacy.json");
+            ToolPaletteDataReader.WriteToJson(json, oldList);
+            var fromJson = ToolPaletteDataReader.ReadFromJson(json);
+            migrated.LoadCommands(fromJson);
+            Check(fromJson.Count == 1 && VisibleCommands(migrated).SequenceEqual(new[] { bridge }),
+                  "Đếm đúng số lệnh còn dùng và giữ Bridge trong bảng cũ");
+            ToolPaletteDataReader.WriteToJson(json, new List<PaletteCommandInfo> { oldList[0] });
+            Check(ToolPaletteDataReader.ReadFromJson(json).Count == 0,
+                  "Cho phép nạp danh sách dự phòng nếu JSON chỉ có lệnh đã gỡ");
+            string excel = Path.Combine(tmp.FullName, "legacy.xlsx");
+            using var workbook = new ClosedXML.Excel.XLWorkbook();
+            var sheet = workbook.AddWorksheet("Commands");
+            sheet.Cell(2, 3).Value = retired;
+            workbook.SaveAs(excel);
+            Check(ToolPaletteDataReader.ReadFromExcel(excel).Count == 0,
+                  "Cho phép nạp danh sách dự phòng nếu Excel chỉ có lệnh đã gỡ");
+        }
+        finally { tmp.Delete(recursive: true); }
+
         var executed = new List<string>();
         var control = new ToolPaletteControl(executed.Add);
         var commands = new List<PaletteCommandInfo>

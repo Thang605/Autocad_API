@@ -1,5 +1,9 @@
 # Antigravity ↔ Civil 3D 2027: vận hành MCP an toàn
 
+Dùng cửa sổ chat **Antigravity** để gửi yêu cầu trực tiếp qua `autocad-mcp` đến MCP Bridge. Plugin không còn tab Trợ lý AI, lệnh cấu hình trợ lý hay tiến trình Assistant Host. Không cần cài Antigravity CLI hoặc nhập khóa API vào Civil 3D. Nếu đang dùng bản cũ, bắt đầu phiên Civil 3D mới và chỉ nạp bản DLL mới để tránh giữ lại lệnh đã đăng ký.
+
+Khi gặp `403 readonly_required`, bộ kết nối đang yêu cầu chỉ đọc nhưng Bridge không ở `ReadOnly`. Chọn **Chỉ đọc** trong `AT_Khoi_Dong_Mcp_Bridge` ở đúng phiên và đóng hộp thoại. Chế độ này chỉ cho phép đọc; muốn ghi cần duyệt riêng phạm vi trên bản thử và thực hiện quy trình ở mục 4.
+
 ## 1. Đầu ca: chỉ đọc
 
 1. Chạy Civil 3D 2027 với cùng tài khoản Windows chạy Antigravity. Khi nghiệm thu, dùng **phiên riêng chỉ mở bản sao TEST**. Không chuyển bản vẽ, sửa đối tượng hoặc chạy song song một lệnh khác trong lúc kiểm thử.

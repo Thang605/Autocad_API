@@ -800,11 +800,6 @@
           "description": "Quét và so sánh Property Set của các đối tượng trong bản vẽ, phân nhóm giống/khác nhau, đối chiếu mẫu và xuất Excel"
         },
         {
-          "label": "Cấu hình trợ lý AI",
-          "command": "CT_Cau_Hinh_Tro_Ly_AI",
-          "description": "Cấu hình nhà cung cấp AI và thư viện tài liệu của trợ lý Civil 3D"
-        },
-        {
           "label": "Thiết kế tuyến tự động",
           "command": "CT_Thiet_Ke_Tuyen_Tu_Dong",
           "description": "Chạy liên tiếp 7 bước theo tuyến, kiểm tra và tiếp tục từ mốc đã lưu."

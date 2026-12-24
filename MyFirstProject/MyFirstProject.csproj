@@ -104,14 +104,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="../Assistant/Core/AssistantSettings.cs" Link="Assistant/AssistantSettings.cs" />
-    <Compile Include="../Assistant/Core/AntigravityCli.cs" Link="Assistant/AntigravityCli.cs" />
-    <Compile Include="../Assistant/Core/VoiceSettings.cs" Link="Assistant/VoiceSettings.cs" />
-    <Compile Include="../Assistant/Core/JsonData.cs" Link="Assistant/JsonData.cs" />
-    <Compile Include="../Assistant/Core/ProfileRedrawRules.cs" Link="Assistant/ProfileRedrawRules.cs" />
-    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
-      <_Parameter1>Civil3DAssistantHost</_Parameter1>
-      <_Parameter2>$(CadBuildRoot)MyFirstProject/bin/$(Configuration)/AssistantHost/Civil3D.Assistant.Host.exe</_Parameter2>
-    </AssemblyAttribute>
+    <!-- Chỉ dùng hai thư viện dữ liệu của Bridge, không biên dịch giao diện chat và cấu hình cũ. -->
+    <Compile Remove="Assistant/**/*.cs;Commands/CT/CauHinhTroLyAI/**/*.cs" />
+    <Compile Include="../Assistant/Core/JsonData.cs" Link="Shared/Mcp/JsonData.cs" />
+    <Compile Include="../Assistant/Core/ProfileRedrawRules.cs" Link="Shared/Civil/ProfileRedrawRules.cs" />
   </ItemGroup>
 </Project>

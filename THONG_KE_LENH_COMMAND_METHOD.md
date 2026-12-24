@@ -1,5 +1,7 @@
 # THỐNG KÊ LỆNH `[CommandMethod]` TRONG DỰ ÁN
 
+> **Bản kiểm kê lịch sử:** số lượng dưới đây phản ánh thời điểm kiểm kê, không phải bản hiện hành. Bản chuyển sang Antigravity trực tiếp đã bỏ lệnh cấu hình trợ lý AI. Dùng `AT_Khoi_Dong_Mcp_Bridge` để quản lý kết nối.
+
 ## Tổng quan (Đã kiểm kê từ mã nguồn)
 - **Tổng số file `.cs` khai báo `[CommandMethod]`**: **138 file** (136 file trong `MyFirstProject`, 1 file trong `CAD_Reloader`, 1 file trong `NetReload`).
 - **Tổng số lệnh `[CommandMethod]` thực thi**: **231 lệnh** (**0** trùng lặp):
@@ -691,7 +693,7 @@
 | 1 | `Commands/AT/Gop3DSolid/AT_Gop_3D_Solid.Command.cs` | `AT_Gop_3D_Solid` |
 | 2 | `Commands/AT/KiemTraPropertySet/AT_Kiem_Tra_Property_Set_Giong_Nhau.Command.cs` | `AT_Kiem_Tra_Property_Set_Giong_Nhau` |
 | 3 | `Commands/AT/XuatSolidBodyRaIfc/AT_Xuat_Solid_Body_Ra_Ifc.Command.cs` | `AT_Xuat_Solid_Body_Ra_Ifc` |
-| 4 | `Commands/CT/CauHinhTroLyAI/CT_Cau_Hinh_Tro_Ly_AI.Command.cs` | `CT_Cau_Hinh_Tro_Ly_AI` |
+| 4 | Đã gỡ khỏi plugin | Cấu hình trợ lý AI (không còn đăng ký) |
 | 5 | `Commands/CTA/KiemTraTamNhin/CTA_Kiem_Tra_Tam_Nhin.Command.cs` | `CTA_Kiem_Tra_Tam_Nhin` |
 | 6 | `Commands/CTA/ZoomVeProfileView/CTA_Zoom_Ve_ProfileView.Command.cs` | `CTA_Zoom_Ve_ProfileView` |
 | 7 | `Commands/CTC/BatTatCorridorRegionPolyline/CTC_Bat_Tat_Corridor_Region_Polyline.Command.cs` | `CTC_Bat_Tat_Corridor_Region_Polyline` |

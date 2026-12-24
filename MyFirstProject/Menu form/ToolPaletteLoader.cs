@@ -458,7 +458,15 @@ namespace MyFirstProject
 
                     domain.SetData(PaletteSetDomainKey, sharedPs);
                 }
-                Assistant.AssistantPalette.Attach(_paletteSet!);
+                // Khi nạp lại, PaletteSet có thể vẫn giữ tab của phiên bản cũ.
+                const string legacyKey = "Civil3DTools.Assistant.Control";
+                if (domain.GetData(legacyKey) is System.Windows.Forms.Control legacy)
+                {
+                    for (int i = _paletteSet!.Count - 1; i >= 0; --i)
+                        if (_paletteSet[i].Name == "Trợ lý AI") _paletteSet.Remove(i);
+                    domain.SetData(legacyKey, null);
+                    if (!legacy.IsDisposed) legacy.Dispose();
+                }
             }
         }
 

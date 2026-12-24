@@ -62,6 +62,10 @@ namespace MyFirstProject
             Encoder = JavaScriptEncoder.Create(UnicodeRanges.All)
         };
 
+        // Lọc trước khi chọn nguồn dự phòng, không sửa bảng JSON/Excel riêng của người dùng.
+        private static bool IsRetiredCommand(string command) =>
+            string.Equals(command, "CT_Cau_Hinh_Tro_Ly_AI", StringComparison.OrdinalIgnoreCase);
+
         /// <summary>
         /// Đọc danh sách lệnh từ file ToolPalette.json
         /// </summary>
@@ -84,7 +88,7 @@ namespace MyFirstProject
                 {
                     string commandName = (cmd.Command ?? "").Trim();
                     string label = (cmd.Label ?? "").Trim();
-                    if (string.IsNullOrEmpty(label) && string.IsNullOrEmpty(commandName))
+                    if (IsRetiredCommand(commandName) || (string.IsNullOrEmpty(label) && string.IsNullOrEmpty(commandName)))
                         continue;
 
                     result.Add(new PaletteCommandInfo
@@ -165,7 +169,7 @@ namespace MyFirstProject
                     var desc = ws.Cell(r, 3).GetString().Trim();
                     var video = ws.Cell(r, 4).GetString().Trim();
 
-                    if (string.IsNullOrEmpty(label) && string.IsNullOrEmpty(command))
+                    if (IsRetiredCommand(command) || (string.IsNullOrEmpty(label) && string.IsNullOrEmpty(command)))
                         continue;
 
                     result.Add(new PaletteCommandInfo
@@ -199,7 +203,7 @@ namespace MyFirstProject
                 if (!string.IsNullOrEmpty(cat))
                     currentCategory = cat;
 
-                if (string.IsNullOrEmpty(label) && string.IsNullOrEmpty(command))
+                if (IsRetiredCommand(command) || (string.IsNullOrEmpty(label) && string.IsNullOrEmpty(command)))
                     continue;
 
                 result.Add(new PaletteCommandInfo
@@ -407,7 +411,6 @@ namespace MyFirstProject
             Add(C10, "Xem thông tin khối 3D Solid", "AT_Solid_Show_Info", "Đọc và hiển thị thông tin thể tích, diện tích và thuộc tính của 3D Solid");
             Add(C10, "Tra cứu thông tin đối tượng Civil 3D", "CT_Thong_Tin_Doi_Tuong", "Tra cứu nhanh thông số hình học và thuộc tính đối tượng Civil 3D");
             Add(C10, "Kiểm tra đối tượng có Property Set giống nhau", "AT_Kiem_Tra_Property_Set_Giong_Nhau", "Quét và so sánh Property Set của các đối tượng trong bản vẽ, phân nhóm giống/khác nhau, đối chiếu mẫu và xuất Excel");
-            Add(C10, "Cấu hình trợ lý AI", "CT_Cau_Hinh_Tro_Ly_AI", "Cấu hình nhà cung cấp AI và thư viện tài liệu của trợ lý Civil 3D");
             Add(C10, "Tạo hồ sơ công trình", "CT_Tao_Cong_Trinh", "Xem trước cây hồ sơ và sao chép tệp đầu vào, không ghi đè dữ liệu đã có.");
             Add(C10, "Tổng hợp Data Shortcuts", "CT_Tong_Hop_Data_Shortcuts", "Chọn các đối tượng Civil 3D từ DWG nguồn để lập bản tổng hợp tham chiếu.");
             Add(C10, "Thiết kế tuyến tự động", "CT_Thiet_Ke_Tuyen_Tu_Dong", "Chạy liên tiếp 7 bước theo tuyến, kiểm tra và tiếp tục từ mốc đã lưu.");

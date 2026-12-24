@@ -43,16 +43,13 @@ $buildRoot = $repoRoot
 $projectDir = "$repoRoot\MyFirstProject"
 $csproj = "$projectDir\MyFirstProject.csproj"
 
-# Build the out-of-process AI/MCP host separately from the CAD plugin.
-$assistantProject = Join-Path $repoRoot 'Assistant/Host/Civil3D.Assistant.Host.csproj'
 $binDebugDir = Join-Path $buildRoot 'MyFirstProject/bin/Debug'
 $extraBuildArgs = @()
 if ($SideBySide) {
-    # Gói độc lập khi Civil 3D đang dùng AssistantHost. Không thay bản chạy hoặc đích RELOAD.
-    $binDebugDir = Join-Path $binDebugDir ('Assistant_' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
+    # Tạo gói plugin độc lập, không thay bản chạy hoặc đích RELOAD.
+    $binDebugDir = Join-Path $binDebugDir ('Civil3D_' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
     $extraBuildArgs += "/p:OutputPath=$binDebugDir"
 }
-$assistantOutput = Join-Path $binDebugDir 'AssistantHost'
 
 # Chỉ áp dụng trong lúc chạy dotnet, kể cả khi gọi trực tiếp từ PowerShell.
 $previousEnvironment = @{}
@@ -61,9 +58,6 @@ try {
         $previousEnvironment[$key] = [Environment]::GetEnvironmentVariable($key)
         [Environment]::SetEnvironmentVariable($key, $buildEnvironment[$key])
     }
-
-    & $dotnetExe publish $assistantProject -c Debug --no-self-contained -o $assistantOutput "/p:CadBuildRoot=$buildRoot" /nowarn:NU1510
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
     # Generate unique assembly name
     $randomName = [System.IO.Path]::GetRandomFileName().Replace(".", "")
@@ -79,10 +73,8 @@ try {
 if ($LASTEXITCODE -eq 0) {
     if ($SideBySide) {
         $plugin = Join-Path $binDebugDir "$uniqueAssemblyName.dll"
-        $hostExe = Join-Path $assistantOutput 'Civil3D.Assistant.Host.exe'
-        if (!(Test-Path -LiteralPath $plugin) -or !(Test-Path -LiteralPath $hostExe)) { throw 'Missing side-by-side output' }
+        if (!(Test-Path -LiteralPath $plugin)) { throw 'Missing side-by-side output' }
         Write-Output "PLUGIN=$plugin"
-        Write-Output "ASSISTANT=$hostExe"
         exit 0
     }
     $dllPath = "$binDebugDir\$uniqueAssemblyName.dll"

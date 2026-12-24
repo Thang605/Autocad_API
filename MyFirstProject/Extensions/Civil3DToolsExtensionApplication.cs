@@ -53,7 +53,6 @@ namespace Civil3DCsharp
             if (MyFirstProject.Commands.CT.ChuyenNtd.NtdDrawing.IsChild) return;
             if (MyFirstProject.Commands.CT.TongHopDataShortcuts.TongHopDataShortcutsService.IsChild) return;
             MyFirstProject.McpBridgeRibbon.Unregister();
-            MyFirstProject.Assistant.AssistantPalette.Stop();
             MyFirstProject.Shared.Civil.ZoomContextMenuManager.Unregister();
             MyFirstProject.Civil_Tool_2.FeatureLineDynamicSyncManager.Stop();
             AT_McpBridgeServer.StopBridge();
