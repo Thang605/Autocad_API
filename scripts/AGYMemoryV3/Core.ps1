@@ -28,10 +28,71 @@ function Get-LocalConfig {
     $scope=Read-ProjectBinding $StateV2 $box
     return [pscustomobject]@{Device=$pc;Box=$box;Scope=$scope;Root=(Join-Path $box '00_AI_MEMORY\Autocad_2026_API')}
 }
+# Chỉ xuất mã cố định, không ghi nội dung lỗi, phản hồi CLI hay giá trị biến môi trường.
+function Get-IdentityFailure($Record){
+    $known='InvalidId','EnvironmentProject','CliPath','CliStart','CliFailed','EmptyResponse',
+        'InvalidJson','MissingMetadata','ProjectMismatch','ChildSession','RootMismatch',
+        'WorkspaceCount','WorkspaceMismatch','ScopeRejected','ProjectMissing','RootMissing',
+        'DepthMissing','CliContext','CliDenied'
+    foreach($name in $known){if($Record.Exception.Message -ceq "AGY3:$name"){return $name}}
+    return 'Unknown'
+}
+function ConvertFrom-IdentityResult([string]$Json,[int]$Code){
+    if($Code -ne 0){throw 'AGY3:CliFailed'}
+    if([string]::IsNullOrWhiteSpace($Json)){throw 'AGY3:EmptyResponse'}
+    if(!$Json.TrimStart().StartsWith('{')){throw 'AGY3:InvalidJson'}
+    try{$obj=ConvertFrom-Json -InputObject $Json -ErrorAction Stop}catch{throw 'AGY3:InvalidJson'}
+    $item=$obj.response.conversationMetadata.metadata
+    if($obj.response -isnot [pscustomobject] -or $obj.response.conversationMetadata -isnot [pscustomobject] -or
+       $item -isnot [pscustomobject]){throw 'AGY3:MissingMetadata'}
+    return $item
+}
+function Assert-IdentityScope($Meta,[string]$Id,$Scope){
+    # Test-AutocadScope V2 vẫn là điều kiện duy nhất để chấp nhận. Chỉ phân loại khi bị từ chối.
+    if(Test-AutocadScope $Meta $Id $Scope){return}
+    if($Meta.projectId -isnot [string] -or !$Meta.projectId){throw 'AGY3:ProjectMissing'}
+    if($Meta.projectId -cne $Scope.ProjectId){throw 'AGY3:ProjectMismatch'}
+    if($Meta.parentConversationId -or $Meta.nestingDepth -gt 0){throw 'AGY3:ChildSession'}
+    if($Meta.rootConversationId -isnot [string] -or !$Meta.rootConversationId){throw 'AGY3:RootMissing'}
+    if($Meta.rootConversationId -cne $Id){throw 'AGY3:RootMismatch'}
+    if($Meta.nestingDepth -isnot [int] -and $Meta.nestingDepth -isnot [long]){throw 'AGY3:DepthMissing'}
+    if($Meta.workspaces -isnot [array] -or $Meta.workspaces.Count -ne 1){throw 'AGY3:WorkspaceCount'}
+    if((ConvertFrom-WorkspaceUri $Meta.workspaces[0].workspaceFolderAbsoluteUri) -ine $Scope.Workspace){throw 'AGY3:WorkspaceMismatch'}
+    throw 'AGY3:ScopeRejected'
+}
+function Get-MetadataErrorCode([string]$Line){
+    if($Line -match 'permission denied|access is denied|not authorized|unauthenticated|forbidden|permissiondenied'){return 'CliDenied'}
+    if($Line -match 'not running (?:in|inside|under)|must be run (?:in|inside|under|from)|(?:missing|required|not set|not found|unset).{0,50}environment variable|environment variable.{0,50}(?:not set|missing|required|unset)'){return 'CliContext'}
+    return 'CliFailed'
+}
+function Read-SessionMetadata([string]$Id){
+    if($Id -cnotmatch $GuidPattern){throw 'AGY3:InvalidId'}
+    $cli=Join-Path $env:USERPROFILE '.gemini\antigravity\bin\agentapi.bat'
+    try{Assert-MemoryLocalPath $cli}catch{throw 'AGY3:CliPath'}
+    # Windows PowerShell 5.1 biến stderr của tiến trình con thành ErrorRecord.
+    # Phân biệt stderr và JSON; chỉ tin stdout khi CLI thoát thành công, đủ metadata.
+    $before=$ErrorActionPreference
+    try{
+        $ErrorActionPreference='Continue'
+        $lines=@(& $cli get-conversation-metadata $Id 2>&1)
+        $ok=$?; $exitCode=$LASTEXITCODE
+    }catch{throw 'AGY3:CliStart'}finally{$ErrorActionPreference=$before}
+    $failure='CliFailed'; $payload=[Collections.Generic.List[string]]::new()
+    foreach($line in $lines){
+        if($line -is [Management.Automation.ErrorRecord]){
+            $code=Get-MetadataErrorCode ([string]$line)
+            if($code -eq 'CliDenied' -or $failure -eq 'CliFailed'){$failure=$code}
+        }else{$payload.Add([string]$line)}
+    }
+    if($failure -ne 'CliFailed'){throw "AGY3:$failure"}
+    if(!$ok -or $null -eq $exitCode -or $exitCode -ne 0){throw 'AGY3:CliFailed'}
+    return ConvertFrom-IdentityResult ($payload -join "`n") $exitCode
+}
 function Assert-Session($Cfg,[string]$Id){
-    if($Id -cnotmatch $GuidPattern){throw 'Sai mã phiên.'}
-    if($env:ANTIGRAVITY_PROJECT_ID -and $env:ANTIGRAVITY_PROJECT_ID -cne $Cfg.Scope.ProjectId){throw 'Sai dự án.'}
-    if(!(Test-AutocadScope (Get-ChatIdentity $Id) $Id $Cfg.Scope)){throw 'Không xác minh được phiên chính.'}
+    if($Id -cnotmatch $GuidPattern){throw 'AGY3:InvalidId'}
+    if($env:ANTIGRAVITY_PROJECT_ID -and $env:ANTIGRAVITY_PROJECT_ID -cne $Cfg.Scope.ProjectId){throw 'AGY3:EnvironmentProject'}
+    $meta=Read-SessionMetadata $Id
+    Assert-IdentityScope $meta $Id $Cfg.Scope
 }
 function Open-SaveLock {
     $lockFile=Join-Path $StateV2 'run.lock'
@@ -118,4 +179,18 @@ function Test-OldSnapshot([string]$Path,[string]$SafeText){
     if($SafeText.Length -gt $prefix.Length -and $SafeText.Substring($prefix.Length) -cnotmatch '\A\r\n\r\n(?:Người dùng|AI): '){return $false}
     if(!$prefix.StartsWith('Người dùng: ',[StringComparison]::Ordinal)){return $false}
     return (Get-SafeDigest $Path) -ceq (Get-TextDigest $prefix)
+}
+
+function New-StopReport([string]$stage,[string]$reason,$context,$r){
+    $status=[ordered]@{LocalTime=(Get-Date).ToString('o');Status=$stage}
+    $status.Version='3.0.1'
+    if($stage -in 'Failed:Identity','Failed:IdentityRecheck'){
+        $status.Reason=$reason
+        $status.HasProject=$context.HasProject
+        $status.HasSession=$context.HasSession
+    }
+    if($stage -in 'Saved','Unchanged','Pending','Skip'){
+        $status.Messages=$r.Messages;$status.ReplyKept=$r.ReplyKept;$status.Filtered=$r.Filtered;$status.File=$r.File
+    }
+    return [pscustomobject]$status
 }

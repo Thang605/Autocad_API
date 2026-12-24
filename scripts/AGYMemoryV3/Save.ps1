@@ -1,10 +1,11 @@
 ﻿#requires -Version 5.1
 # Chỉ ghi kết quả cục bộ đã thu gọn. Không lưu payload của Antigravity.
 [CmdletBinding()]
-param([Parameter(Mandatory)][ValidateSet('Stop','Probe','Previous','Check')][string]$Mode)
+param([Parameter(Mandatory)][ValidateSet('Stop','Probe','Previous','Check','IdentityOnly')][string]$Mode)
 $ErrorActionPreference='Stop'
 $isHook=$Mode -in 'Stop','Probe'
-$stage='Input';$canReport=$false
+$stage='Input';$canReport=$false;$reason=$null;$r=$null
+$context=[ordered]@{HasProject=[bool]$env:ANTIGRAVITY_PROJECT_ID;HasSession=[bool]$env:ANTIGRAVITY_CONVERSATION_ID}
 try {
     $id=$env:ANTIGRAVITY_CONVERSATION_ID
     if($isHook){
@@ -25,12 +26,16 @@ try {
     $cfg=Get-LocalConfig
     if($isHook -and $eventData.workspacePaths[0].TrimEnd('\','/').Replace('/','\') -ine $cfg.Scope.Workspace){return}
     if($Mode -eq 'Check'){
-        [pscustomobject]@{Version='3.0';Device=$cfg.Device;Scope=$cfg.Scope.Workspace;Paused=[IO.File]::Exists("$PSScriptRoot\PAUSE")}
+        [pscustomobject]@{Version='3.0.1';Device=$cfg.Device;Scope=$cfg.Scope.Workspace;Paused=[IO.File]::Exists("$PSScriptRoot\PAUSE")}
         return
     }
     $canReport=$Mode -eq 'Stop'
     $stage='Identity'
     Assert-Session $cfg $id
+    if($Mode -eq 'IdentityOnly'){
+        [pscustomobject]@{Mode=$Mode;Status='Verified';Context=$context}
+        return
+    }
     $stage='Snapshot'
     $r=Save-ScopedTurn $cfg $id -PriorOnly:($Mode -in 'Previous','Probe') -Preview:($Mode -eq 'Probe')
     if(!$isHook){$r;return}
@@ -41,18 +46,19 @@ try {
     }
     $stage=$r.Status
 } catch {
+    if($stage -in 'Identity','Snapshot'){
+        $reason=Get-IdentityFailure $_
+        if($stage -eq 'Snapshot' -and $reason -ne 'Unknown'){$stage='IdentityRecheck'}
+    }
     if(!$isHook){throw}
-    if($Mode -eq 'Probe'){[Console]::Error.WriteLine('AGY3 PROBE failed: '+$stage);exit 1}
+    if($Mode -eq 'Probe'){[Console]::Error.WriteLine('AGY3 PROBE failed: '+$stage+' '+$reason);exit 1}
     $stage='Failed:'+ $stage
 } finally {
     if($canReport){
         try{
             $report=Join-Path $PSScriptRoot 'LastStop.json'
             $tmp=Join-Path $PSScriptRoot ([guid]::NewGuid().ToString('N')+'.tmp')
-            $status=[ordered]@{LocalTime=(Get-Date).ToString('o');Status=$stage}
-            if($stage -in 'Saved','Unchanged','Pending','Skip'){
-                $status.Messages=$r.Messages;$status.ReplyKept=$r.ReplyKept;$status.Filtered=$r.Filtered;$status.File=$r.File
-            }
+            $status=New-StopReport $stage $reason $context $r
             $null=Write-Once $tmp ($status|ConvertTo-Json -Compress)
             if(Test-MemoryEntry $report){Assert-MemoryLocalPath $report;[IO.File]::Replace($tmp,$report,[NullString]::Value)}else{[IO.File]::Move($tmp,$report)}
         }catch{[Console]::Error.WriteLine('AGY3: status unavailable')}

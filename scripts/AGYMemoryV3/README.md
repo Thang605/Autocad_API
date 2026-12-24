@@ -15,3 +15,12 @@
 - **Lịch sử V2:** trên từng máy nguồn, trong phiên chính đúng dự án, yêu cầu trợ lý chạy `& "$env:LOCALAPPDATA\AGYMemoryV3\ReviewV2.ps1"` để xem trước. Khi anh duyệt, thêm `-ConfirmLocal` để chỉ tạo dấu đối chiếu cho các bản khớp từng byte với toàn bộ hoặc phần đầu kết thúc đúng ranh giới tin nhắn của lịch sử đã lọc lại. Phiên hiện tại bỏ lượt đang chạy. Bản không khớp, thiếu nguồn hoặc không xác minh được giữ nguyên và không được đưa vào mục lục. Không chạy script này bằng PowerShell rời vì cần ngữ cảnh dự án của Antigravity. Việc nhắn trợ lý có chi phí riêng; bản thân script không gọi mô hình.
 - Muốn tạm dừng V3 trên một máy: tạo tệp trống `PAUSE` không đuôi trong `%LOCALAPPDATA%\AGYMemoryV3`. Đổi tên tệp đó để tiếp tục. Không cần tắt máy. Để gỡ hoạt động trên tất cả máy, tắt riêng `agy-memory-v3` trong cấu hình hook của dự án. Không xóa dữ liệu gốc hoặc thư mục V2.
 - [Test.ps1](Test.ps1) dùng dữ liệu giả trong thư mục kiểm thử tạm, kiểm tra cấu hình cục bộ, không ghi Dropbox thật. [Install.ps1](Install.ps1) với `-CheckOnly` kiểm tra trạng thái cài đặt. [Merge.ps1](Merge.ps1) bản cài với `-Preview` chỉ thống kê, không tạo trang mới.
+
+## Chẩn đoán bản 3.0.1
+
+Chạy [KIEM_TRA.cmd](KIEM_TRA.cmd) sau một lượt chat kết thúc bình thường. Dòng đầu là phiên bản cài đặt; xem cả **giờ và phiên bản báo cáo** bên dưới. Báo cáo cũ không có mã lý do. `Failed:Identity` dừng trước khi mở nhật ký, `Failed:IdentityRecheck` là lần kiểm tra sau đó. Cả hai đều không phát hành bản mới.
+
+- `CliPath`, `CliStart`: không kiểm tra được đường dẫn hoặc không chạy được công cụ metadata. `CliContext`: công cụ báo thiếu ngữ cảnh chạy; `CliDenied`: bị từ chối. `CliFailed`: công cụ không thành công, chưa đủ thông tin phân loại. Không sao chép biến môi trường, không đổi chính sách hay bỏ xác minh.
+- `EmptyResponse`, `InvalidJson`, `MissingMetadata`, `ProjectMissing`, `RootMissing`, `DepthMissing`: phản hồi rỗng, sai định dạng hoặc thiếu trường bắt buộc.
+- `InvalidId`, `EnvironmentProject`, `ProjectMismatch`, `RootMismatch`, `ChildSession`, `WorkspaceCount`, `WorkspaceMismatch`, `ScopeRejected`: kiểm tra đang dùng phiên chính trong đúng một thư mục dự án trên máy này. `Unknown` không cung cấp đủ dữ kiện để kết luận.
+- `HasProject` và `HasSession` chỉ cho biết có biến mã dự án và mã phiên trong môi trường hay không, không phải bằng chứng cấp quyền. Không ghi giá trị biến, nội dung chat, thông báo thô hoặc phản hồi CLI vào báo cáo. `-Mode IdentityOnly` xác minh phiên từ môi trường trợ lý mà không mở nhật ký hay lưu chat; không thay cho kết quả tự động.
