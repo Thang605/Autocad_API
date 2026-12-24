@@ -464,6 +464,8 @@ namespace MyFirstProject
             Add(A4, "Sao chép dãy đối tượng (Copy Array)", "AT_Copy_Array", "Sao chép và rải đều đối tượng theo khoảng cách hoặc số lượng");
             Add(A4, "Ghi kích thước đường cong (Dim Arc/Curve)", "AT_Dim_Duong_Cong", "Đo và ghi kích thước chiều dài cung cong cho Arc hoặc phân đoạn Polyline");
             Add(A4, "Gộp nhiều 3D Solid thành 1 khối", "AT_Gop_3D_Solid", "Gộp nhiều khối 3D Solid / Body thành 1 khối 3D Solid duy nhất (hoặc theo từng Layer), tối ưu cây nhị phân, dịch tọa độ VN-2000 và chống treo ACIS");
+            Add(A4, "Bố trí thép 2D ngang và dọc", "AT_Bo_Tri_Thep_2D", "Vẽ hai mặt cắt cấu kiện chữ nhật, thép chủ và đai, gắn dữ liệu thống kê.");
+            Add(A4, "Rải thép 2D theo thanh mẫu", "AT_Rai_Thep_2D", "Chọn đường tim thanh, rải điểm thép theo số lượng hoặc bước lớn nhất.");
 
             const string A5 = "AutoCAD — 5. Block & Thư viện mẫu";
             Add(A5, "Tạo Block riêng cho từng đối tượng", "AT_Tao_Block_Tung_Doi_Tuong", "Đóng gói từng đối tượng rời rạc thành một Block độc lập tại tâm của nó");
@@ -498,6 +500,7 @@ namespace MyFirstProject
             Add(A8, "In hàng loạt bản vẽ từ Model", "AT_In_Model_Hang_Loat", "Tự động nhận diện khung in bên Model, sắp xếp thứ tự và xuất PDF hàng loạt");
             Add(A8, "In hàng loạt bản vẽ theo Block khung tên", "AT_In_Ban_Ve_Theo_Block", "Quét các Block khung tên, đọc thuộc tính số hiệu bản vẽ và in PDF hàng loạt");
             Add(A8, "Xuất 3D Solid / Body ra file IFC", "AT_Xuat_Solid_Body_Ra_Ifc", "Xuất đối tượng 3D Solid, Body (kèm màu sắc & Property Sets) từ bản vẽ CAD sang định dạng BIM IFC4 / IFC2x3");
+            Add(A8, "Thống kê khối lượng cốt thép", "AT_Thong_Ke_Thep", "Lập bảng từ các mặt cắt đã bố trí, không tính trùng hai hình chiếu.");
 
             const string A9 = "AutoCAD — 9. Hệ thống, Palette & Nạp lại Code";
             Add(A9, "Mở bảng lệnh Tool Palette", "AT_Show_Palette", "Mở hoặc hiển thị lại bảng lệnh Tool Palette (SHOW_PALETTE)");

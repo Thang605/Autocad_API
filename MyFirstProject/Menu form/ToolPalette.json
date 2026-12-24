@@ -1043,6 +1043,16 @@
           "label": "Gộp nhiều 3D Solid thành 1 khối",
           "command": "AT_Gop_3D_Solid",
           "description": "Gộp nhiều khối 3D Solid / Body thành 1 khối 3D Solid duy nhất (hoặc theo từng Layer), tối ưu cây nhị phân, dịch tọa độ VN-2000 và chống treo ACIS"
+        },
+        {
+          "label": "Bố trí thép 2D ngang và dọc",
+          "command": "AT_Bo_Tri_Thep_2D",
+          "description": "Vẽ hai mặt cắt cấu kiện chữ nhật, thép chủ và đai, gắn dữ liệu thống kê."
+        },
+        {
+          "label": "Rải thép 2D theo thanh mẫu",
+          "command": "AT_Rai_Thep_2D",
+          "description": "Chọn đường tim thanh, rải điểm thép theo số lượng hoặc bước lớn nhất."
         }
       ]
     },
@@ -1193,6 +1203,11 @@
           "label": "Xuất 3D Solid / Body ra file IFC",
           "command": "AT_Xuat_Solid_Body_Ra_Ifc",
           "description": "Xuất đối tượng 3D Solid, Body (kèm màu sắc \u0026 Property Sets) từ bản vẽ CAD sang định dạng BIM IFC4 / IFC2x3"
+        },
+        {
+          "label": "Thống kê khối lượng cốt thép",
+          "command": "AT_Thong_Ke_Thep",
+          "description": "Lập bảng từ các mặt cắt đã bố trí, không tính trùng hai hình chiếu."
         }
       ]
     },
