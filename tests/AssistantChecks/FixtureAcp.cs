@@ -35,7 +35,8 @@ internal static class FixtureAcp
         await using var tools = new McpConnection(await McpClient.CreateAsync(transport), child);
         var schema = await tools.SchemasAsync(default);
         var names = schema.Select(entry => entry!["function"]!["name"]!.GetValue<string>()).ToArray();
-        Require(names.Length == 11 && !names.Contains("civil_apply_plan") && !names.Contains("civil_connect"));
+        Require(names.Length == 13 && names.Contains("civil_profile_catalog") && names.Contains("civil_plan_profile_redraw") &&
+            !names.Contains("civil_apply_plan") && !names.Contains("civil_connect"));
         Reply(create, new() { ["sessionId"] = "current" });
         int turns = 0;
         while (await Console.In.ReadLineAsync() is { } line)
@@ -75,7 +76,9 @@ internal static class FixtureAcp
                             ["options"] = JsonNode.Parse("""[{"optionId":"once","kind":"allow_once"},{"optionId":"all","kind":"allow_always"}]""") }
                     }.ToJsonString());
                     var outcome = (await Read())["result"]!["outcome"]!.AsObject();
-                    Require(turns == 1 && title == "Run mcp_civil3d_preview_civil_profile" ? outcome.Text("optionId") == "once" : outcome.Text("outcome") == "cancelled");
+                    bool shouldAllow = title == "Run mcp_civil3d_preview_civil_profile" &&
+                        (turns == 1 || text.Contains("Ghi nhớ phiên"));
+                    Require(shouldAllow ? outcome.Text("optionId") == "once" : outcome.Text("outcome") == "cancelled");
                 }
             }
             var forbidden = await tools.CallAsync("civil_apply_plan", new() { ["approved"] = true }, default);

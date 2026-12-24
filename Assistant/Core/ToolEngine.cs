@@ -33,6 +33,8 @@ public sealed class ToolEngine(IBridgeClient bridge, ProfilePlans plans, Library
         if (_documentId.Length == 0) throw new InvalidOperationException("Dùng civil_connect trước để chọn đúng phiên/bản vẽ.");
         if (name is "civil_plan_alignment" or "civil_plan_crossing_road" or "civil_plan_intersection")
             return await plans.PrepareRoadAsync(_documentId, name, args, ct);
+        if (name == "civil_plan_profile_redraw")
+            return await plans.PrepareRedrawAsync(_documentId, args, ct);
         if (name == "civil_plan_profile_shift")
             return await plans.PrepareAsync(_documentId, args.Text("handle"), args["delta"]!.GetValue<double>(),
                 args["start"]?.GetValue<double>(), args["end"]?.GetValue<double>(), ct);
@@ -51,6 +53,12 @@ public sealed class ToolEngine(IBridgeClient bridge, ProfilePlans plans, Library
         {
             bound["handle"] = args.Text("handle");
             return await bridge.RequestAsync("/assistant/profile", bound, ct);
+        }
+        if (name == "civil_profile_catalog")
+        {
+            bound["alignment_handle"] = args.Text("alignment_handle");
+            bound["alignment_name"] = args.Text("alignment_name");
+            return await bridge.RequestAsync("/assistant/profile-catalog", bound, ct);
         }
         if (name == "civil_inspect")
         {

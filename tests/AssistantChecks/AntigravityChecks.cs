@@ -97,5 +97,21 @@ internal static class AntigravityChecks
         try { await session.AskAsync("Cần đăng nhập", ct); throw new Exception("Thiếu lỗi đăng nhập"); }
         catch (InvalidOperationException ex)
         { Checks.That(ex.Message.Contains("đăng nhập", StringComparison.OrdinalIgnoreCase) && !ex.Message.Contains("sensitive"), "Lỗi ACP yêu cầu đăng nhập không lộ dữ liệu chẩn đoán"); }
+
+        int sessionPrompts = 0;
+        await using var remembered = new AntigravityConversation(settings, tools, e =>
+        {
+            if (e.Text("type") == "acp_permission")
+            {
+                sessionPrompts++;
+                active!.ResolvePermission(e.Text("id"), allow: true, allowSession: true);
+            }
+        }, Start);
+        active = remembered;
+        await remembered.AskAsync("Nâng trắc dọc", ct);
+        await remembered.DecideAsync(false, ct);
+        await remembered.AskAsync("Ghi nhớ phiên", ct);
+        await remembered.DecideAsync(false, ct);
+        Checks.That(sessionPrompts == 1, "Cho phép cả phiên ghi nhớ quyền đọc/xem trước trong phiên mà không hỏi lặp lại");
     }
 }

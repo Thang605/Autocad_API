@@ -21,6 +21,7 @@ public sealed partial class AssistantRuntime
             {
                 "verified" when result.Text("kind") == "alignment" => "Đã tạo và kiểm tra hình học tim tuyến.",
                 "verified" when result.Text("kind") == "intersection" => "Đã tìm thấy nút giao của hai tuyến tại vị trí đã duyệt.",
+                "verified" when result.Text("kind") == "profile_redraw" => "Đã vẽ lại và hậu kiểm khung trắc dọc, bộ bảng cùng các đường trắc dọc.",
                 "wizard_pending" => "Hãy hoàn tất trình tạo nút giao trong Civil rồi bấm Đối soát.",
                 "verified" => "Đã thực hiện và đọc lại trắc dọc để kiểm chứng kết quả. Xem chi tiết trong hội thoại.",
                 "cancelled" => "Đã bỏ kế hoạch, chưa gửi thao tác ghi.",

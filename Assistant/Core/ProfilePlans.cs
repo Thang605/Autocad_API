@@ -65,8 +65,8 @@ public sealed partial class ProfilePlans(IBridgeClient bridge, string? journalFo
         plan["submitted_utc"] = DateTimeOffset.UtcNow.ToString("O");
         plan["status"] = "submitted";
         Save(plan); // Durable before dispatch: a crashed UI cannot unknowingly repeat a write.
-        bool road = IsRoad(plan);
-        var payload = road ? RoadPayload(plan) : new JsonObject
+        bool road = IsRoad(plan), redraw = IsRedraw(plan);
+        var payload = road ? RoadPayload(plan) : redraw ? RedrawPayload(plan) : new JsonObject
         {
             ["document_id"] = plan["document_id"]!.DeepClone(),
             ["expected_document_id"] = plan["document_id"]!.DeepClone(),
@@ -76,7 +76,8 @@ public sealed partial class ProfilePlans(IBridgeClient bridge, string? journalFo
         };
         try
         {
-            var result = await bridge.RequestAsync(road ? "/assistant/road-apply" : "/assistant/profile-shift", payload, ct);
+            string route = road ? "/assistant/road-apply" : redraw ? "/assistant/profile-redraw-apply" : "/assistant/profile-shift";
+            var result = await bridge.RequestAsync(route, payload, ct);
             if (result.Text("status") == "error" && result["nothing_ran"]?.GetValue<bool>() == true)
             {
                 plan["status"] = "refused"; Save(plan); return result;
@@ -113,7 +114,7 @@ public sealed partial class ProfilePlans(IBridgeClient bridge, string? journalFo
             if (documentId != null && (record.Text("document_id") != documentId || bridge.Session == null ||
                 !JsonNode.DeepEquals(record["session"], bridge.Session.PublicInfo()))) continue;
             var item = new JsonObject();
-            foreach (string field in new[] { "operation_id", "status", "submitted_utc", "document_id", "profile_name", "handle", "delta", "start", "end", "kind", "name" })
+            foreach (string field in new[] { "operation_id", "status", "submitted_utc", "document_id", "profile_name", "view_name", "alignment_name", "handle", "delta", "start", "end", "kind", "name" })
                 item[field] = record[field]?.DeepClone();
             recent.Add(item);
         }
@@ -154,6 +155,7 @@ public sealed partial class ProfilePlans(IBridgeClient bridge, string? journalFo
     private async Task<JsonObject> VerifyAsync(JsonObject plan, JsonObject result, CancellationToken ct)
     {
         if (IsRoad(plan)) return await VerifyRoadAsync(plan, result, ct);
+        if (IsRedraw(plan)) return await VerifyRedrawAsync(plan, result, ct);
         plan["status"] = "unverified"; Save(plan);
         var after = (await ReadAsync(plan.Text("document_id"), plan.Text("handle"), ct)).RequireSuccess();
         var before = (JsonObject)plan["before_snapshot"]!;

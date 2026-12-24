@@ -23,6 +23,7 @@ try
         return;
     }
     await AntigravityChecks.Run(root);
+    await ProfileRedrawChecks.Run(root);
     await PlanChecks.Run(root);
     await ProviderChecks.Run();
     await VoiceRuntimeChecks.Run();

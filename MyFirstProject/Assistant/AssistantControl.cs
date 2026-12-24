@@ -152,6 +152,19 @@ public sealed partial class AssistantControl : UserControl
 
     private void ShowPlan(JsonObject plan)
     {
+        if (plan.Text("kind") == "profile_redraw")
+        {
+            string[] redrawHeaders = ["Hạng mục", "Đối tượng / Lý trình", "Nguồn / Trước", "Thiết lập / Sau"];
+            for (int i = 0; i < redrawHeaders.Length; i++) _grid.Columns[i].HeaderText = redrawHeaders[i];
+            _grid.AccessibleName = "Kế hoạch vẽ lại trắc dọc tuyến";
+            _planTitle.Text = $"Tuyến: {plan.Text("alignment_name")} | Khung: {plan.Text("view_name")}\n{plan.Text("effect")}";
+            _grid.Rows.Clear();
+            if (plan["preview_rows"] is JsonArray rows)
+                foreach (var row in rows.OfType<JsonArray>())
+                    _grid.Rows.Add(row.ElementAtOrDefault(0)?.ToString() ?? "", row.ElementAtOrDefault(1)?.ToString() ?? "",
+                        row.ElementAtOrDefault(2)?.ToString() ?? "", row.ElementAtOrDefault(3)?.ToString() ?? "");
+            return;
+        }
         bool road = plan.Text("kind") is "alignment" or "intersection";
         string[] headers = road ? ["Điểm", "X (WCS)", "Y (WCS)", "Đơn vị"] : ["PVI", "Lý trình", "Trước", "Sau"];
         for (int i = 0; i < headers.Length; i++) _grid.Columns[i].HeaderText = headers[i];

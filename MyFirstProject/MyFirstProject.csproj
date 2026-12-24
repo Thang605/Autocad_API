@@ -108,6 +108,7 @@
     <Compile Include="../Assistant/Core/AntigravityCli.cs" Link="Assistant/AntigravityCli.cs" />
     <Compile Include="../Assistant/Core/VoiceSettings.cs" Link="Assistant/VoiceSettings.cs" />
     <Compile Include="../Assistant/Core/JsonData.cs" Link="Assistant/JsonData.cs" />
+    <Compile Include="../Assistant/Core/ProfileRedrawRules.cs" Link="Assistant/ProfileRedrawRules.cs" />
     <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
       <_Parameter1>Civil3DAssistantHost</_Parameter1>
       <_Parameter2>$(CadBuildRoot)MyFirstProject/bin/$(Configuration)/AssistantHost/Civil3D.Assistant.Host.exe</_Parameter2>

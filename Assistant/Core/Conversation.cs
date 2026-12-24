@@ -22,8 +22,8 @@ public sealed class Conversation(IChatProvider provider, IAssistantTools tools, 
     private string? _pendingPlan;
     private static readonly HashSet<string> ModelTools =
     [
-        "civil_context", "civil_inspect", "civil_profile", "civil_surface_check",
-        "civil_property_sets", "civil_plan_profile_shift", "library_search", "civil_reconcile",
+        "civil_context", "civil_inspect", "civil_profile", "civil_profile_catalog", "civil_surface_check",
+        "civil_property_sets", "civil_plan_profile_shift", "civil_plan_profile_redraw", "library_search", "civil_reconcile",
         "civil_plan_alignment", "civil_plan_crossing_road", "civil_plan_intersection"
     ];
 
@@ -45,7 +45,10 @@ public sealed class Conversation(IChatProvider provider, IAssistantTools tools, 
             "Chỉ báo đã kiểm chứng khi kết quả công cụ có status=verified. Undo chỉ có nếu undo_recorded=true. " +
             "Khi unknown_commit chỉ đối soát, không lập lại thao tác ghi. Không gửi yêu cầu chạy mã tùy ý. " +
             "Kiểm tra recent_operations để biết thao tác đã hoàn tất trước khi mất kết nối; không coi mất phản hồi là chưa ghi. " +
-            "Tra cứu thư viện phải trích nguồn và số dòng, không khẳng định tiêu chuẩn còn hiệu lực nếu không có bằng chứng."
+            "Tra cứu thư viện phải trích nguồn và số dòng, không khẳng định tiêu chuẩn còn hiệu lực nếu không có bằng chứng. " +
+            "Khi vẽ hoặc vẽ lại trắc dọc tuyến theo quy trình: (1) gọi civil_profile_catalog để đọc style, Band Set, khung mẫu, cong nằm (cọc phân giác P), mặt TIN, nhóm cọc và Profile hiện có; " +
+            "(2) đối chiếu đúng layer, style, Band Set và cặp nguồn của mẫu, không lấy số đo khảo sát EG điền hàng thiết kế, ưu tiên PVI trong cong nằm trùng cọc phân giác P hoặc báo rõ độ lệch; " +
+            "(3) hỏi tham số còn thiếu rồi gọi civil_plan_profile_redraw một lần để tạo bảng xem trước chờ người dùng duyệt."
         });
         JsonObject context = await tools.CallAsync("civil_context", new(), ct);
         context.RequireSuccess();

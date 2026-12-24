@@ -37,7 +37,9 @@ public sealed partial class AssistantRuntime(AssistantSettings settings, string 
                 if (action == "acp_permission")
                 {
                     if (_conversation is AntigravityConversation agy && request["id"] is JsonValue id && id.TryGetValue<string>(out var key))
-                        agy.ResolvePermission(key, request["allow"] is JsonValue answer && answer.TryGetValue<bool>(out var allow) && allow);
+                        agy.ResolvePermission(key,
+                            request["allow"] is JsonValue answer && answer.TryGetValue<bool>(out var allow) && allow,
+                            request["session"] is JsonValue scope && scope.TryGetValue<bool>(out var remember) && remember);
                     continue;
                 }
                 if (action == "cancel")

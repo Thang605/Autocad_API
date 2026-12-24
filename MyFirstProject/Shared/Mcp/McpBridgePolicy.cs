@@ -153,6 +153,9 @@ namespace MyFirstProject.Shared.Mcp
                 case "/assistant/road-read":
                 case "/assistant/context":
                 case "/assistant/profile":
+                case "/assistant/profile-catalog":
+                case "/assistant/profile-redraw-preview":
+                case "/assistant/profile-redraw-read":
                 case "/status":
                 case "/inspect":
                 case "/operation":
@@ -173,6 +176,7 @@ namespace MyFirstProject.Shared.Mcp
                 case "/table":
                 case "/assistant/road-apply":
                 case "/assistant/profile-shift":
+                case "/assistant/profile-redraw-apply":
                     return McpOperationRisk.SafeWrite;
 
                 case "/export-pdf":

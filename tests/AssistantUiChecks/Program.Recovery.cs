@@ -44,6 +44,8 @@ internal static partial class Program
                 Receive(control, new() { ["type"] = "progress", ["phase"] = "acp_start", ["text"] = "Đang xử lý" });
                 Receive(control, new() { ["type"] = "acp_permission", ["id"] = "test", ["text"] = "Run mcp_civil3d_preview_civil_surface_check" });
                 if (!Field<FlowLayoutPanel>(control, "_permissionBar").Visible || !stop.Enabled) throw new Exception("Không dừng được khi chờ cấp quyền");
+                if (!Descendants(Field<FlowLayoutPanel>(control, "_permissionBar")).OfType<Button>().Any(b => b.Text == "Cho phép cả phiên"))
+                    throw new Exception("Thiếu nút Cho phép cả phiên để tránh hỏi quyền lặp lại");
                 if (manual)
                 {
                     Capture(control, Path.Combine(Path.GetDirectoryName(path)!, "permission.png"));
@@ -53,7 +55,26 @@ internal static partial class Program
                 if (!send.Enabled || stop.Enabled || Field<FlowLayoutPanel>(control, "_permissionBar").Visible)
                     throw new Exception("Dừng hoặc hết hạn phải mở khóa và xóa yêu cầu cấp quyền cũ");
             }
-            Console.WriteLine("PASS: đồng hồ, thời gian công cụ, Dừng, mất kết nối, hết hạn và đóng yêu cầu cấp quyền");
+            var redrawPlan = JsonData.Object("""
+                {
+                  "type":"approval",
+                  "plan":{
+                    "kind":"profile_redraw","alignment_name":"Tuyến 1","view_name":"TD-Tuyen1",
+                    "effect":"Vẽ lại trắc dọc tuyến theo mẫu TRẮC DỌC DO THI.",
+                    "preview_rows":[
+                      ["Tuyến","Tuyến 1 (A1)","0 → 200 m","PVI trùng cọc P1 = 110 m"],
+                      ["Đường đỏ","TK-Tuyen1","3 PVI","Parabol L=40 m"],
+                      ["Khung & Bảng","TD-Tuyen1","[500, 1200]","TDTN GT 1-1000 / 2 hàng Band"]
+                    ]
+                  }
+                }
+                """);
+            Receive(control, redrawPlan);
+            var grid = Descendants(control).OfType<DataGridView>().Single();
+            if (grid.Rows.Count != 3 || grid.Columns[0].HeaderText != "Hạng mục")
+                throw new Exception("Tab Kế hoạch chưa hiển thị bảng xem trước vẽ lại trắc dọc tuyến");
+            Receive(control, new() { ["type"] = "result", ["result"] = new JsonObject { ["status"] = "cancelled", ["kind"] = "profile_redraw", ["message"] = "Đã hủy thử" } });
+            Console.WriteLine("PASS: đồng hồ, thời gian công cụ, Cho phép cả phiên, bảng xem trước vẽ lại trắc dọc, Dừng, mất kết nối và hết hạn");
         }
         finally { saved.Save(path); control.ReloadConfiguration(); }
     }

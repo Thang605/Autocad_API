@@ -69,10 +69,17 @@ public static class AssistantProfileService
         for (int i = 0; i < profile.PVIs.Count; i++)
         {
             ProfilePVI pvi = profile.PVIs[i];
-            pvis.Add(new { index = i, station = pvi.RawStation, elevation = pvi.Elevation });
+            double curveLen = 0, gIn = 0, gOut = 0;
+            try { curveLen = pvi.VerticalCurve?.Length ?? 0; } catch { }
+            if (i > 0) try { gIn = Math.Round(pvi.GradeIn * 100.0, 4); } catch { }
+            if (i < profile.PVIs.Count - 1) try { gOut = Math.Round(pvi.GradeOut * 100.0, 4); } catch { }
+            pvis.Add(new { index = i, station = pvi.RawStation, elevation = pvi.Elevation, curve_length = curveLen, grade_in_pct = gIn, grade_out_pct = gOut });
         }
+        string styleName = "";
+        try { styleName = profile.StyleName ?? ""; } catch { }
         return new { status = "ok", handle = profile.Handle.ToString(), name = profile.Name,
             profile_type = profile.ProfileType.ToString(), is_reference = profile.IsReferenceObject,
+            style = styleName, layer = profile.Layer, starting_station = profile.StartingStation, ending_station = profile.EndingStation,
             alignment_handle = profile.AlignmentId.Handle.ToString(), pvis };
     }
 

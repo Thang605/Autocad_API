@@ -112,12 +112,15 @@ public sealed partial class AssistantControl
 
     private FlowLayoutPanel BuildPermissionBar()
     {
-        var allow = FormBuilder.ActionButton("Cho phép một lần");
+        var allowSession = FormBuilder.ActionButton("Cho phép cả phiên", ButtonKind.Primary);
+        var allowOnce = FormBuilder.ActionButton("Cho phép một lần");
         var deny = FormBuilder.ActionButton("Từ chối");
-        allow.Click += async (_, _) => await AnswerPermissionAsync(true);
+        allowSession.Click += async (_, _) => await AnswerPermissionAsync(true, allowSession: true);
+        allowOnce.Click += async (_, _) => await AnswerPermissionAsync(true);
         deny.Click += async (_, _) => await AnswerPermissionAsync(false);
-        _tips.SetToolTip(allow, "Chỉ cho phép dùng công cụ này một lần. Không duyệt ghi bản vẽ.");
-        _permissionBar = FormBuilder.ButtonBar(deny, allow);
+        _tips.SetToolTip(allowSession, "Cho phép các công cụ đọc và xem trước Civil 3D trong suốt phiên hiện tại để không hỏi lặp lại. Vẫn bắt buộc bấm Duyệt thay đổi trước khi ghi bản vẽ.");
+        _tips.SetToolTip(allowOnce, "Chỉ cho phép dùng công cụ này một lần. Không duyệt ghi bản vẽ.");
+        _permissionBar = FormBuilder.ButtonBar(deny, allowOnce, allowSession);
         _permissionBar.Dock = DockStyle.Top;
         _permissionBar.WrapContents = true;
         _permissionBar.Visible = false;
@@ -132,7 +135,7 @@ public sealed partial class AssistantControl
         UseWaitCursor = false;
         const string prefix = "Run mcp_civil3d_preview_";
         string title = item.Text("text");
-        _phase = "Xin phép một lần (không ghi): " + (title.StartsWith(prefix, StringComparison.Ordinal)
+        _phase = "Xin phép đọc/xem trước (không ghi): " + (title.StartsWith(prefix, StringComparison.Ordinal)
             ? ToolLabel(title[prefix.Length..]) : title);
         _tips.SetToolTip(_permissionBar, title);
         UpdateProgress();
@@ -144,7 +147,7 @@ public sealed partial class AssistantControl
         _permissionBar.Visible = false;
     }
 
-    private async Task AnswerPermissionAsync(bool allow)
+    private async Task AnswerPermissionAsync(bool allow, bool allowSession = false)
     {
         var origin = _process;
         if (origin == null || _permissionId == null || !_busy || _cancelAt != null) return;
@@ -152,7 +155,13 @@ public sealed partial class AssistantControl
         HidePermission();
         _phase = "Đang chờ Antigravity…";
         UpdateProgress();
-        try { await origin.SendAsync(new() { ["action"] = "acp_permission", ["id"] = id, ["allow"] = allow }); }
+        try
+        {
+            await origin.SendAsync(new()
+            {
+                ["action"] = "acp_permission", ["id"] = id, ["allow"] = allow, ["session"] = allow && allowSession
+            });
+        }
         catch (Exception) { if (!IsDisposed && origin == _process) Recover("Không gửi được quyết định cấp quyền."); }
     }
 }

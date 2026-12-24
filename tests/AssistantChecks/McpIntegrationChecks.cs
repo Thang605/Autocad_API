@@ -24,9 +24,11 @@ internal static class McpIntegrationChecks
         var client = await McpClient.CreateAsync(transport, cancellationToken: timeout.Token);
         await using var tools = new McpConnection(client);
         var schemas = await tools.SchemasAsync(timeout.Token);
-        Checks.That(schemas.Count == 13, "real MCP initialize/tools/list exposes 13 tools with schemas");
+        Checks.That(schemas.Count == 15, "real MCP initialize/tools/list exposes 15 tools with schemas");
         var names = schemas.Select(s => s!["function"]!["name"]!.GetValue<string>()).ToArray();
-        Checks.That(names.Contains("civil_apply_plan") && names.Contains("library_search"), "MCP read/write/library tools registered");
+        Checks.That(names.Contains("civil_apply_plan") && names.Contains("library_search") &&
+            names.Contains("civil_profile_catalog") && names.Contains("civil_plan_profile_redraw"),
+            "MCP read/write/library/profile-redraw tools registered");
         var connected = await tools.CallAsync("civil_connect", new() { ["pid"] = Environment.ProcessId }, timeout.Token);
         Checks.That(connected.Text("status") == "ok" && connected["context"]!["document_id"]!.GetValue<string>() == "doc-A",
             "MCP tools/call discovers authenticated fixture session and pins document");

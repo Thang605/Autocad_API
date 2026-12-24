@@ -34,6 +34,11 @@ public sealed class McpTools(ToolEngine engine)
     public Task<string> Profile(string handle, CancellationToken cancellationToken = default) =>
         Run("civil_profile", new() { ["handle"] = handle }, cancellationToken);
 
+    [McpServerTool(Name = "civil_profile_catalog", ReadOnly = true),
+     Description("Đọc chuẩn trắc dọc của bản vẽ và tuyến: danh mục ProfileStyle, LabelSet, ProfileViewStyle, BandSet (từng hàng trên/dưới), Layer, TIN Surface, khung ProfileView mẫu và chi tiết tuyến (cong nằm + lý trình cọc phân giác P, nhóm cọc, Profile EG/FG, khung hiện có và đối tượng phụ thuộc). Dùng trước khi vẽ lại trắc dọc.")]
+    public Task<string> ProfileCatalog(string alignment_handle = "", string alignment_name = "", CancellationToken cancellationToken = default) =>
+        Run("civil_profile_catalog", new() { ["alignment_handle"] = alignment_handle, ["alignment_name"] = alignment_name }, cancellationToken);
+
     [McpServerTool(Name = "civil_surface_check", ReadOnly = true),
      Description("Kiểm tra Surface/Corridor đã lỗi thời; chỉ đọc, không tự Rebuild.")]
     public Task<string> SurfaceCheck(CancellationToken cancellationToken = default) => Run("civil_surface_check", new(), cancellationToken);
@@ -65,6 +70,35 @@ public sealed class McpTools(ToolEngine engine)
      Description("Lập kế hoạch dịch PVI của Profile FG theo Handle, delta theo đơn vị bản vẽ. start/end là raw station, null = toàn tuyến. Chỉ xem trước; chưa ghi. Cần người dùng duyệt trước civil_apply_plan.")]
     public Task<string> PlanProfile(string handle, double delta, double? start = null, double? end = null, CancellationToken cancellationToken = default) =>
         Run("civil_plan_profile_shift", new() { ["handle"] = handle, ["delta"] = delta, ["start"] = start, ["end"] = end }, cancellationToken);
+
+    [McpServerTool(Name = "civil_plan_profile_redraw", ReadOnly = true),
+     Description("Lập kế hoạch vẽ hoặc vẽ lại trắc dọc tuyến theo quy trình chuẩn: eg_mode ('use_existing'|'create_from_surface'), fg_mode ('none'|'use_existing'|'create_layout'|'redraw_pvis'), view_mode ('create_new'|'recreate_existing'|'update_bindings'), gắn Band Set ngay khi tạo khung, liên kết đúng cặp nguồn data_bands ('EG/EG','EG/FG','FG/EG','FG/FG') và nhóm cọc, kiểm tra PVI/cong đứng parabol và độ lệch so với cọc phân giác P trên cong nằm. Chỉ xem trước, cần người dùng bấm Duyệt thay đổi.")]
+    public Task<string> PlanProfileRedraw(
+        string alignment_handle, string eg_mode, string fg_mode, string view_mode,
+        string view_style, string band_set, string[] data_bands,
+        string eg_profile_handle = "", string surface_handle = "", string eg_name = "", string eg_style = "", string eg_label_set = "",
+        string fg_profile_handle = "", string fg_name = "", string fg_style = "", string fg_label_set = "",
+        string? pvis_json = null, string replace_view_handle = "", string view_name = "", double[]? location = null,
+        string layer = "", string sample_line_group_handle = "", bool allow_replace_with_dependents = false,
+        CancellationToken cancellationToken = default)
+    {
+        var payload = new JsonObject
+        {
+            ["alignment_handle"] = alignment_handle, ["eg_mode"] = eg_mode, ["fg_mode"] = fg_mode, ["view_mode"] = view_mode,
+            ["view_style"] = view_style, ["band_set"] = band_set,
+            ["data_bands"] = System.Text.Json.JsonSerializer.SerializeToNode(data_bands ?? []),
+            ["eg_profile_handle"] = eg_profile_handle, ["surface_handle"] = surface_handle, ["eg_name"] = eg_name,
+            ["eg_style"] = eg_style, ["eg_label_set"] = eg_label_set,
+            ["fg_profile_handle"] = fg_profile_handle, ["fg_name"] = fg_name, ["fg_style"] = fg_style, ["fg_label_set"] = fg_label_set,
+            ["replace_view_handle"] = replace_view_handle, ["view_name"] = view_name, ["layer"] = layer,
+            ["sample_line_group_handle"] = sample_line_group_handle,
+            ["allow_replace_with_dependents"] = allow_replace_with_dependents
+        };
+        if (location != null) payload["location"] = System.Text.Json.JsonSerializer.SerializeToNode(location);
+        if (!string.IsNullOrWhiteSpace(pvis_json))
+            payload["pvis"] = JsonNode.Parse(pvis_json) as JsonArray ?? throw new ArgumentException("pvis_json phải là mảng JSON [{station,elevation,curve_length}].");
+        return Run("civil_plan_profile_redraw", payload, cancellationToken);
+    }
 
     [McpServerTool(Name = "civil_apply_plan", ReadOnly = false, Destructive = true),
      Description("Áp dụng đúng kế hoạch đã được người dùng duyệt một lần. Kiểm chứng PVI hoặc hình học tuyến; với nút giao mở trình Autodesk và chờ đối soát sau khi hoàn tất.")]

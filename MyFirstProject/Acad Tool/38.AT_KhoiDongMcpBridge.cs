@@ -543,6 +543,10 @@ namespace Civil3DCsharp
                 "/status" => BuildStatusPayload,
                 "/assistant/context" => BuildAssistantContext,
                 "/assistant/profile" => doc => ReadAssistantProfile(doc, root),
+                "/assistant/profile-catalog" => doc => ReadAssistantProfileCatalog(doc, root),
+                "/assistant/profile-redraw-preview" => doc => PreviewProfileRedraw(doc, root),
+                "/assistant/profile-redraw-apply" => doc => ApplyProfileRedraw(doc, root),
+                "/assistant/profile-redraw-read" => doc => ReadProfileRedrawResult(doc, root),
                 "/assistant/road-preview" => doc => PreviewRoad(doc, root),
                 "/assistant/road-apply" => doc => ApplyRoad(doc, root),
                 "/assistant/road-read" => doc => ReadRoadResult(doc, root),
@@ -574,7 +578,7 @@ namespace Civil3DCsharp
         };
 
         private static bool IsSupportedRoute(string path, string method) =>
-            ((path is "/assistant/context" or "/assistant/profile" or "/assistant/profile-shift" or "/assistant/road-preview" or "/assistant/road-apply" or "/assistant/road-read") && method == "POST") ||
+            ((path is "/assistant/context" or "/assistant/profile" or "/assistant/profile-catalog" or "/assistant/profile-redraw-preview" or "/assistant/profile-redraw-apply" or "/assistant/profile-redraw-read" or "/assistant/profile-shift" or "/assistant/road-preview" or "/assistant/road-apply" or "/assistant/road-read") && method == "POST") ||
             (path == "/status" && (method == "GET" || method == "POST")) ||
             (path == "/inspect" && (method == "GET" || method == "POST")) ||
             (path == "/civil" && (method == "GET" || method == "POST")) ||
