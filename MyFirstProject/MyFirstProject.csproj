@@ -56,6 +56,10 @@
       <HintPath>C:\Program Files\Autodesk\AutoCAD 2027\C3D\AeccDataShortcutMgd.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="AcWindows">
+      <HintPath>C:\Program Files\Autodesk\AutoCAD 2027\AcWindows.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="AdWindows">
       <HintPath>C:\Program Files\Autodesk\AutoCAD 2027\AdWindows.dll</HintPath>
       <Private>False</Private>
