@@ -68,4 +68,20 @@ Check(Schedule.TableRows(mixed, true)[^2][7] == "48", "cộng theo đường kí
 Reject(() => Distribution.ByStep(600, 0, 12), "bước bằng 0");
 Reject(() => (spec with { TieExtra = -1 }).Layout("D1", 2), "phần cộng âm");
 Reject(() => spec.Layout("D1\\P", 1), "mã định dạng CAD");
+Reject(() => Schedule.Collect([new BarSet(id, [b.Bars[0], b.Bars[0], b.Bars[2]])]), "trùng 01, thiếu 02");
+Reject(() => new BarSet(id, [b.Bars[0]]).Validate(), "một dòng không phải thép mẫu");
+Reject(() => new BarSet(id, [b.Bars[0], b.Bars[1] with { Kind = "Trên" }, b.Bars[2]]).Validate(), "sai vị trí");
+Reject(() => new BarSet(id, [b.Bars[0], b.Bars[1] with { Members = 1 }, b.Bars[2]]).Validate(), "lệch số CK");
+Reject(() => new BarSet(id, [b.Bars[0], b.Bars[1], b.Bars[2] with { Member = "D2" }]).Validate(), "khác tên CK");
+Reject(() => Schedule.Collect([first, new BarSet(id, [b.Bars[0] with { Count = 3 }, b.Bars[1], b.Bars[2]])]), "cùng mã, khác bộ hợp lệ");
+Check(BarSet.ReadView("CỬA", null) == null, "bỏ qua block thường");
+Check(BarSet.ReadView("AT_THEP_TRANG_TRI", null) == null, "không chặn nhầm tên block khác");
+foreach (string role in new[] { "NGANG", "DOC", "RAI" })
+    Reject(() => BarSet.ReadView($"AT_THEP_{role}_{id:N}", null), "thiếu dữ liệu " + role);
+Check(BarSet.ReadView($"AT_THEP_NGANG_{id:N}", first.Encode())?.Id == id, "nguồn ngang hợp lệ");
+Check(BarSet.ReadView($"AT_THEP_DOC_{id:N}", first.Encode())?.Id == id, "nguồn dọc hợp lệ");
+Check(BarSet.ReadView($"AT_THEP_RAI_{fromCad.Id:N}", fromCad.Encode())?.Id == fromCad.Id, "dãy rải hợp lệ");
+Reject(() => BarSet.ReadView($"AT_THEP_RAI_{id:N}", first.Encode()), "sai loại hình chiếu");
+Reject(() => BarSet.ReadView($"AT_THEP_DOC_{Guid.NewGuid():N}", first.Encode()), "sai mã bộ");
+Reject(() => BarSet.ReadView($"AT_THEP_DOC_{id:N}", first.Encode().Replace("\"02\"", "\"01\"")), "JSON trùng số hiệu");
 Console.WriteLine($"Đạt {checks} kiểm tra. D1 × 2: {rows.Sum(x => x.TotalCount)} thanh, {rows.Sum(x => x.TotalM):F3} m, {rows.Sum(x => x.WeightKg):F2} kg.");

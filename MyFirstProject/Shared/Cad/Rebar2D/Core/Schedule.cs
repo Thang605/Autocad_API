@@ -32,12 +32,39 @@ internal sealed record BarSet(Guid Id, Bar[] Bars)
         if (Id == Guid.Empty || Bars is not { Length: 1 or 3 } || Bars.Any(x => x is null))
             throw new ArgumentException("Thiếu dữ liệu nhóm thép.");
         foreach (var bar in Bars) bar.Validate();
+        if (Bars.Length == 1)
+        {
+            if (Bars[0].Kind != "Mẫu") throw new ArgumentException("Thiếu các dòng của mặt cắt thép.");
+            return;
+        }
+        if (Bars[0] is not { Mark: "01", Kind: "Trên" } || Bars[1] is not { Mark: "02", Kind: "Dưới" } ||
+            Bars[2] is not { Mark: "03", Kind: "Đai" })
+            throw new ArgumentException("Bộ thép phải có đúng 01/Trên, 02/Dưới, 03/Đai.");
+        if (Bars.Any(x => x.Member != Bars[0].Member || x.Members != Bars[0].Members))
+            throw new ArgumentException("Tên hoặc số cấu kiện không thống nhất trong cùng bộ thép.");
     }
 
     public string Encode()
     {
         Validate();
         return JsonSerializer.Serialize(this, Json);
+    }
+
+    // INSERT từ định nghĩa cũ không tự khôi phục Xrecord của tham chiếu gốc.
+    public static BarSet? ReadView(string name, string? payload)
+    {
+        var match = Regex.Match(name, @"\AAT_THEP_(NGANG|DOC|RAI)_([0-9a-f]{32})\z",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        if (payload == null)
+        {
+            if (!match.Success) return null;
+            throw new ArgumentException("Thiếu dữ liệu thép. Hãy chọn block gốc hoặc tạo lại bằng lệnh bố trí/rải thép.");
+        }
+        var set = Decode(payload);
+        if (match.Success && (Guid.ParseExact(match.Groups[2].Value, "N") != set.Id ||
+            match.Groups[1].Value.Equals("RAI", StringComparison.OrdinalIgnoreCase) != (set.Bars.Length == 1)))
+            throw new ArgumentException("Mã hoặc loại hình chiếu không khớp dữ liệu thép.");
+        return set;
     }
 
     public static BarSet Decode(string text)

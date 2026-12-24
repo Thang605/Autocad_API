@@ -54,8 +54,14 @@ internal sealed class RebarFields
     {
         using var interaction = ed.StartUserInteraction(form);
         var opts = new PromptPointOptions("\n" + prompt + ": ");
-        if (start.HasValue) { opts.UseBasePoint = true; opts.BasePoint = start.Value; }
+        // GetPoint và BasePoint dùng UCS, toàn bộ điểm trong dịch vụ vẽ dùng WCS.
+        var ucs = ed.CurrentUserCoordinateSystem;
+        if (start.HasValue)
+        {
+            opts.UseBasePoint = true;
+            opts.BasePoint = start.Value.TransformBy(ucs.Inverse());
+        }
         var result = ed.GetPoint(opts);
-        return result.Status == PromptStatus.OK ? result.Value : null;
+        return result.Status == PromptStatus.OK ? result.Value.TransformBy(ucs) : null;
     }
 }

@@ -100,13 +100,23 @@ internal sealed class RebarDrawing
 
     public static BarSet? Read(Transaction tr, BlockReference reference)
     {
-        if (reference.ExtensionDictionary.IsNull) return null;
-        var dict = (DBDictionary)tr.GetObject(reference.ExtensionDictionary, OpenMode.ForRead);
-        if (!dict.Contains(Key)) return null;
-        var data = (Xrecord)tr.GetObject(dict.GetAt(Key), OpenMode.ForRead);
-        using var values = data.Data;
-        if (values == null) throw new ArgumentException($"Block {reference.Handle} bị mất dữ liệu thép.");
-        return BarSet.Decode(string.Concat(values.AsArray().Select(v => v.Value as string)));
+        try
+        {
+            var dict = reference.ExtensionDictionary.IsNull ? null :
+                (DBDictionary)tr.GetObject(reference.ExtensionDictionary, OpenMode.ForRead);
+            if (dict == null || !dict.Contains(Key)) return BarSet.ReadView(reference.Name, null);
+            if (tr.GetObject(dict.GetAt(Key), OpenMode.ForRead) is not Xrecord data)
+                throw new ArgumentException("Sai kiểu dữ liệu thép.");
+            using var values = data.Data;
+            var parts = values?.AsArray();
+            if (parts is not { Length: > 0 } || parts.Any(v => v.TypeCode != (int)DxfCode.Text || v.Value is not string))
+                throw new ArgumentException("Bản ghi thép bị hỏng.");
+            return BarSet.ReadView(reference.Name, string.Concat(parts.Select(v => (string)v.Value)));
+        }
+        catch (ArgumentException ex)
+        {
+            throw new ArgumentException($"Block {reference.Handle}: {ex.Message}", ex);
+        }
     }
 
     public void Path(BlockTableRecord block, string layer, bool closed, params (double X, double Y)[] mm)
