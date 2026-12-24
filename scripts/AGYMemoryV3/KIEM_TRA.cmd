@@ -1,5 +1,11 @@
 @echo off
 setlocal
+if exist "%LOCALAPPDATA%\AGYMemoryV3\WatchPilot\Watch.ps1" (
+  echo AGYMemory 3.1 - Theo doi phien. Xem Running, Current va LastSaved.
+  "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; $r= & (Join-Path $env:LOCALAPPDATA 'AGYMemoryV3\WatchPilot\Watch.ps1') -Mode Check; $r | ConvertTo-Json -Depth 4"
+  pause
+  exit /b
+)
 if not exist "%LOCALAPPDATA%\AGYMemoryV3\Save.ps1" (
   echo May nay chua cai AGYMemory V3.
   pause
