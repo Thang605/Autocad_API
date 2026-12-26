@@ -116,3 +116,30 @@ python -B .\scripts\mcp\check_readonly.py --pid 12345 --port 18888 --document 'T
 - **Thiếu**: Shape thực tế không có mã (`shape_without_code`), nguồn đã lấy mẫu chưa có danh sách (`no_material_list`) hoặc không tìm thấy mã trong danh sách đã đọc (`not_in_material_list`). **Chưa xác minh**: không lấy mẫu, chỉ có layout, không sinh Shape, nhiều vật liệu/nguồn mơ hồ, tên mục không nhận dạng, PKT thiếu/cũ, Corridor chưa cập nhật hoặc lỗi đọc. Không tự coi Subassembly chỉ có Link là thiếu vật liệu.
 - `display` là thông tin tham khảo của Code Set Style, chỉ đọc Shape tường minh mà API đang cho phép xem. Không đổi chế độ của style để tìm Shape. Không suy ra vật liệu QTO từ tên style, render, layer, PKT hay danh mục thư viện. Phạm vi không bao gồm đào đắp tính từ cặp Surface.
 - Nếu `status=partial` hoặc có `warnings`, không kết luận đủ toàn bộ. Giới hạn 5.000 Applied Assembly/lần tránh đọc quá nhiều trên luồng CAD; vùng vượt giới hạn không được coi là kiểm tra xong. Thu hẹp theo Assembly nếu cần. Đối chiếu mẫu với Corridor Properties, Assembly Properties và Sample Line Group Properties → Material List trong Civil 3D, ít nhất một trường hợp có gán và một trường hợp thực sự thiếu.
+
+## 8. Khám phá phiên và kiểm tra điểm khảo sát trước khi nhập
+
+Bộ điều hợp [autocad_stdio.py](../scripts/mcp/autocad_stdio.py) bổ sung nhãn MCP và hai tài nguyên, không đổi tên hoặc tham số đầu vào của 14 công cụ. Kết nối lại `autocad-mcp` sau khi cập nhật mã Python; không cần nạp lại DLL cho thay đổi này. Giữ `--readonly` cho nghiệm thu. Nếu trình khách không hiển thị tài nguyên, dùng `tools/list` để kiểm tra mô tả `civil3d_automate` và chạy ví dụ dưới đây.
+
+- `civil3d://status`: xác thực bằng `/health` và `/session`, chỉ công bố trạng thái kết nối, yêu cầu chỉ đọc của bộ điều hợp, PID, cổng, quyền và trạng thái lệnh khi xác thực được. Với Bridge cũ thiếu `session_api=1`, trả `session_api_required` thay vì đọc DWG qua `/status`. `connected=true` không có nghĩa là CAD rảnh hay đã xác nhận bản vẽ.
+- `civil3d://capabilities`: xem giới hạn kiểm tra CSV ngay cả khi không có CAD. Trường `readonly` phản ánh tùy chọn của tiến trình Python, không thay quyền Bridge.
+- `ToolAnnotations` gợi ý cho trình khách, không cấp quyền. `autocad_status` và `autocad_inspect_drawing` được gắn nhãn chỉ đọc; `civil3d_inspect` chỉ nhận nhãn đó khi có `--readonly` vì action do bên gọi cung cấp. Công cụ hỗn hợp như `civil3d_automate` luôn được đánh dấu có thể ghi, dù riêng tác vụ kiểm tra CSV không ghi.
+
+### Kiểm tra không ghi bằng `civil3d_automate`
+
+```json
+{
+  "action": "preview_survey_csv",
+  "params": {
+    "format": "PENZD",
+    "csv_text": "1,510000,1800000,2.10,TN\n2,510001,1800020,-1.50,TN",
+    "expected_bounds": [509000, 1799000, 511000, 1801000]
+  }
+}
+```
+
+Dữ liệu giả lập. Chỉ gửi nội dung được phép chia sẻ với trình khách MCP. [Bộ kiểm tra](../scripts/mcp/survey_preview.py) không mở đường dẫn, không gọi Bridge, không đưa mô tả điểm vào kết quả. Yêu cầu 5 cột phân cách bằng dấu phẩy, không tiêu đề, dấu chấm thập phân. `PENZD` = số điểm, Đông, Bắc, cao độ, mô tả; `PNEZD` đổi vị trí Bắc và Đông. Giới hạn 5.000 điểm và 500.000 ký tự; số điểm là số nguyên dương không trùng. Ví dụ trả về 2 điểm, phạm vi Đông–Bắc `[510000,1800000,510001,1800020]`, cao độ `[-1.5,2.1]`.
+
+`expected_bounds` không bắt buộc, theo thứ tự `[minE,minN,maxE,maxN]` trong cùng hệ tọa độ và đơn vị với dữ liệu. Gặp điểm ngoài biên, công cụ dừng ở lỗi đầu và trả `line`; `possible_en_swap` nghĩa là đảo thử hai giá trị thì điểm đó lọt vào biên, không phải kết luận toàn bộ tệp đảo trục. Không tự sửa. Không có biên thì `bounds_checked=false`. Kết quả thành công vẫn là `dry_run=true`, `drawing_checked=false`: chưa kiểm tra đơn vị, hệ tọa độ, số điểm trùng trong DWG hay điều kiện ghi. Không dùng kết quả làm xác nhận cho `apply_cogo_csv`.
+
+Kiểm thử không mở CAD: `py -3 -B -m unittest discover -s tests/McpBridgeSafetyChecks -p "test_*.py" -v` với Python có SDK MCP, Pillow và server Python gốc tại vị trí mục 2. Kiểm thử riêng bộ phân tích: `py -3 -B tests/McpBridgeSafetyChecks/test_survey_preview.py` chỉ cần thư viện chuẩn. Ý tưởng tham khảo [civil3d-mcp-server v1.2.0](https://github.com/thanhvannguyendiy-tech/civil3d-mcp-server/tree/586b988c08801d4213ff39245fd0f1402e60f7d5); không cần Node.js hoặc Bridge của dự án đó khi dùng bộ điều hợp này.

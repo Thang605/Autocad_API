@@ -1,5 +1,6 @@
 """Điểm vào stdio của autocad-mcp. Dùng lại schema và nghiệp vụ từ server Python hiện có."""
 import argparse
+import asyncio
 from functools import wraps
 import importlib.util
 import json
@@ -10,7 +11,10 @@ import sys
 import uuid
 from typing import Optional
 
+from mcp.types import ToolAnnotations
+
 from civil_session import CivilSession, SessionError, identity
+from survey_preview import FORMATS, MAX_CHARS, MAX_POINTS, preview_survey
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SERVER = ROOT.parents[1] / '11.Autocad Drawing' / 'autocad_mcp_server.py'
@@ -70,6 +74,42 @@ def reload_plugin(session, run_command):
         return {'status': 'error', 'error_code': type(exc).__name__, 'verified': False}
 
 
+def tool_hints(name, readonly):
+    # Các công cụ đa tác vụ có thể ghi: không tự gắn nhãn an toàn theo tên hoặc tham số mặc định.
+    reading = name in ('autocad_status', 'autocad_inspect_drawing') or (readonly and name == 'civil3d_inspect')
+    return ToolAnnotations(readOnlyHint=reading, destructiveHint=not reading,
+                           idempotentHint=reading, openWorldHint=not reading)
+
+
+def add_resources(mcp, session):
+    @mcp.resource('civil3d://capabilities', mime_type='application/json')
+    def capabilities() -> str:
+        """Khả năng của bộ kết nối, không yêu cầu Civil 3D. Không đại diện cho quyền Bridge."""
+        return json.dumps({'readonly': session.readonly, 'preview_survey_csv': {
+            'tool': 'civil3d_automate', 'formats': FORMATS, 'max_points': MAX_POINTS,
+            'max_chars': MAX_CHARS, 'dry_run': True, 'requires_bridge': False}})
+
+    @mcp.resource('civil3d://status', mime_type='application/json')
+    def bridge_status() -> str:
+        """Xác thực phiên Bridge, không đọc bản vẽ, không tự khởi động CAD."""
+        result = {'readonly': session.readonly, 'connected': False}
+        try:
+            h = session.health()
+            # Không dùng nhánh tương thích /status của handshake vì có thể đọc DWG đang mở.
+            if h.get('session_api') != 1:
+                result['error_code'] = 'session_api_required'
+            else:
+                session.handshake(h)
+                result.update(connected=True, pid=h['pid'], port=h['port'], access_mode=h['access_mode'],
+                              cmdactive=h.get('cmdactive') if type(h.get('cmdactive')) is int else None)
+        except SessionError as exc:
+            # Không chuyển tiếp thông điệp/chi tiết xác thực do máy chủ trả về.
+            result['error_code'] = exc.code if exc.code in (
+                'bridge_unavailable', 'pid_changed', 'session_changed', 'readonly_required',
+                'session_missing', 'stale_session', 'token_conflict', 'invalid_session') else 'authentication_failed'
+        return json.dumps(result)
+
+
 def configure(server, session):
     # Duy nhất một transport cho cả 14 tool. Lỗi phiên không khởi chạy, đổi tiến trình hay NETLOAD qua COM.
     def no_com(*args, **kwargs):
@@ -104,16 +144,34 @@ def configure(server, session):
         "Assembly → Subassembly → Shape Code → vật liệu QTO → trạng thái. "
         "document_name chính xác, target_name là tên Assembly; summary_only, page, page_size. "
         "Đọc cả warnings, reason và display; không coi style là vật liệu QTO.")
-    replacements = [autocad_build_and_reload, autocad_status, civil3d_inspect]
+
+    @wraps(server.civil3d_automate)
+    def civil3d_automate(action, *args, **kwargs):
+        if action.strip().lower() == 'preview_survey_csv':
+            # Action cục bộ, không chuyển tiếp params, đường dẫn hoặc tùy chọn ghi cho server gốc.
+            return json.dumps(preview_survey(kwargs.get('params')), ensure_ascii=False)
+        return server.civil3d_automate(action, *args, **kwargs)
+
+    civil3d_automate.__doc__ = (server.civil3d_automate.__doc__ or '') + (
+        "\n    - action='preview_survey_csv': kiểm tra trong bộ nhớ, kể cả khi CAD tắt; không nhập điểm. "
+        "params gồm format='PENZD' hoặc 'PNEZD', csv_text (5 cột, dấu phẩy, không tiêu đề), "
+        "tùy chọn expected_bounds=[minE,minN,maxE,maxN]. Không đọc tệp; không xác minh đơn vị/CRS.")
+    replacements = [autocad_build_and_reload, autocad_status, civil3d_inspect, civil3d_automate]
     if session.readonly:
         # Chặn trước cả I/O phía Python (preview, LISP, build), không chỉ chặn HTTP.
         blocked = ('autocad_manage_document', 'autocad_draw_primitives', 'autocad_draw_annotations',
                    'autocad_draw_layer_and_block', 'autocad_draw_table', 'autocad_draw_road_cross_section',
                    'autocad_execute_lisp', 'autocad_export_preview')
         replacements.extend(disabled(getattr(server, name)) for name in blocked)
-    for replacement in replacements:
-        server.mcp.remove_tool(replacement.__name__)
-        server.mcp.add_tool(replacement)
+    overrides = {fn.__name__: fn for fn in replacements}
+    # Dùng API đăng ký công khai, giữ title và chữ ký của 14 công cụ từ server gốc.
+    catalog = asyncio.run(server.mcp.list_tools())
+    for tool in catalog:
+        fn = overrides.get(tool.name) or getattr(server, tool.name)
+        server.mcp.remove_tool(tool.name)
+        server.mcp.add_tool(fn, name=tool.name, title=tool.title,
+                            annotations=tool_hints(tool.name, session.readonly))
+    add_resources(server.mcp, session)
     return server.mcp
 
 

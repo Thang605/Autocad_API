@@ -120,6 +120,66 @@ class SessionTests(unittest.TestCase):
         self.assertEqual(result['http_status'], 403)
         self.assertEqual(self.calls.count(('/civil', payload['action'])), 1)
 
+    @unittest.skipUnless(autocad_stdio.DEFAULT_SERVER.is_file(), 'Cần server Python gốc để kiểm tra stdio')
+    def test_mcp_discovery_and_survey(self):
+        from mcp import ClientSession, StdioServerParameters
+        from mcp.client.stdio import stdio_client
+
+        async def check(readonly):
+            args = ['-B', autocad_stdio.__file__, '--pid', '101', '--server', str(autocad_stdio.DEFAULT_SERVER)]
+            if readonly:
+                args.append('--readonly')
+            env = dict(LOCALAPPDATA=str(self.root), PYTHONUTF8='1', PYTHONIOENCODING='utf-8',
+                       AUTOCAD_MCP_BRIDGE_URL=f'http://127.0.0.1:{self.session.port}',
+                       AUTOCAD_MCP_CSHARP_DIR=str(autocad_stdio.ROOT), AUTOCAD_MCP_OUTPUT_DIR=str(self.root),
+                       AUTOCAD_MCP_RUNTIME_DIR=str(self.root))
+            stdio = StdioServerParameters(command=sys.executable, env=env, args=args)
+            async with stdio_client(stdio) as streams, ClientSession(*streams) as client:
+                await client.initialize()
+                tools = (await client.list_tools()).tools
+                self.assertEqual(len(tools), 14)
+                hints = {t.name: t.annotations.model_dump(by_alias=True) for t in tools if t.annotations}
+                self.assertEqual(len(hints), 14)
+                reads = {name for name, hint in hints.items() if hint['readOnlyHint']}
+                self.assertEqual(reads, {'autocad_status', 'autocad_inspect_drawing', 'civil3d_inspect'}
+                                 if readonly else {'autocad_status', 'autocad_inspect_drawing'})
+                self.assertTrue(hints['autocad_execute_lisp']['destructiveHint'])
+                self.assertTrue(hints['civil3d_automate']['destructiveHint'])
+                self.assertIn('preview_survey_csv', next(t.description for t in tools if t.name == 'civil3d_automate'))
+                resources = {str(r.uri) for r in (await client.list_resources()).resources}
+                self.assertEqual(resources, {'civil3d://status', 'civil3d://capabilities'})
+
+                async def resource(name):
+                    response = await client.read_resource('civil3d://' + name)
+                    text = response.contents[0].text
+                    self.assertNotIn(self.secret, text)
+                    self.assertNotIn('Smoke.dwg', text)
+                    return json.loads(text)
+
+                self.calls.clear()
+                self.assertEqual((await resource('capabilities'))['readonly'], readonly)
+                for extra, status in [({}, 'success'), ({'dry_run': False}, 'error'),
+                                      ({'action': 'create_alignment'}, 'error')]:
+                    resp = await client.call_tool('civil3d_automate', {'action': 'preview_survey_csv',
+                        'params': {'format': 'PNEZD', 'csv_text': '1,99,88,55,TN', **extra}})
+                    data = json.loads(resp.content[0].text)
+                    self.assertEqual(data['status'], status)
+                    if status == 'success':
+                        self.assertEqual(data['bounds_en'], [88, 99, 88, 99])
+                self.assertEqual(self.calls, [])
+                self.assertTrue((await resource('status'))['connected'])
+                self.reject = True
+                self.assertFalse((await resource('status'))['connected'])
+                self.reject = False
+                self.health.pop('session_api')
+                self.assertFalse((await resource('status'))['connected'])
+                self.health['session_api'] = 1
+                self.assertEqual({p for p, _ in self.calls}, {'/session', '/health'})
+                self.assertFalse(self.leak)
+
+        for readonly in (True, False):
+            asyncio.run(check(readonly))
+
     def test_legacy_handshake(self):
         del self.health['session_api']
         self.session.handshake(self.health)
