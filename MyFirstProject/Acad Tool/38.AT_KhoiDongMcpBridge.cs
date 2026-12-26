@@ -398,6 +398,7 @@ namespace Civil3DCsharp
                     return;
             }
 
+            bool strictRead = effectiveAction == McpMaterialAudit.Action || McpStationQuery.Handles(effectiveAction);
             var dispatchOpt = new McpDispatchOptions
             {
                 Route = routeLabel,
@@ -408,9 +409,9 @@ namespace Civil3DCsharp
                 ExpectedRevision = expectedRevision,
                 IsMutation = isMutation,
                 UseReadLock = risk == McpOperationRisk.Read && CurrentAccessMode == McpAccessMode.ReadOnly &&
-                    (path == "/status" || (path == "/civil" && effectiveAction == McpMaterialAudit.Action)),
+                    (path == "/status" || (path == "/civil" && strictRead)),
                 RequiresUndoCommandContext = isMutation && path != "/lisp" && path != "/export-pdf",
-                StrictDocumentMatch = isMutation || effectiveAction == McpMaterialAudit.Action || path.StartsWith("/assistant/", StringComparison.Ordinal),
+                StrictDocumentMatch = isMutation || strictRead || path.StartsWith("/assistant/", StringComparison.Ordinal),
                 TrackInJournal = isMutation
             };
 

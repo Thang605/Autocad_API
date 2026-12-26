@@ -49,7 +49,18 @@ namespace Civil3DCsharp
 
             bool hasWrite = DetectWriteSideEffect("/civil", action, root);
             McpOperationRisk civilRisk = McpBridgePolicy.ClassifyRequest("/civil", action, false, hasWrite, dryRun);
-            Document doc = ResolveCivilTargetDocument(activeDoc, root, strictExactOnly: civilRisk != McpOperationRisk.Read || action == McpMaterialAudit.Action);
+            bool stationQuery = McpStationQuery.Handles(action);
+            Document doc = ResolveCivilTargetDocument(activeDoc, root,
+                strictExactOnly: civilRisk != McpOperationRisk.Read || action == McpMaterialAudit.Action || stationQuery);
+            if (stationQuery)
+            {
+                string requested = GetStr(root, "document_name", GetStr(root, "drawing_name", ""));
+                string actual = string.IsNullOrWhiteSpace(doc.Database.Filename) ? doc.Name : doc.Database.Filename;
+                if (string.IsNullOrWhiteSpace(requested))
+                    throw new McpHttpException(400, "target_required", "Cần document_name chính xác.");
+                if (doc != activeDoc || !McpStationQuery.MatchesDrawing(requested, actual))
+                    throw new McpHttpException(409, "document_mismatch", "Đích không trùng bản vẽ đã khóa.");
+            }
             bool needExtraLock = (doc != activeDoc);
             DocumentLock? extraLock = needExtraLock ? doc.LockDocument() : null;
             try
@@ -90,7 +101,8 @@ namespace Civil3DCsharp
                 "sync_fl_surfaces" => ExecuteSyncFlSurfacesRequest(doc, root),
                 "test_fl_dynamic_sync" => ExecuteTestFlDynamicSyncRequest(doc, root, targetName),
                 "query_elevation" or "surface_elevation" or "query_surface_elevation" =>
-                    QuerySurfaceAndProfileElevations(db, root, targetName),
+                    QuerySurfaceAndProfileElevations(db, root, GetStr(root, "target_name", queryTarget), false),
+                McpStationQuery.Action => QuerySurfaceAndProfileElevations(db, root, "", true),
                 "adjust_profile" or "update_profile" or "dieu_chinh_trac_doc" =>
                     AdjustProfileElevations(doc, root, targetName),
                 "adjust_sample_lines" or "update_sample_lines" or "dieu_chinh_be_rong_coc" =>
@@ -216,146 +228,87 @@ namespace Civil3DCsharp
             }
         }
 
-        /// <summary>
-        /// 4. Truy vấn cao độ Bề mặt (Surface) và Trắc dọc (Profile) theo danh sách tọa độ [X, Y] hoặc [Station, Offset].
-        /// </summary>
-        private static object QuerySurfaceAndProfileElevations(Database db, JsonElement root, string targetSurfaceName)
+        // Truy vấn theo WCS và lý trình thô. Phép đổi thuần không chọn mặt hoặc trắc dọc mặc định.
+        private static object QuerySurfaceAndProfileElevations(Database db, JsonElement root, string targetSurfaceName,
+            bool conversion)
         {
             string surfaceName = GetStr(root, "surface_name", targetSurfaceName).Trim();
             string alignmentName = GetStr(root, "alignment_name", "").Trim();
             string profileName = GetStr(root, "profile_name", "").Trim();
+            if (conversion && CurrentAccessMode != McpAccessMode.ReadOnly)
+                throw new McpHttpException(403, "readonly_required", "Đổi lý trình yêu cầu Bridge ReadOnly.");
+            string? missing = McpStationQuery.SourceError(root, alignmentName, surfaceName, profileName, conversion);
+            if (missing != null)
+                throw new McpHttpException(400, missing, "Chỉ rõ tuyến khi dùng lý trình hoặc trắc dọc, và nguồn khi tra cao độ.");
 
             using Transaction tr = db.TransactionManager.StartTransaction();
             CivilDocument cdoc = CivilDocument.GetCivilDocument(db);
+            var zone = cdoc.Settings.DrawingSettings.UnitZoneSettings;
+            string civilUnits = zone.DrawingUnits.ToString(), insunits = db.Insunits.ToString();
+            string crs = zone.CoordinateSystemCode?.Trim() ?? "";
+            string? error = McpStationQuery.Validate(root, civilUnits, insunits, crs, conversion);
+            if (error != null)
+                throw new McpHttpException(400, error, "Kiểm tra danh sách (1–1000 dòng), đơn vị và mã hệ tọa độ.",
+                    new Dictionary<string, object?> { ["nothing_ran"] = true, ["civil_units"] = civilUnits,
+                        ["insunits"] = insunits, ["coordinate_system"] = crs });
 
-            CivSurface? surf = FindSurface(cdoc, tr, surfaceName, strictExactOnly: false, openMode: OpenMode.ForRead);
-            Alignment? align = !string.IsNullOrWhiteSpace(alignmentName)
-                ? FindAlignment(cdoc, tr, alignmentName, requireSampleLines: false, strictExactOnly: false, openMode: OpenMode.ForRead)
-                : FindAlignment(cdoc, tr, "", requireSampleLines: false, strictExactOnly: false, openMode: OpenMode.ForRead);
-
-            Profile? fgProf = ResolvePreferredProfile(align, tr, profileName);
-            var results = new List<object>();
-
-            QueryElevationsByPoints(root, surf, align, fgProf, results);
-            if (align != null)
-                QueryElevationsByStations(root, surf, align, fgProf, results);
-
-            tr.Commit();
-            return new
+            Alignment? align = alignmentName.Length == 0 ? null :
+                FindAlignment(cdoc, tr, alignmentName, requireSampleLines: false, strictExactOnly: true);
+            CivSurface? surf = conversion || surfaceName.Length == 0 ? null :
+                FindSurface(cdoc, tr, surfaceName, strictExactOnly: true);
+            if (alignmentName.Length > 0 && !alignmentName.Equals(align?.Name, StringComparison.OrdinalIgnoreCase))
+                throw new McpHttpException(404, "alignment_not_found", "Không khớp tên tuyến.");
+            if (!conversion && surfaceName.Length > 0 && !surfaceName.Equals(surf?.Name, StringComparison.OrdinalIgnoreCase))
+                throw new McpHttpException(404, "surface_not_found", "Không khớp tên mặt.");
+            Profile? fgProf = conversion || profileName.Length == 0 ? null : FindQueryProfile(align!, tr, profileName);
+            var results = QueryRows(root, align, surf, fgProf, round: !conversion);
+            int failed = 0;
+            foreach (var row in results) if (row.error_code != null) failed++;
+            var response = new
             {
-                status = "success",
-                action = "query_elevation",
-                surface_name = surf?.Name ?? "",
-                alignment_name = align?.Name ?? "",
-                profile_name = fgProf?.Name ?? "",
-                count = results.Count,
-                results = results
+                status = failed == 0 ? "success" : failed == results.Count ? "error" : "partial",
+                error_count = failed, read_only = true,
+                action = conversion ? McpStationQuery.Action : "query_elevation",
+                civil_units = civilUnits, insunits, coordinate_system = crs,
+                units_checked = conversion || root.TryGetProperty("expected_units", out _),
+                coordinate_system_checked = root.TryGetProperty("expected_coordinate_system", out _),
+                surface_name = surf?.Name ?? "", alignment_name = align?.Name ?? "", profile_name = fgProf?.Name ?? "",
+                count = results.Count, results
             };
+            tr.Commit();
+            return response;
         }
 
-        private static Profile? ResolvePreferredProfile(Alignment? align, Transaction tr, string profileName)
+        private static Profile FindQueryProfile(Alignment align, Transaction tr, string name)
         {
-            if (align == null) return null;
-            Profile? fgProf = null;
-            foreach (ObjectId pId in align.GetProfileIds())
+            Profile? match = null;
+            foreach (ObjectId id in align.GetProfileIds())
             {
-                if (tr.GetObject(pId, OpenMode.ForRead) is not Profile pr) continue;
-                if (!string.IsNullOrWhiteSpace(profileName) && pr.Name.Equals(profileName, StringComparison.OrdinalIgnoreCase))
-                    return pr;
-                if (pr.ProfileType == ProfileType.FG && fgProf == null)
-                    fgProf = pr;
+                if (id.IsNull || id.IsErased || tr.GetObject(id, OpenMode.ForRead) is not Profile profile ||
+                    !name.Equals(profile.Name, StringComparison.OrdinalIgnoreCase)) continue;
+                if (match != null) throw new McpHttpException(409, "ambiguous_profile", "Tên trắc dọc không duy nhất.");
+                match = profile;
             }
-            return fgProf;
+            return match ?? throw new McpHttpException(404, "profile_not_found", "Không tìm thấy trắc dọc trên tuyến đã chọn.");
         }
 
-        private static void QueryElevationsByPoints(
-            JsonElement root, CivSurface? surf, Alignment? align, Profile? fgProf, List<object> results)
+        private static List<McpStationQuery.Row> QueryRows(JsonElement root, Alignment? align,
+            CivSurface? surface, Profile? profile, bool round = true)
         {
-            if (!root.TryGetProperty("points", out JsonElement ptsEl) || ptsEl.ValueKind != JsonValueKind.Array)
-                return;
-
-            foreach (JsonElement pt in ptsEl.EnumerateArray())
+            (double, double) Locate(double station, double offset)
             {
-                if (pt.ValueKind != JsonValueKind.Array) continue;
-                var coords = new List<double>();
-                foreach (JsonElement c in pt.EnumerateArray())
-                {
-                    if (c.TryGetDouble(out double d)) coords.Add(d);
-                }
-                if (coords.Count < 2) continue;
-
-                double x = coords[0], y = coords[1];
-                double? surfZ = null;
-                if (surf != null)
-                {
-                    try { surfZ = Math.Round(surf.FindElevationAtXY(x, y), 3); } catch { }
-                }
-
-                double? sta = null, off = null, profZ = null;
-                if (align != null)
-                {
-                    try
-                    {
-                        double s = 0, o = 0;
-                        align.StationOffset(x, y, ref s, ref o);
-                        sta = Math.Round(s, 3);
-                        off = Math.Round(o, 3);
-                        if (fgProf != null) profZ = TryGetProfileElevation(fgProf, s);
-                    }
-                    catch { }
-                }
-
-                results.Add(new
-                {
-                    x = Math.Round(x, 3),
-                    y = Math.Round(y, 3),
-                    surface_elevation = surfZ,
-                    station = sta,
-                    offset = off,
-                    profile_elevation = profZ
-                });
+                double x = double.NaN, y = double.NaN;
+                align!.PointLocation(station, offset, ref x, ref y);
+                return (x, y);
             }
-        }
-
-        private static void QueryElevationsByStations(
-            JsonElement root, CivSurface? surf, Alignment align, Profile? fgProf, List<object> results)
-        {
-            if (!root.TryGetProperty("stations", out JsonElement stasEl) || stasEl.ValueKind != JsonValueKind.Array)
-                return;
-
-            foreach (JsonElement sEl in stasEl.EnumerateArray())
+            (double, double) Project(double x, double y)
             {
-                double sta = 0, off = 0;
-                if (sEl.ValueKind == JsonValueKind.Number && sEl.TryGetDouble(out double sVal))
-                {
-                    sta = sVal;
-                }
-                else if (sEl.ValueKind == JsonValueKind.Object)
-                {
-                    sta = GetDbl(sEl, "station", 0.0);
-                    off = GetDbl(sEl, "offset", 0.0);
-                }
-                else continue;
-
-                double x = 0, y = 0;
-                try { align.PointLocation(sta, off, ref x, ref y); } catch { }
-                double? surfZ = null;
-                if (surf != null)
-                {
-                    try { surfZ = Math.Round(surf.FindElevationAtXY(x, y), 3); } catch { }
-                }
-                double? profZ = TryGetProfileElevation(fgProf, sta);
-
-                results.Add(new
-                {
-                    station = Math.Round(sta, 3),
-                    offset = Math.Round(off, 3),
-                    x = Math.Round(x, 3),
-                    y = Math.Round(y, 3),
-                    surface_elevation = surfZ,
-                    profile_elevation = profZ
-                });
+                double station = double.NaN, offset = double.NaN;
+                align!.StationOffset(x, y, ref station, ref offset);
+                return (station, offset);
             }
+            return McpStationQuery.Read(root, align == null ? null : Locate, align == null ? null : Project,
+                surface == null ? null : surface.FindElevationAtXY, profile == null ? null : profile.ElevationAt, round);
         }
     }
 }

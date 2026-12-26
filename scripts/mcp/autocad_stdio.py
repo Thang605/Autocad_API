@@ -110,6 +110,25 @@ def add_resources(mcp, session):
         return json.dumps(result)
 
 
+def convert_stations(session, document_name=None, alignment_name=None, params=None, **other):
+    # Server gốc coi action mới là ghi. Chỉ nhận chính xác hợp đồng đọc này qua transport đã ghép phiên.
+    if not session.readonly:
+        return {'status': 'error', 'error_code': 'readonly_required', 'nothing_ran': True}
+    if not (document_name or '').strip() or not (alignment_name or '').strip():
+        return {'status': 'error', 'error_code': 'target_required', 'nothing_ran': True}
+    allowed = {'stations', 'points', 'expected_units', 'expected_coordinate_system'}
+    if any(other.values()) or not isinstance(params, dict) or params.keys() - allowed:
+        return {'status': 'error', 'error_code': 'invalid_params', 'nothing_ran': True}
+    payload = dict(params, action='station_offset_convert', document_name=document_name, alignment_name=alignment_name)
+    result = session.request('POST', '/civil', payload)
+    data = result.get('data')
+    if result['kind'] == 'ok' and isinstance(data, dict) and data.get('action') == payload['action']:
+        return data
+    if isinstance(data, dict) and data.get('status') == 'error':
+        return data
+    return {'status': 'error', 'error_code': 'station_query_failed'}
+
+
 def configure(server, session):
     # Duy nhất một transport cho cả 14 tool. Lỗi phiên không khởi chạy, đổi tiến trình hay NETLOAD qua COM.
     def no_com(*args, **kwargs):
@@ -147,6 +166,8 @@ def configure(server, session):
 
     @wraps(server.civil3d_automate)
     def civil3d_automate(action, *args, **kwargs):
+        if action.strip().lower() == 'station_offset_convert':
+            return json.dumps(convert_stations(session, **kwargs), ensure_ascii=False)
         if action.strip().lower() == 'preview_survey_csv':
             # Action cục bộ, không chuyển tiếp params, đường dẫn hoặc tùy chọn ghi cho server gốc.
             return json.dumps(preview_survey(kwargs.get('params')), ensure_ascii=False)
@@ -155,7 +176,8 @@ def configure(server, session):
     civil3d_automate.__doc__ = (server.civil3d_automate.__doc__ or '') + (
         "\n    - action='preview_survey_csv': kiểm tra trong bộ nhớ, kể cả khi CAD tắt; không nhập điểm. "
         "params gồm format='PENZD' hoặc 'PNEZD', csv_text (5 cột, dấu phẩy, không tiêu đề), "
-        "tùy chọn expected_bounds=[minE,minN,maxE,maxN]. Không đọc tệp; không xác minh đơn vị/CRS.")
+        "tùy chọn expected_bounds=[minE,minN,maxE,maxN]. Không đọc tệp; không xác minh đơn vị/CRS."
+        "\n    - action='station_offset_convert': chỉ đọc, bắt buộc document_name và alignment_name chính xác. params.points=[[X,Y]], params.stations=[s,{station,offset}]; tổng 1–1000. params.expected_units mặc định Meters khi đổi; params.expected_coordinate_system tùy chọn, so khớp toàn mã. query_elevation chỉ kiểm hai trường khi được truyền; bắt buộc document_name và surface_name hoặc profile_name, kèm alignment_name nếu dùng stations hoặc profile_name. Kiểm tra error_code từng dòng.")
     replacements = [autocad_build_and_reload, autocad_status, civil3d_inspect, civil3d_automate]
     if session.readonly:
         # Chặn trước cả I/O phía Python (preview, LISP, build), không chỉ chặn HTTP.

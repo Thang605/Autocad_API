@@ -35,7 +35,7 @@ def read_route(method, route, payload):
     if route != '/civil' or any(payload.get(k) for k in (
             'rebuild', 'clone_to_name', 'draw_acad_table', 'export_csv_path')):
         return False
-    return action in ('summary', 'inspect_all', 'inspect', 'all', 'query_elevation', 'surface_elevation',
+    return action in ('summary', 'inspect_all', 'inspect', 'all', 'station_offset_convert', 'query_elevation', 'surface_elevation',
                       'query_surface_elevation', 'audit_subassembly_materials', 'list_subassembly_catalog', 'list_property_sets',
                       'get_property_sets', 'list_schedule_styles', 'list_schedule_tables', 'style_impact',
                       'stake_report', 'check_surfaces')
@@ -141,12 +141,18 @@ class CivilSession:
             privileged = route in ('/lisp', '/reload')
             if not reading and (h['access_mode'] == 'ReadOnly' or (privileged and h['access_mode'] != 'FullAccess')):
                 raise SessionError('read_only', 'Quyền Bridge không cho phép thao tác này.', 403)
+            station_read = route == '/civil' and reading and payload['action'] in (
+                'station_offset_convert', 'query_elevation', 'surface_elevation', 'query_surface_elevation')
+            if station_read and h.get('cmdactive') != 0:
+                raise SessionError('bridge_busy', 'Chỉ tra lý trình khi CAD rảnh.')
             token = self._pair(h)
             reply = self._send(method, endpoint, payload, timeout, token)
             if reading and reply['http_status'] == 401:
                 fresh = self.health(min(2, timeout))
                 if identity(fresh) != identity(h):
                     raise SessionError('session_changed', 'Phiên đã đổi. Kiểm tra lại bản vẽ trước khi đọc tiếp.')
+                if station_read and fresh.get('cmdactive') != 0:
+                    raise SessionError('bridge_busy', 'CAD không còn rảnh.')
                 updated = self._pair(fresh)
                 if updated != token:
                     reply = self._send(method, endpoint, payload, timeout, updated)

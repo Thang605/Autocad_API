@@ -143,3 +143,35 @@ Dữ liệu giả lập. Chỉ gửi nội dung được phép chia sẻ với t
 `expected_bounds` không bắt buộc, theo thứ tự `[minE,minN,maxE,maxN]` trong cùng hệ tọa độ và đơn vị với dữ liệu. Gặp điểm ngoài biên, công cụ dừng ở lỗi đầu và trả `line`; `possible_en_swap` nghĩa là đảo thử hai giá trị thì điểm đó lọt vào biên, không phải kết luận toàn bộ tệp đảo trục. Không tự sửa. Không có biên thì `bounds_checked=false`. Kết quả thành công vẫn là `dry_run=true`, `drawing_checked=false`: chưa kiểm tra đơn vị, hệ tọa độ, số điểm trùng trong DWG hay điều kiện ghi. Không dùng kết quả làm xác nhận cho `apply_cogo_csv`.
 
 Kiểm thử không mở CAD: `py -3 -B -m unittest discover -s tests/McpBridgeSafetyChecks -p "test_*.py" -v` với Python có SDK MCP, Pillow và server Python gốc tại vị trí mục 2. Kiểm thử riêng bộ phân tích: `py -3 -B tests/McpBridgeSafetyChecks/test_survey_preview.py` chỉ cần thư viện chuẩn. Ý tưởng tham khảo [civil3d-mcp-server v1.2.0](https://github.com/thanhvannguyendiy-tech/civil3d-mcp-server/tree/586b988c08801d4213ff39245fd0f1402e60f7d5); không cần Node.js hoặc Bridge của dự án đó khi dùng bộ điều hợp này.
+
+## 9. Đổi lý trình và tra cao độ trên bản thử
+
+Sau khi nạp đúng bản plugin trong phiên thử mới, kết nối lại `autocad-mcp` và hoàn thành mục 1. `check_readonly.py` chỉ kiểm tra đầu ca, **không** tự chạy hai truy vấn này. Dùng `civil3d_automate` với bộ kết nối `--readonly` và Bridge `ReadOnly`. Không đưa đường dẫn hay tên tuyến vào `params`. Ví dụ cấu trúc, phải thay đường dẫn, tên đối tượng, mã hệ và số liệu bằng thông tin đã đối chiếu:
+
+```json
+{
+  "action": "station_offset_convert",
+  "document_name": "C:/TEST/TEST_MCP.dwg",
+  "alignment_name": "T1",
+  "params": {
+    "expected_units": "Meters",
+    "expected_coordinate_system": "MA_HE_DA_XAC_NHAN",
+    "points": [[500100.25, 1600030.75]],
+    "stations": [100, {"station": 120.5, "offset": -3.5}]
+  }
+}
+```
+
+- `station_offset_convert` không tra Surface hoặc Profile. Gửi một hoặc cả hai mảng (tổng 1–1000 dòng). `points` là WCS `[X=E,Y=N]`, `stations` là **lý trình thô**, số đơn nghĩa là offset 0. Không dùng chuỗi KM, không tự chỉnh phương trình lý trình, không đảo trục. Offset theo quy ước Civil 3D, giữ nguyên dấu. Đầu ra không làm tròn khi đổi. Không ngoại suy điểm lỗi.
+- Khi cần cao độ, đổi `action` thành `query_elevation`, phải chỉ rõ `surface_name`, `profile_name` hoặc cả hai cùng cấp `alignment_name`. Khi có `stations` hoặc `profile_name` bắt buộc có tên tuyến. Truy vấn XY chỉ lấy mặt thì bỏ tên tuyến. Khác bản cũ, không tự chọn tuyến, mặt hoặc trắc dọc đầu tiên. Kết quả làm tròn 3 chữ số **sau** khi tra. Luôn ghi rõ tên nguồn muốn dùng, không dùng tên gần giống. Không dùng kết quả nếu phản hồi không khớp nguồn, `document_id`, `revision`, `build_id` hoặc trạng thái trước/sau. Kiểm tra đúng phiên bản DLL; bản cũ có thể bỏ qua điều kiện mới.
+- `expected_units`: `Meters` hoặc `Feet`, đối chiếu cả DrawingUnits và INSUNITS. Mặc định `Meters` cho phép đổi tuyến; với `query_elevation` chỉ kiểm tra khi truyền. `expected_coordinate_system`: so khớp trọn mã, bỏ khoảng trắng hai đầu và không phân biệt hoa thường; mã thiếu hoặc khác khi yêu cầu sẽ dừng. Không chuyển hệ, không suy ra mốc cao độ. Nếu bỏ qua, `coordinate_system_checked=false`. Kiểm `units_checked`, `civil_units`, `insunits`, `coordinate_system` trước khi dùng kết quả.
+- `results` theo `points` rồi `stations`, `source` và `index` từ 0 trong từng mảng. `error_count` đếm số dòng lỗi; `partial` là một phần lỗi, `error` nếu mọi dòng lỗi. Mỗi dòng báo lỗi đầu tiên. Ví dụ `point_location_failed`: không có XY, không tra mặt/trắc dọc; `(0,0)` thật vẫn hợp lệ. `station_offset_failed`: còn có thể có cao độ mặt tại XY đã cung cấp, không có lý trình/độ lệch. Không thay dữ liệu thiếu bằng 0.
+- Nghiệm thu bổ sung: đối chiếu một điểm đã biết trên đoạn thẳng và đường cong ở hai phía tuyến. Đổi đi–về với cùng tuyến, kiểm sai số theo yêu cầu hồ sơ. Thử lý trình ngoài miền, mã hệ sai và đơn vị sai; xác nhận dòng lỗi không sinh tọa độ giả và số đối tượng, revision không đổi.
+
+## 10. TIN và mặt thể tích — nghiên cứu, chưa có hành động tạo mặt qua MCP
+
+Đã đối chiếu chữ ký trong `AeccDbMgd` Civil 3D 2027 (13.9.1308.0). Đây là điều kiện thiết kế, chưa chạy trên DWG và không cấp quyền ghi:
+
+- TIN: `TinSurface.Create(name, styleId)` hoặc `Create(database, name)`. Kiểm tên duy nhất, style đúng DB, tối thiểu ba XY phân biệt không thẳng hàng, Z không mâu thuẫn, cùng hệ và đơn vị. Trong transaction ghi riêng khi được duyệt: `AddVertices`, đường gãy, biên ngoài, `Rebuild()` và đọc lại phạm vi, tam giác, cao độ điểm chuẩn. Xem [CreateTerrain](../MyFirstProject/Commands/CT/ChuyenNtd/ChuyenNtdService.Build.cs).
+- Mặt thể tích: `TinVolumeSurface.Create(name, baseSurfaceId, comparisonSurfaceId, styleId)` hoặc bỏ `styleId`. Chọn hai mặt khác nhau, cùng DB, đã cập nhật, cùng mốc cao độ, có vùng giao thực. Kiểm `BaseSurface` và `ComparisonSurface` qua `GetVolumeProperties()`. Tách thể tích gốc `Unadjusted*` và hiệu chỉnh `Adjusted*` cùng `CutFactor`/`FillFactor`; không suy chiều từ Net. [Truy vấn bề mặt hiện tại](../MyFirstProject/Acad%20Tool/38.AT_McpBridge_CivilInspectionHelpers.cs) chỉ đọc các số đã hiệu chỉnh và làm tròn.
+- Ca thử đề xuất: hai mặt ngang trùng vùng 10 × 10 m, EG gốc 100 m, FG so sánh 101 m. Dự kiến đắp gốc 100 m³, đào 0; đảo hai nguồn phải đổi chiều. Không phải số liệu công trình hay kết quả đo. Cần phê duyệt riêng trước mọi thử nghiệm tạo mặt trên bản sao.

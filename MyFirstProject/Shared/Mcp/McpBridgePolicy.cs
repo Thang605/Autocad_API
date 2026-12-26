@@ -203,7 +203,7 @@ namespace MyFirstProject.Shared.Mcp
                     return act switch
                     {
                         "" or "inspect" or "summary" or "all" or "inspect_all"
-                            or "query_elevation" or "surface_elevation" or "query_surface_elevation"
+                            or McpStationQuery.Action or "query_elevation" or "surface_elevation" or "query_surface_elevation"
                             or "list_property_sets" or "get_property_sets"
                             or "list_schedule_styles" or "list_schedule_tables"
                             or "list_subassembly_catalog" or McpMaterialAudit.Action => McpOperationRisk.Read,
