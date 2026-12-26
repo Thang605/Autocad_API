@@ -1,10 +1,15 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 
 namespace MyFirstProject.Commands.CT.ChuyenNtd;
 
 internal sealed record ChuyenNtdOptions(string Input, string Template, string Output, string Route,
     double East, double North, double Azimuth, bool Local, bool SplitSteps)
 {
+    public string CadSource { get; init; } = "";
+    public string CadHandle { get; init; } = "";
+    public bool FullAxis { get; init; }
+    public bool VerifyMetres { get; init; }
+
     public const string TemplateName = "C3D-GT-2024 - Toi uu.dwg";
 
     // The caller may load a shadow copy; retain the project location at compile time.
@@ -24,6 +29,7 @@ internal sealed record ChuyenNtdOptions(string Input, string Template, string Ou
 
     public NtdModel Prepare(CancellationToken token)
     {
+        if (CadSource.Length != 0) throw new InvalidDataException("Cần đọc tim DWG trước khi dựng NTD.");
         CheckPath(Input, ".ntd");
         CheckPath(Template, ".dwg");
         if (!File.Exists(Input) || !File.Exists(Template))

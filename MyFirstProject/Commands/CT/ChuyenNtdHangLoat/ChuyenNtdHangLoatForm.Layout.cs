@@ -1,4 +1,4 @@
-﻿using MyFirstProject.Shared.UI;
+using MyFirstProject.Shared.UI;
 using WinFormsButton = System.Windows.Forms.Button;
 using WinFormsComboBox = System.Windows.Forms.ComboBox;
 using WinFormsTextBox = System.Windows.Forms.TextBox;
@@ -49,6 +49,7 @@ internal sealed partial class ChuyenNtdHangLoatForm
         var actions = new FlowLayoutPanel { AutoSize = true, WrapContents = true, TabIndex = 2 };
         actions.Controls.AddRange([
             Action("Thêm NTD…", "Chọn một hoặc nhiều NTD 3.5.", AddInputs),
+            Action("DWG tim…", "Chọn bình đồ riêng, đọc trên bản sao theo hàng NTD.", ChooseCad),
             Action("Áp mẫu cho hàng", "Gán mẫu phía trên cho hàng đang chọn.", () => ApplyTemplate(false)),
             Action("Áp mẫu cho tất cả", "Gán mẫu phía trên cho mọi hàng.", () => ApplyTemplate(true)),
             Action("Đích của hàng…", "Chọn DWG mới cho hàng hiện tại.", ChooseOutput),
@@ -62,7 +63,7 @@ internal sealed partial class ChuyenNtdHangLoatForm
     {
         var group = new FieldGroup("2. Kiểm tra từng hàng • nhấp đúp vào đường dẫn để chọn tệp", _tip);
         var pick = Action("Chọn hai điểm…", "Chọn gốc và điểm trên hướng đầu tuyến tại Model (m).", Pick);
-        var help = FormBuilder.Label("Phương vị từ Bắc theo chiều kim đồng hồ. Cục bộ: gốc (0, 0), hướng Đông.");
+        var help = FormBuilder.Label("Có DWG tim: lấy gốc và phương đầu. Chọn Toàn tim CAD để giữ hình học.");
         group.AddRow("Hàng hiện tại:", help, pick);
         _grid.AllowUserToAddRows = _grid.AllowUserToDeleteRows = _grid.AllowUserToResizeRows = false;
         _grid.MultiSelect = false;
@@ -77,6 +78,10 @@ internal sealed partial class ChuyenNtdHangLoatForm
         _grid.Columns["Status"]!.Frozen = _grid.Columns["Route"]!.Frozen = true;
         _grid.Columns["Status"]!.ReadOnly = true;
         AddColumn("Input", "NTD nguồn", 168, "NTD 3.5, UTF-8, TYPEINPUT 0.");
+        AddColumn("Cad", "DWG tim", 174, "Nhấp đúp để chọn DWG riêng. Xóa đường dẫn để nhập gốc thủ công.");
+        AddColumn("Handle", "Handle", 82, "Mã đối tượng trong Model (LIST). Chỉ được để trống khi có duy nhất một ứng viên.");
+        AddColumn("Full", "Toàn tim CAD", 82, "Bỏ chọn: lấy gốc và phương đầu, góc sau theo NTD. Chọn: dùng toàn tim CAD.", true);
+        AddColumn("Verify", "Kiểm mét", 78, "Chỉ khi INSUNITS=0 hoặc 1 nhưng tọa độ thực là mét: phải khớp mọi đỉnh tim gãy và NTD. Không đổi tỷ lệ.", true);
         AddColumn("Local", "Cục bộ", 68, "Không sử dụng ba cột tọa độ khi chọn cục bộ.", true);
         AddColumn("East", "Đông (m)", 112, "Tọa độ X đầu tuyến theo mét, không phân nhóm hàng nghìn.");
         AddColumn("North", "Bắc (m)", 112, "Tọa độ Y đầu tuyến theo mét, không phân nhóm hàng nghìn.");

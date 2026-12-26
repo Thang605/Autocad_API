@@ -1,6 +1,6 @@
 ---
 name: civil3d-corridor-nut-giao
-description: Dựng và sửa corridor nút giao Civil 3D cho Quang Thắng khi cần tạo Connected Alignment, region rẽ phải, khớp grip với đoạn thẳng, bổ sung section qua giao tim, sửa target cao độ hoặc mép hè theo ranh bình đồ.
+description: Dùng khi anh Thắng yêu cầu dựng, sửa hoặc kiểm tra Corridor tổng hay nút giao Civil 3D, gồm Connected Alignment, Region rẽ, khớp grip, section qua giao tim, target cao độ, mép hè, mặt cắt đào–đắp, lề, taluy hoặc mở rộng tầm nhìn.
 ---
 
 # Corridor nút giao Civil 3D
@@ -8,6 +8,10 @@ description: Dựng và sửa corridor nút giao Civil 3D cho Quang Thắng khi 
 ## Đọc bản vẽ
 
 Làm trên bản sao của DWG người dùng chỉ định hoặc bản bàn giao mới nhất khi làm tiếp. Xác định đúng bản đang mở. Dùng MCP Civil 3D để kiểm tra khi có kết nối; có thể dùng Civil 3D .NET để đọc, chỉnh và xác minh khi MCP thiếu thao tác. Kiểm tra các Xref đã resolve đúng tệp. Đọc tim, chiều tăng lý trình, trắc dọc, ranh thiết kế, bó vỉa và một nút đã làm đúng. Ghi nhận assembly, phía lắp, phạm vi region, tần suất section và target của nút mẫu. Kiểm tra các PKT được tham chiếu trước khi rebuild để tránh mất hình học đã lưu.
+
+## Corridor tổng và mặt cắt nút giao
+
+Khi được giao Corridor tổng, tổ chức các tuyến chính, nhánh và cung rẽ trong **một Corridor** như cách làm ở Diên Lạc, trừ khi anh Thắng yêu cầu tách. Đọc [Quy trình kiểm tra Corridor tổng](./references/corridor-tong.md) trước khi chia Region, sửa Assembly hoặc xử lý tầm nhìn.
 
 ## Dựng hình học
 

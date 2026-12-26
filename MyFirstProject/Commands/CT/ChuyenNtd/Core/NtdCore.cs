@@ -1,6 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
+using MyFirstProject.Shared.Geometry;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -10,7 +11,12 @@ namespace MyFirstProject.Commands.CT.ChuyenNtd;
 internal sealed record NtdSection(string Name, double Station, double[][] Points);
 
 internal sealed record NtdModel(string Name, double[][] Axis, double[][] Profile,
-    NtdSection[] Sections, double[][] Points, double[][] Boundary, double[][] Centers, string[] Warnings);
+    NtdSection[] Sections, double[][] Points, double[][] Boundary, double[][] Centers, string[] Warnings)
+{
+    public RoadVertex[]? CadVertices { get; init; }
+    public string? CadInfo { get; init; }
+    public string? CadZone { get; init; }
+}
 
 internal static class NtdCore
 {
@@ -23,7 +29,7 @@ internal static class NtdCore
     }
 
     public static NtdModel Parse(string filePath, string routeName, double east, double north,
-        double azimuth, bool splitSteps, CancellationToken token = default)
+        double azimuth, bool splitSteps, CancellationToken token = default, CurvePlan? plan = null)
     {
         token.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(routeName))
@@ -42,7 +48,7 @@ internal static class NtdCore
             throw new InvalidDataException("Tệp NTD không phải văn bản UTF-8 hợp lệ.", ex);
         }
         ResolveSteps(poles, splitSteps, warnings);
-        return Build(routeName.Trim(), poles, east, north, azimuth, warnings, token);
+        return Build(routeName.Trim(), poles, east, north, azimuth, warnings, token, plan);
     }
 
     private static List<Pole> ReadPoles(string path, List<string> warnings, CancellationToken token)
@@ -169,7 +175,7 @@ internal static class NtdCore
     }
 
     private static NtdModel Build(string name, List<Pole> poles, double x, double y,
-        double azimuth, List<string> warnings, CancellationToken token)
+        double azimuth, List<string> warnings, CancellationToken token, CurvePlan? plan)
     {
         List<double[]> axis = [], profile = [], centers = [], points = [];
         List<NtdSection> sections = [];
@@ -177,21 +183,29 @@ internal static class NtdCore
         HashSet<string> names = new(StringComparer.OrdinalIgnoreCase);
         HashSet<(double, double)> xy = [];
         double heading = (90 - azimuth % 360) * Math.PI / 180;
+        var cad = plan == null ? null : new NtdCadProjection(plan);
+        cad?.Check(poles[^1].Station, poles.Select(p => (p.Station, p.Turn)).ToList(), warnings);
         double previous = 0;
         foreach (var p in poles)
         {
             token.ThrowIfCancellationRequested();
             double distance = p.Station - previous;
             if (distance <= 0 && centers.Count > 0) throw Error(p.Line, "Lý trình không tăng sau khi tách bậc.");
-            (double sin, double cos) = Math.SinCos(heading);
-            x += distance * cos;
-            y += distance * sin;
+            double turn = p.Turn;
+            if (cad != null)
+                (x, y, heading, turn) = cad.Locate(p.Station, p == poles[^1], p.Turn != 0);
+            else
+            {
+                (double sin, double cos) = Math.SinCos(heading);
+                x += distance * cos;
+                y += distance * sin;
+            }
             previous = p.Station;
             double[] xyCenter = [x, y];
-            bool vertex = p.Turn != 0 || p == poles[0] || p == poles[^1];
+            bool vertex = turn != 0 || cad != null || p == poles[0] || p == poles[^1];
             if (vertex) axis.Add(xyCenter);
             if (vertex || p.Targets.Count > 0)
-                knots.Add(new(x, y, p.Station, heading, p.Turn,
+                knots.Add(new(x, y, p.Station, heading, turn,
                     -p.Targets.FirstOrDefault().Key, p.Targets.LastOrDefault().Key));
             // POLE luôn có cao độ tim; chỉ các điểm ngang mới phụ thuộc TARGETL/TARGETR.
             centers.Add(xyCenter);
@@ -204,7 +218,7 @@ internal static class NtdCore
                 if (p.Targets.First().Key >= 0 || p.Targets.Last().Key <= 0)
                     throw Error(p.Line, $"Mặt cắt {p.Name} thiếu điểm bên trái hoặc phải.");
                 // Pháp tuyến phải; tại đỉnh dùng phân giác của hai hướng đi.
-                (double nx, double ny) = Math.SinCos(heading + p.Turn / 2);
+                (double nx, double ny) = Math.SinCos(heading + turn / 2);
                 p.Targets.Add(0, p.Z);
                 List<double[]> section = [];
                 foreach (var (offset, z) in p.Targets)
@@ -215,11 +229,11 @@ internal static class NtdCore
                 }
                 sections.Add(new(p.Name, p.Station, section.ToArray()));
             }
-            heading += p.Turn;
+            heading += turn;
         }
         if (sections.Count == 0) throw new InvalidDataException("Không có mặt cắt ngang để lập mặt TIN.");
         var boundary = NtdBoundary.Create(knots, points, token);
-        return new(name, axis.ToArray(), profile.ToArray(), sections.ToArray(), points.ToArray(),
+        return new(name, plan?.Vertices.Select(v => new[] { v.X, v.Y }).ToArray() ?? axis.ToArray(), profile.ToArray(), sections.ToArray(), points.ToArray(),
             boundary, centers.ToArray(), warnings.ToArray());
 
         void AddPoint(double[] point, int line)

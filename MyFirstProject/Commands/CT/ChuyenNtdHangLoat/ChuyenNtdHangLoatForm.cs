@@ -1,4 +1,4 @@
-﻿using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
 using MyFirstProject.Commands.CT.ChuyenNtd;
 using MyFirstProject.Shared.UI;
@@ -68,6 +68,13 @@ internal sealed partial class ChuyenNtdHangLoatForm : Form
         else foreach (DataGridViewRow row in _grid.Rows) row.Cells["Template"].Value = path;
     }
 
+    private void ChooseCad()
+    {
+        var row = Current;
+        using var dlg = new OpenFileDialog { Filter = "Bình đồ tim tuyến (*.dwg)|*.dwg", RestoreDirectory = true };
+        if (dlg.ShowDialog(this) == DialogResult.OK) row.Cells["Cad"].Value = dlg.FileName;
+    }
+
     private void ChooseOutput()
     {
         var cell = Current.Cells["Output"];
@@ -85,6 +92,7 @@ internal sealed partial class ChuyenNtdHangLoatForm : Form
             switch (_grid.Columns[e.ColumnIndex].Name)
             {
                 case "Template": if (SelectTemplate()) ApplyTemplate(false); break;
+                case "Cad": ChooseCad(); break;
                 case "Output": ChooseOutput(); break;
                 case "Input":
                 {
@@ -105,19 +113,26 @@ internal sealed partial class ChuyenNtdHangLoatForm : Form
         var row = _grid.Rows[e.RowIndex];
         row.Cells["Status"].Value = "Chưa chạy";
         row.Cells["Status"].ToolTipText = "";
-        if (field == "Local") UpdateOrigin(row);
-        if (field == "Input")
+        if (field is "Cad" or "Input")
         {
-            // Không kế thừa tọa độ và quyền tách bậc của tệp khác.
+            if (field == "Input") row.Cells["Cad"].Value = "";
+            row.Cells["Handle"].Value = "";
+            row.Cells["Full"].Value = row.Cells["Verify"].Value = row.Cells["Local"].Value = false;
             foreach (string name in new[] { "East", "North", "Azimuth" }) row.Cells[name].Value = "";
-            row.Cells["Local"].Value = row.Cells["Split"].Value = false;
             row.Tag = null;
         }
+        if (field is "Handle" or "Full") row.Cells["Verify"].Value = false;
+        if (field is "Cad" or "Full" or "Local" or "Input") UpdateOrigin(row);
+        if (field == "Input") row.Cells["Split"].Value = false;
     }
 
     private static void UpdateOrigin(DataGridViewRow row)
     {
-        bool local = row.Cells["Local"].Value is true;
+        bool cad = !string.IsNullOrWhiteSpace(row.Cells["Cad"].Value?.ToString());
+        row.Cells["Local"].ReadOnly = cad;
+        row.Cells["Handle"].ReadOnly = row.Cells["Full"].ReadOnly = !cad;
+        row.Cells["Verify"].ReadOnly = !cad || row.Cells["Full"].Value is not true;
+        bool local = cad || row.Cells["Local"].Value is true;
         foreach (string name in new[] { "East", "North", "Azimuth" })
         {
             row.Cells[name].ReadOnly = local;
@@ -128,6 +143,8 @@ internal sealed partial class ChuyenNtdHangLoatForm : Form
     private void Pick()
     {
         var row = Current;
+        if (!string.IsNullOrWhiteSpace(row.Cells["Cad"].Value?.ToString()))
+            throw new InvalidOperationException("Xóa ô DWG tim nếu muốn chọn hai điểm thủ công.");
         var db = _ed.Document.Database;
         if (!db.TileMode || db.Insunits != UnitsValue.Meters)
             throw new InvalidDataException("Chọn trên thẻ Model, đơn vị mét (INSUNITS=6), hoặc nhập tay theo mét.");
@@ -168,7 +185,7 @@ internal sealed partial class ChuyenNtdHangLoatForm : Form
             var item = ReadRow(row).ToOptions();
             if (!item.Local && row.Tag is ObjectId id && !id.IsNull && !PersistentState.IsAlive(id, _ed.Document.Database))
                 throw new InvalidDataException($"Hàng {row.Index + 1}: hãy chọn lại hai điểm.");
-            foreach (var path in new[] { item.Template, item.Output })
+            foreach (var path in new[] { item.Template, item.Output, item.CadSource })
                 if (Path.IsPathFullyQualified(path) && open.Contains(Path.GetFullPath(path)))
                     throw new InvalidDataException($"Hàng {row.Index + 1}: bản vẽ đang mở, cần đóng trước khi chạy: {path}");
             options.Add(item);
@@ -215,6 +232,8 @@ internal sealed partial class ChuyenNtdHangLoatForm : Form
     {
         string summary = $"{rows.Length} hàng • cục bộ: {rows.Count(o => o.Local)} • cho tách bậc: {rows.Count(o => o.SplitSteps)}";
         string preview = string.Join("\n", rows.Take(6).Select(o => $"{o.Route}{(o.Local ? " (cục bộ)" : "")} → {o.Output}"));
+        if (rows.Any(o => o.CadSource.Length != 0))
+            summary += $"\nTheo DWG: {rows.Count(o => o.CadSource.Length > 0)} • toàn tim: {rows.Count(o => o.FullAxis)} • kiểm mét khi sai đơn vị: {rows.Count(o => o.VerifyMetres)}. Kiểm tra chiều đối tượng từ đầu đến cuối.";
         if (rows.Length > 6) preview += $"\n… và {rows.Length - 6} hàng tiếp theo trong bảng.";
         return MessageBox.Show(this, $"{summary}\n{preview}\n\nGiữ cao độ tim của mọi cọc hợp lệ cho trắc dọc và TIN. Chỉ dựng trắc ngang tại cọc có số liệu hai phía.\n" +
             "Tạo DWG mới cho từng hàng hợp lệ, bỏ qua hàng lỗi và không ghi đè?", Text, MessageBoxButtons.YesNo,

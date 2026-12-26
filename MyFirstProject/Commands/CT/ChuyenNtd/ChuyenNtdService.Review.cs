@@ -38,6 +38,8 @@ internal sealed partial class NtdDrawing
         }
         CheckBandLabels(SectionalDataBandLabelGroup.GetAvailableLabelGroupIds(view.ObjectId), 4, "trắc dọc");
         CheckBandLabels(HorizontalGeometryBandLabelGroup.GetAvailableLabelGroupIds(view.ObjectId), 1, "sơ họa");
+        if (_data.CadVertices is { } vertices)
+            MyFirstProject.Shared.Civil.RoadAlignmentReader.Verify(al, MyFirstProject.Shared.Geometry.RoadCurves.Evaluate(vertices, new()));
         CheckElevations(al, pf, tin);
         var labels = Open<SampleLineLabelGroup>(SampleLineLabelGroup.GetAvailableLabelGroupIds(group.ObjectId).Cast<ObjectId>().Single());
         var expected = _data.Sections.ToDictionary(r => r.Name);

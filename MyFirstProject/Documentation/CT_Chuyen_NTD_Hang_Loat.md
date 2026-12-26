@@ -22,6 +22,37 @@ Gõ `CT_Chuyen_NTD_Hang_Loat` trong Civil 3D 2027 để tạo **một DWG mới 
 | Chọn hai điểm… | Trên thẻ Model của bình đồ hệ mét, chọn đầu tuyến rồi một điểm khác trên hướng đoạn đầu theo chiều tăng lý trình. |
 | Cục bộ | Gốc (0; 0), hướng Đông (90°), bỏ qua ba ô định vị. Dùng mẫu chưa gán hệ tọa độ. Chỉ xem hình dạng; không ghép với tuyến đã định vị hoặc dùng để bố trí thực địa. |
 
+## Định vị bằng tệp DWG tim riêng
+
+Chọn hàng NTD → **DWG tim…** → nhập **Handle** lấy bằng `LIST` trong Model. Để trống Handle chỉ khi Model có đúng một ứng viên. DWG tim và DWG mẫu là hai tệp khác nhau, đã lưu và đóng. Có thể dùng lại cùng bình đồ với các handle khác nhau. Thay nguồn cần chọn lại đối tượng. Muốn nhập tay thì xóa ô DWG tim. Khi đã có DWG, các ô Đông, Bắc, Phương vị và Cục bộ bị khóa. Kiểm tra chiều từ K0 đến KC trước khi chạy; không tự đảo hướng.
+
+- **Không tích Toàn tim CAD**: dùng X, Y và phương của đoạn thẳng đầu. Chiều dài đoạn chỉ hướng không thay chiều dài tuyến. Các góc sau theo NTD (π − góc POLE), mặt cắt tại đỉnh gãy theo phân giác. Cần DWG hệ mét.
+- **Tích Toàn tim CAD**: giữ hình học gốc. Nhận LINE, LWPOLYLINE mở các cạnh thẳng, 3D Polyline mở đơn giản (chỉ XY), hoặc Alignment cục bộ không có phương trình cọc theo giới hạn của bộ đọc tim. Không lấy Z từ CAD. Với tim gãy cần đúng thứ tự đỉnh NTD, chênh chiều dài dưới 1 mm, lệch lý trình từng đỉnh tối đa 1 mm và XY tối đa 2 mm khi dựng kiểm tra từ phương đầu. Với tim cong, tính lý trình theo chiều dài cung, không lấy dây cung thay tim. Không có mốc độc lập thì việc khớp chiều dài không xác nhận được vị trí thực địa.
+- **Kiểm mét**: ngoại lệ chỉ cho toàn tim gãy có từ ba đỉnh, khi INSUNITS=0 hoặc 1 nhưng số đo thực theo mét. Chỉ bật sau khi kiểm tra mốc và lưới. Vẫn phải đạt đối chiếu tất cả đỉnh trên. Không nhân hoặc chia hệ số, không sửa DWG nguồn, không tự gán hệ tọa độ.
+- **Tách bậc** là lựa chọn riêng. Nhật ký hiển thị tọa độ đầu, phương vị và thay đổi tại các bậc. Bản này không tạo đường đỏ hoặc Corridor.
+
+Ví dụ kiểm thử TCQL1 (đúng phiên bản `Tuyen_1` tháng 12/2026): LWPOLYLINE lớp `DO`, Handle `12024`, chọn **Toàn tim CAD**, **Kiểm mét** và **Tách bậc**. Không dùng lại handle này cho bản vẽ khác.
+
+### Chạy lô không mở giao diện
+
+Sau khi build trong thư mục gốc, chạy `dotnet run --project tests/NtdChecks -- --cad-ntd <DLL> <danh-sach.json>`. Dùng đúng DLL dự án đã biên dịch và tin cậy. JSON UTF-8 phiên bản 1, đường dẫn tuyệt đối, tên trường phân biệt hoa thường. Đổi `Output` thành tên **chưa tồn tại** trước khi chạy lại. Không thay đổi hoặc chọn tệp khi đang chạy. Ví dụ cấu trúc:
+
+```json
+{
+  "Version": 1,
+  "Routes": [
+    {
+      "Route": "T1", "Input": "D:/KS/T1.ntd", "CadSource": "D:/KS/Tim.dwg",
+      "CadHandle": "1F0", "FullAxis": false, "VerifyMetres": false,
+      "SplitSteps": false, "Template": "D:/KS/C3D-GT-2024 - Toi uu.dwg",
+      "Output": "D:/KS/T1_KS_moi.dwg"
+    }
+  ]
+}
+```
+
+Bộ chạy gọi chính dịch vụ của form qua .NET, trả mã khác 0 nếu có hàng lỗi. Cần Civil 3D 2027, Core Console và .NET 10. Không dùng COM hay cầu nối MCP. Khi kiểm thử phải phân biệt DWG đã qua kiểm tra dữ liệu và bản in được duyệt.
+
 ## Đọc kết quả và chạy lại
 
 Core Console dựng trên bản sao và mở lại để đối chiếu trước khi giao từng DWG. Đọc nhật ký theo **hàng, mã tuyến và đích**: lý trình cuối, số đỉnh, PVI, mặt cắt, điểm TIN và cảnh báo. **Đã giao** chỉ có nghĩa đã tạo tệp. Mở từng DWG, so với mốc khống chế, chiều tuyến, biên TIN, các cọc đầu/cuối, nhãn và bảng trắc. Địa hình giữa các mặt cắt là nội suy; Profile Layout tự nhiên không tự cập nhật khi sửa TIN.

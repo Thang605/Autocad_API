@@ -12,7 +12,7 @@ public partial class CauHinhTroLyAIForm
     {
         Settings = new AssistantSettings
         {
-            Provider = _provider.SelectedIndex switch { AntigravityIndex => "antigravity", _ => "" },
+            Provider = _provider.SelectedIndex switch { 1 => "anthropic", AntigravityIndex => "antigravity", _ => "" },
             Endpoint = _endpoint.Text.Trim(), Model = _model.Text.Trim(),
             ReasoningEffort = _reasoning.SelectedItem?.ToString() ?? "auto",
             ProviderTimeoutSeconds = (int)_timeout.Value,
@@ -31,7 +31,7 @@ public partial class CauHinhTroLyAIForm
         // A quick selection in the palette must not be overwritten by this form's cache.
         _last.Settings.ReasoningEffort = saved.ReasoningEffort;
         AssistantSettings settings = _last.Settings;
-        _provider.SelectedIndex = settings.Provider switch { "antigravity" => AntigravityIndex, _ => 0 };
+        _provider.SelectedIndex = settings.Provider switch { "anthropic" => 1, "antigravity" => AntigravityIndex, _ => 0 };
         _endpoint.Text = settings.Endpoint; _model.Text = settings.Model;
         _reasoning.SelectedItem = settings.ReasoningEffort.Length == 0 ? "auto" : settings.ReasoningEffort;
         PersistentState.SetValueSafe(_timeout, settings.ProviderTimeoutSeconds);

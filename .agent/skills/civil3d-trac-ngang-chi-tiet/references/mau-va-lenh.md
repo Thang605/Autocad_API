@@ -1,5 +1,13 @@
 # Quy tắc chọn lệnh và đối chiếu mẫu TNCT
 
+## Xác minh bản mẫu khi đọc bằng AutoCAD Core Console
+
+1. Nếu mẫu không nằm trong phiên CAD đang dùng, không lấy bản hiện hành thay thế. Khi được phép đọc bằng Core Console, dùng bản sao riêng đã đối chiếu SHA-256 với mẫu. Không chuyển tab, lưu bản gốc hoặc thay đổi quyền Bridge.
+2. Trước khi dùng số liệu, đối chiếu đường dẫn bản sao với `DWGPREFIX` + `DWGNAME` trong phiên và kiểm tra nhật ký nạp DWG. Nếu đường dẫn đầu vào trống, nhật ký báo tạo bản vẽ từ DWT hoặc sai tệp, loại kết quả dù trạng thái là `ok`. Dừng nếu chưa xác nhận được đúng bản sao; không lặp lại yêu cầu y hệt.
+3. Nếu `LAYOUTLIST` không khả dụng, dùng `(dictsearch (namedobjdict) "ACAD_LAYOUT")` và đọc các cặp mã 3. Tách Model, layout giấy và `AECC_SHEET`; không suy số trang phát hành từ số đối tượng Sheet.
+4. Dùng `entget` để lập danh sách loại đối tượng và handle. Khi thiếu thuộc tính Civil, tra `LIST` theo handle trong cùng DWG; đối chiếu số handle duy nhất đã đọc với số đối tượng từng loại. Nếu thiếu, ghi rõ phần chưa kiểm. Không ghép bảng QTO với cọc chỉ theo thứ tự hoặc lý trình đầu/cuối của bảng.
+5. Khi báo cáo, phân biệt chữ và thứ tự hàng đọc được trên PDF, bố cục đã xem trực quan, và liên kết nguồn đã kiểm trong Civil 3D. Đọc được chữ không chứng minh nhãn không chồng, bảng còn liên kết hoặc khối lượng đã được tính đúng. Chỉ xác nhận phần có bằng chứng.
+
 ## Mẫu chỉ định TĐC Hạt nhân 2
 
 `W:\1.KS-TK\14. Ninh Thuan\1.TDC HAT NHAN 2\3.HS_TKBVTC\T3.HS_TKBVTC\03-USER\T06-TDC HatNhan-thang-TKTC\4.TNCT.dwg`

@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../MyFirstProject/Commands/CT/ChuyenNtd/Core/*.cs" Link="Core/%(Filename)%(Extension)" />
+    <Compile Include="../../MyFirstProject/Shared/Geometry/RoadCurves.cs;../../MyFirstProject/Shared/Geometry/RoadGeometryModels.cs" LinkBase="Core" />
   </ItemGroup>
 </Project>

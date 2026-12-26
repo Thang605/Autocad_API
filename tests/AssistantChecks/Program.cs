@@ -26,6 +26,7 @@ try
     await ProfileRedrawChecks.Run(root);
     await PlanChecks.Run(root);
     await ProviderChecks.Run();
+    await AnthropicProviderChecks.Run();
     await VoiceRuntimeChecks.Run();
     string library = Path.Combine(root, "library");
     Directory.CreateDirectory(library);

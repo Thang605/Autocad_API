@@ -1,4 +1,4 @@
-﻿using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.DatabaseServices;
 using MyFirstProject.Shared.UI;
 
 namespace MyFirstProject.Commands.CT.ChuyenNtdHangLoat;
@@ -47,7 +47,8 @@ internal sealed partial class ChuyenNtdHangLoatForm
 
     private DataGridViewRow AddRow(ChuyenNtdHangLoatOptions item)
     {
-        var index = _grid.Rows.Add(item.Route, "Chưa chạy", item.Input, item.Local, item.East, item.North,
+        var index = _grid.Rows.Add(item.Route, "Chưa chạy", item.Input, item.Cad, item.Handle,
+            item.Full, item.Verify, item.Local, item.East, item.North,
             item.Azimuth, item.SplitSteps, item.Template, item.Output);
         var row = _grid.Rows[index];
         row.HeaderCell.Value = (index + 1).ToString();
@@ -59,6 +60,7 @@ internal sealed partial class ChuyenNtdHangLoatForm
     {
         string Value(string field) => row.Cells[field].Value?.ToString() ?? "";
         return new(Value("Input"), Value("Route"), Value("Template"), Value("Output"), Value("East"),
-            Value("North"), Value("Azimuth"), row.Cells["Local"].Value is true, row.Cells["Split"].Value is true);
+            Value("North"), Value("Azimuth"), row.Cells["Local"].Value is true, row.Cells["Split"].Value is true,
+            Value("Cad"), Value("Handle"), row.Cells["Full"].Value is true, row.Cells["Verify"].Value is true);
     }
 }

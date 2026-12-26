@@ -14,6 +14,8 @@ internal static class AntigravityChecks
         Checks.That(AssistantSettings.Load(path).Provider == "antigravity", "Lưu và đọc Antigravity không cần API key, endpoint hoặc model");
         settings.Provider = "";
         await Checks.Throws(() => Task.Run(() => settings.Validate()), "HTTP vẫn cần cấu hình, không ngầm dùng Antigravity");
+        settings.Provider = "anthropic";
+        await Checks.Throws(() => Task.Run(() => settings.Validate()), "Anthropic vẫn cần cấu hình khi chuyển từ ACP");
         settings.Provider = "antigravity";
         settings.Endpoint = "https://example.org/v1/chat/completions";
         settings.Model = "dự phòng";

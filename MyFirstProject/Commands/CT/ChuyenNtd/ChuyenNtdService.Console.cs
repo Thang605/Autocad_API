@@ -35,7 +35,7 @@ internal sealed partial class NtdDrawing(Database db, Transaction tr, NtdJob job
         if (!string.Equals(dll, typeof(NtdDrawing).Assembly.Location.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase)) return;
         string script = Environment.GetEnvironmentVariable(ChuyenNtdService.JobKey)!;
         string phase = Path.GetFileNameWithoutExtension(script);
-        if (phase is not ("template" or "build" or "layout" or "review")) return;
+        if (phase is not ("axis" or "template" or "build" or "layout" or "review")) return;
         var dir = new DirectoryInfo(Path.GetDirectoryName(script)!);
         if (!dir.Name.StartsWith("CivilNTD-", StringComparison.Ordinal) ||
             !string.Equals(Path.TrimEndingDirectorySeparator(Path.GetTempPath()), dir.Parent?.FullName, StringComparison.OrdinalIgnoreCase)) return;
@@ -44,8 +44,14 @@ internal sealed partial class NtdDrawing(Database db, Transaction tr, NtdJob job
         try
         {
             var database = Application.DocumentManager.MdiActiveDocument.Database;
-            var path = Path.Combine(dir.FullName, phase == "review" ? "review.dwg" : "build.dwg");
+            var path = Path.Combine(dir.FullName, phase == "axis" ? "axis.dwg" : phase == "review" ? "review.dwg" : "build.dwg");
             Require(path.Equals(database.Filename, StringComparison.OrdinalIgnoreCase), "Sai bản sao đang mở.");
+            if (phase == "axis")
+            {
+                ReadCadAxis(database, dir.FullName);
+                File.WriteAllText(result, "OK");
+                return;
+            }
             var input = JsonSerializer.Deserialize<NtdJob>(File.ReadAllText(Path.Combine(dir.FullName, "input.json")))!;
             using (Transaction transaction = database.TransactionManager.StartTransaction())
             {
@@ -69,6 +75,8 @@ internal sealed partial class NtdDrawing(Database db, Transaction tr, NtdJob job
         string zone = _civil.Settings.DrawingSettings.UnitZoneSettings.CoordinateSystemCode?.Trim() ?? "";
         Require(!_local || zone is "" or ".",
             $"Mẫu gán hệ tọa độ {zone}. Không dùng tọa độ cục bộ; hãy nhập vị trí thật hoặc chọn mẫu chưa gán hệ.");
+        if (_data.CadZone is { Length: > 0 } sourceZone && sourceZone != "." && zone is not ("" or "."))
+            Require(string.Equals(zone, sourceZone, StringComparison.OrdinalIgnoreCase), $"Khác hệ tọa độ CAD ({sourceZone}) và mẫu ({zone}).");
         string styles = Path.Combine(dir, "styles.json");
         if (phase == "template")
         {

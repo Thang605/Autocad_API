@@ -1,4 +1,4 @@
-﻿using MyFirstProject.Commands.CT.ChuyenNtdHangLoat;
+using MyFirstProject.Commands.CT.ChuyenNtdHangLoat;
 
 // Chỉ thử điều phối và xuất tệp bằng dữ liệu văn bản, không mô phỏng kết quả Civil.
 internal static class BatchChecks
@@ -14,11 +14,32 @@ internal static class BatchChecks
             File.WriteAllText(a.Template, "Mẫu");
             File.WriteAllText(a.Input, "Đo A");
             File.WriteAllText(b.Input, "Đo B");
+            CheckCad(a);
             CheckInvalidRows(a, b);
             CheckSafety(a, b);
             CheckCancellation(a, b);
         }
         finally { dir.Delete(true); }
+    }
+
+    private static void CheckCad(RoadBatchRow a)
+    {
+        string path = Path.ChangeExtension(a.Input, ".dwg");
+        var cad = a with { CadSource = path, East = double.NaN, North = double.NaN, Azimuth = double.NaN };
+        File.WriteAllText(path, "Tim");
+        Reject([cad with { Local = true }], "cục bộ");
+        Reject([cad with { Output = path }], "tim");
+        string side = Path.ChangeExtension(path, ".dwl2");
+        File.WriteAllText(side, "khóa");
+        Reject([cad], ".dwl2");
+        File.Delete(side);
+        bool called = false;
+        var result = RunRows([cad], (_, stage) =>
+        {
+            called = true; File.Copy(a.Input, stage); File.AppendAllText(path, " đổi"); return "";
+        });
+        Check(called && result[0].Status == BatchStatus.Failed && !File.Exists(a.Output), "Tim đổi phải chặn giao");
+        File.Delete(path);
     }
 
     private static void CheckInvalidRows(RoadBatchRow a, RoadBatchRow b)

@@ -90,7 +90,6 @@ function Read-SessionMetadata([string]$Id){
 }
 function Assert-Session($Cfg,[string]$Id){
     if($Id -cnotmatch $GuidPattern){throw 'AGY3:InvalidId'}
-    if($env:ANTIGRAVITY_PROJECT_ID -and $env:ANTIGRAVITY_PROJECT_ID -cne $Cfg.Scope.ProjectId){throw 'AGY3:EnvironmentProject'}
     $meta=Read-SessionMetadata $Id
     Assert-IdentityScope $meta $Id $Cfg.Scope
 }

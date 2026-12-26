@@ -22,12 +22,13 @@ namespace Civil3DCsharp
         private static double _lastOffsetY = 2.0;
         private static double _lastOffsetX = 0.0;
         private static bool _lastOffsetPositive = true; // true = Lên (+Y), false = Xuống (-Y)
-        private static int _lastStep = 2; // Bước lặp: 2, 3 hoặc N tùy chọn
+        private static int _lastStep = 4; // Bước lặp: 2, 3 hoặc N tùy chọn
         private static int _lastCustomStep = 4; // Giá trị nhớ cho ô tùy chọn N
         private static Dictionary<int, int> _lastPatternByStep = new Dictionary<int, int>()
         {
             { 2, 0 },
-            { 3, 0 }
+            { 3, 0 },
+            { 4, 3 } // Vị trí thứ 1 (Cột 1, 5, 9... từ trái sang)
         };
         private static Size _lastFormSize = Size.Empty;
         private static List<ObjectId> _lastSelectedIds = new List<ObjectId>();

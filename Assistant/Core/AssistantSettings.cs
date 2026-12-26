@@ -4,7 +4,7 @@ namespace Civil3D.Assistant;
 
 public sealed class AssistantSettings
 {
-    public string Provider { get; set; } = ""; // "" = OpenAI-compatible; "antigravity" = CLI qua ACP
+    public string Provider { get; set; } = ""; // "" = OpenAI-compatible; "anthropic" = Claude; "antigravity" = CLI qua ACP
     public string Endpoint { get; set; } = "";
     public string Model { get; set; } = "";
     public string ReasoningEffort { get; set; } = "medium";
@@ -32,7 +32,7 @@ public sealed class AssistantSettings
                 throw new InvalidOperationException("Chưa cấu hình model AI.");
         }
         if (MaxSteps is < 1 or > 30) throw new InvalidOperationException("Số bước phải từ 1 đến 30.");
-        if (Provider is not ("" or "antigravity")) throw new InvalidOperationException("Bộ xử lý AI không được hỗ trợ.");
+        if (Provider is not ("" or "anthropic" or "antigravity")) throw new InvalidOperationException("Bộ xử lý AI không được hỗ trợ.");
         ValidateReasoningEffort(ReasoningEffort);
         if (ProviderTimeoutSeconds is < 30 or > 1800)
             throw new InvalidOperationException("Thời gian chờ AI phải từ 30 đến 1800 giây.");

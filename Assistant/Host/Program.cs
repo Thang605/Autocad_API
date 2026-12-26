@@ -27,8 +27,15 @@ try
         await builder.Build().RunAsync();
     }
     else if (args.Contains("--assistant") && int.TryParse(Option("--pid"), out int pid) && pid > 0)
+    {
+        IChatProvider? provider = settings.Provider == "antigravity" ? null : settings.Provider == "anthropic"
+            ? new AnthropicProvider(http, settings)
+            : new ChatProvider(http, settings);
         await new AssistantRuntime(settings, settingsPath, pid, http,
-            Option("--session-directory"), Option("--journal-directory")).RunAsync();
+            sessionDirectory: Option("--session-directory"),
+            journalDirectory: Option("--journal-directory"),
+            provider: provider).RunAsync();
+    }
     else
     {
         Console.Error.WriteLine("Civil3D.Assistant.Host --mcp [--settings path] | --assistant --pid <acad pid> [--settings path]");

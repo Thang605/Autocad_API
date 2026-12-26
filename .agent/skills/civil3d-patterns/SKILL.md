@@ -1,6 +1,6 @@
 ---
 name: Civil 3D Command Patterns
-description: Hướng dẫn phát triển lệnh AutoCAD Civil 3D bằng C# và đối chiếu style, nhãn, bảng trắc khi dựng hoặc chỉnh bản vẽ khảo sát NTD theo mẫu DWG của người dùng.
+description: Dùng khi phát triển lệnh Civil 3D bằng C#, ghép DWG tim tuyến với NTD bằng Core Console, đối chiếu style, nhãn và bảng trắc khảo sát theo mẫu DWG, hoặc nắn tim và thử cong nằm trên bản tổng hợp có Data Shortcuts.
 ---
 
 # Civil 3D Command Patterns
@@ -400,6 +400,10 @@ double z = point.Elevation;
 string description = point.RawDescription;
 ```
 
+## Ghép DWG tim tuyến với NTD
+
+Khi nhận bình đồ và tệp NTD, đọc [Định vị và kiểm tra tim CAD–NTD](./references/ghep-tim-cad-ntd.md) trước khi chọn chế độ dựng tuyến.
+
 ## Đối chiếu style khảo sát theo mẫu DWG
 
 1. Xác định đúng mẫu và bản đích. Nếu được giao chọn trong một thư mục, so sánh đơn vị, tỷ lệ, hệ tọa độ, dữ liệu minh họa, tham chiếu ngoài và đối tượng tương ứng. Nêu lý do chọn. Không sửa mẫu gốc, không tự gán hệ tọa độ chưa xác nhận.
@@ -409,6 +413,10 @@ string description = point.RawDescription;
 5. Kiểm tra từng tuyến sau lưu: tên và số cọc, lý trình, cao độ, PVI, bề mặt TIN, điểm ngoài biên, mặt cắt và nhãn. Khi chỉ sửa style, so trước/sau để phát hiện thay đổi hình học. Phân biệt kiểm tra bằng API với duyệt trực quan bản in. Chỉ bàn giao bản đã kiểm chứng, không ghi đè nếu bản đích đã được người khác sửa.
 
 Ví dụ đối chiếu riêng cho mẫu C3D-GT-2024 - Toi uu: tim `TIM DUONG`; mặt EG `Standard`; đường tự nhiên dọc/ngang `0.TN`; khung dọc `TDTN GT 1-1000`; bảng dọc `TRẮC DỌC DO THI KHAO SAT`; cọc `Road Sample Line`; nhãn cọc `Standard`; khung ngang `TCVN Road Section 1-1000`; bảng ngang `TRAC NGANG KHAO SAT 1-1000`; đường gióng `Duong giong (EG)`. Đọc lại mẫu nếu thay đổi; không áp danh sách này cho mọi dự án.
+
+## Nắn tim và thử cong nằm
+
+Khi thiết kế từ tim khảo sát hoặc Data Shortcuts, đọc [Quy trình thử cong nằm trên bản sao](./references/thu-cong-nam.md) trước khi chọn đối tượng và đích ghi.
 
 ## ✅ Checklist khi tạo lệnh mới
 

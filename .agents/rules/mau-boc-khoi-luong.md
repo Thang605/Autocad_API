@@ -1,0 +1,13 @@
+---
+trigger: always_on
+---
+
+Khi bóc hoặc tổng hợp khối lượng Excel trong dự án này, trừ khi người dùng chỉ định khác:
+
+- Mẫu mặc định là `output/Khoi luong/THKL_Hai_ranh.xlsm` (đường dẫn từ thư mục gốc dự án). Luôn tạo bản sao mới từ đúng tệp này cho từng hồ sơ; không chỉnh sửa, di chuyển hoặc ghi đè tệp mẫu. Chọn sheet `THKL` theo tên, không theo thứ tự sheet. Giữ định dạng, macro và công thức còn phù hợp. Loại bỏ dữ liệu minh họa, ghi chú và tham chiếu không còn dùng.
+- Với cấu kiện đơn giản, chỉ trình bày và tính khối lượng trên sheet `THKL`. Giữ sheet `Data` của mẫu và các liên kết từ `THKL` sang `Data` (hiện có tại `B22`, `B23`); đây là dữ liệu nguồn, không phải phụ lục tính khối lượng thừa. Sắp xếp theo thứ tự: khai báo đầu vào, diễn giải từng cấu kiện, tổng hợp theo công tác và đơn vị. Tính bằng công thức Excel ngay trên `THKL`. Xóa hẳn dòng, cột và sheet thừa trên bản sao, không ẩn, không để khoảng trống lớn, không đưa mã đối tượng CAD vào bảng.
+- Với bảng mẫu theo mét dài, mỗi loại cấu kiện có một ô chiều dài riêng, ghi rõ tên và đơn vị, mặc định 1 m và cho phép nhập 0. Khi đổi một chiều dài, chỉ khối lượng của cấu kiện tương ứng và tổng cộng thay đổi. Không coi 1 m là chiều dài thực tế của tuyến.
+- **Đánh dấu ô nhập tay:** dùng chữ màu đỏ (`#FF0000`) cho giá trị tại các ô người dùng cần tự nhập hoặc điều chỉnh, kể cả giá trị mặc định. Ví dụ, trên mẫu hai rãnh, chỉ tô đỏ số tại `THKL!D10` (chiều dài rãnh đỉnh) và `THKL!D11` (chiều dài rãnh bậc cơ). Không tô đỏ ô tham chiếu, công thức, kết quả hoặc hằng số cố định. Giữ nguyên màu nền, đường viền và các định dạng khác của mẫu.
+- Với rãnh tiết diện không đổi, quy đổi kích thước về mét. Bê tông (m³) = chiều dài rãnh × diện tích phần bê tông trên mặt cắt (m²). Ni lông (m²) = chiều dài rãnh × tổng chiều dài các cạnh thực tế tiếp xúc nền trên mặt cắt (m). Không tính trùng cạnh. Cộng riêng từng công tác, giữ đủ độ chính xác trong công thức, chỉ làm tròn khi hiển thị.
+- Riêng mẫu hai rãnh đã duyệt: `D10` là chiều dài rãnh đỉnh, `D11` là chiều dài rãnh bậc cơ. Chỉ tính bê tông đá 2×4 M200 dày 10 cm và ni lông lót, không tính hoặc trừ khe. Với đúng hai mặt cắt này, diện tích bê tông bằng trung bình chiều dài đường mặt trong và đường lót nhân 0,10 m. Với mặt cắt khác, đo và kiểm tra lại theo bản vẽ, không sao chép hệ số cũ.
+- Trước khi giao, mở lại bản đã lưu trong Excel, kiểm tra đúng các ô nhập tay có chữ đỏ và màu chữ vẫn giữ khi thay số. Thử chiều dài khác nhau và lần lượt cho từng chiều dài bằng 0. Đối chiếu kết quả và tổng với hình học bản vẽ, kiểm tra lỗi tham chiếu và bản in, rồi bảo đảm bản giao giữ đúng đầu vào yêu cầu.

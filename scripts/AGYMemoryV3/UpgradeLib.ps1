@@ -1,28 +1,36 @@
 ﻿#requires -Version 5.1
 $ErrorActionPreference='Stop'
 
-function Assert-UpgradePath([string]$Path) {
+function Assert-UpgradePath([string]$Path,[switch]$AllowCloud) {
     if([string]::IsNullOrWhiteSpace($Path) -or $Path -notmatch '^[A-Za-z]:\\') { throw 'Upgrade:InvalidPath' }
     $full=[IO.Path]::GetFullPath($Path)
     if($full -ne $Path) { throw 'Upgrade:NonCanonicalPath' }
     if([IO.DriveInfo]::new($full.Substring(0,1)).DriveType -ne [IO.DriveType]::Fixed) { throw 'Upgrade:NotLocalDisk' }
     $cursor=$full
     while($cursor) {
-        if([IO.File]::Exists($cursor) -and ([IO.File]::GetAttributes($cursor) -band [IO.FileAttributes]::ReparsePoint)) { throw 'Upgrade:ReparsePath' }
-        if(!(Test-Path -LiteralPath $cursor)){break}
+        if(Test-Path -LiteralPath $cursor) {
+            $attrs=[IO.File]::GetAttributes($cursor)
+            if($attrs -band [IO.FileAttributes]::ReparsePoint) {
+                $cloud=$false
+                if($AllowCloud -and (Get-Command Test-DropboxCloudEntry -CommandType Function -ErrorAction SilentlyContinue)) {
+                    try{$cloud=Test-DropboxCloudEntry $cursor}catch{$cloud=$false}
+                }
+                if(!$cloud){throw 'Upgrade:ReparsePath'}
+            }
+        } else {break}
         $cursor=[IO.Path]::GetDirectoryName($cursor)
     }
 }
 
 function Get-UpgradeFileHash([string]$Path) {
-    Assert-UpgradePath $Path
+    Assert-UpgradePath $Path -AllowCloud
     if(!(Test-Path -LiteralPath $Path -PathType Leaf)) { throw 'Upgrade:MissingFile' }
     return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash
 }
 
 function New-UpgradePlan([string]$Source,[string]$Target,[string[]]$Files) {
-    Assert-UpgradePath $Source
-    Assert-UpgradePath $Target
+    Assert-UpgradePath $Source -AllowCloud
+    Assert-UpgradePath $Target -AllowCloud
     if(!(Test-Path -LiteralPath $Source -PathType Container)) { throw 'Upgrade:MissingSourceRoot' }
     $action=if(Test-Path -LiteralPath $Target -PathType Container){'Upgrade'}else{'Install'}
     $updates=0;$unchanged=0;$preserved=0;$hashes=[ordered]@{}
@@ -45,8 +53,7 @@ function New-UpgradePlan([string]$Source,[string]$Target,[string[]]$Files) {
 }
 
 function New-UpgradeBackup([string]$Target) {
-    Assert-UpgradePath $Target
-    if(!(Test-Path -LiteralPath $Target -PathType Container)){throw 'Upgrade:MissingTarget'}
+    Assert-UpgradePath $Target -AllowCloud
     $path=Join-Path $env:LOCALAPPDATA ('AGYMemoryV3-backup-'+(Get-Date -Format 'yyyyMMdd-HHmmss'))
     Assert-UpgradePath $path
     if([IO.Directory]::Exists($path)){throw 'Upgrade:BackupExists'}
@@ -67,7 +74,7 @@ function New-UpgradeBackup([string]$Target) {
 }
 
 function Invoke-UpgradeFiles([string]$Source,[string]$Target,[string[]]$Files,[hashtable]$ExpectedHashes) {
-    Assert-UpgradePath $Source;Assert-UpgradePath $Target
+    Assert-UpgradePath $Source -AllowCloud;Assert-UpgradePath $Target -AllowCloud
     $updated=0;$unchanged=0
     foreach($name in $Files) {
         $src=Join-Path $Source $name;$dst=Join-Path $Target $name
@@ -89,7 +96,7 @@ function Invoke-UpgradeFiles([string]$Source,[string]$Target,[string[]]$Files,[h
 }
 
 function Restore-UpgradeFiles([string]$Target,[string]$Backup,[string[]]$Files) {
-    Assert-UpgradePath $Target;Assert-UpgradePath $Backup
+    Assert-UpgradePath $Target -AllowCloud;Assert-UpgradePath $Backup -AllowCloud
     foreach($name in $Files) {
         $src=Join-Path $Backup $name;$dst=Join-Path $Target $name
         if(Test-Path -LiteralPath $src -PathType Leaf){Copy-Item -LiteralPath $src -Destination $dst -Force}

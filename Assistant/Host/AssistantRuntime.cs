@@ -4,7 +4,7 @@ namespace Civil3D.Assistant.Host;
 
 public sealed partial class AssistantRuntime(AssistantSettings settings, string settingsPath, int pid, HttpClient http,
     string? sessionDirectory = null, string? journalDirectory = null, Voice.IVoiceSession? voice = null,
-    IAssistantTools? toolConnection = null, TextReader? input = null, TextWriter? output = null)
+    IAssistantTools? toolConnection = null, TextReader? input = null, TextWriter? output = null, IChatProvider? provider = null)
 {
     private readonly object _outputLock = new();
     private IAssistantTools? _tools = toolConnection;
@@ -95,7 +95,7 @@ public sealed partial class AssistantRuntime(AssistantSettings settings, string 
             }
             _conversation ??= settings.Provider == "antigravity"
                 ? new AntigravityConversation(settings, _tools, ReceiveConversation)
-                : new Conversation(new ChatProvider(http, settings), _tools, settings.MaxSteps, ReceiveConversation);
+                : new Conversation(provider ?? new ChatProvider(http, settings), _tools, settings.MaxSteps, ReceiveConversation);
             switch (action)
             {
                 case "connect":

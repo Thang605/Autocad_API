@@ -1,6 +1,8 @@
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.Civil;
+using MyFirstProject.Shared.Civil;
+using MyFirstProject.Shared.Geometry;
 using Autodesk.Civil.DatabaseServices;
 using CD = Autodesk.Civil.DatabaseServices;
 
@@ -26,13 +28,23 @@ internal sealed partial class NtdDrawing
         DrawSections(group, spec, x, y);
         Note($"BÌNH ĐỒ   /   {_data.Name}   /   CỌC KHẢO SÁT", x, _data.Points.Min(p => p[1]) - 70, 3.5);
         Note($"ĐỊA HÌNH TỰ NHIÊN   /   {_data.Name}   /   NTD 3.5", x, y - 114, 3.5);
-        string origin = _local ? "HỆ CỤC BỘ • không dùng định vị" : "Định vị theo điểm đầu và phương vị nhập";
+        string origin = _local ? "HỆ CỤC BỘ • không dùng định vị" :
+            _data.CadVertices != null ? "Tim theo DWG khảo sát" : _data.CadInfo != null ? "Gốc và phương từ DWG, góc theo NTD" : "Định vị theo điểm đầu và phương vị nhập";
         Note($"{origin} • Mét • TIN nội suy giữa các mặt cắt, không thay số đo.", x, y - 121, 2);
         db.UpdateExt(true);
     }
 
     private Alignment CreateAxis(SurveyStyles spec)
     {
+        if (_data.CadVertices is { } vertices && vertices.Any(v => v.Radius > 0))
+        {
+            var plan = RoadCurves.Evaluate(vertices, new());
+            var created = Open<Alignment>(RoadAlignmentWriter.Create(db, tr, plan, _data.Name, Layer("NTD-TIM", 2),
+                _civil.Styles.AlignmentStyles[spec.Axis], _civil.Styles.LabelSetStyles.AlignmentLabelSetStyles[NoLabels]));
+            created.ReferencePointStation = 0;
+            Require(Math.Abs(created.EndingStation - _data.Profile[^1][0]) < .001, "Chiều dài cong khác NTD.");
+            return created;
+        }
         using var poly = new Polyline();
         poly.SetDatabaseDefaults(db);
         foreach (var vertex in _data.Axis) poly.AddVertexAt(poly.NumberOfVertices, XY(vertex), 0, 0, 0);

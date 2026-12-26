@@ -1,11 +1,11 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using MyFirstProject.Shared.Cad;
 
 namespace MyFirstProject.Commands.CT.ChuyenNtdHangLoat;
 
 internal sealed record RoadBatchRow(string Input, string Template, string Output, string Route,
-    double East, double North, double Azimuth, bool Local);
+    double East, double North, double Azimuth, bool Local, string CadSource = "");
 
 internal enum BatchStatus { Published, Failed, Cancelled }
 
@@ -24,7 +24,7 @@ internal sealed record BatchResult(int Row, string Route, string Output, BatchSt
 // Lớp điều phối không gọi Autodesk. Mỗi lần dựng chỉ được trả về một bản đã mở lại và đối soát.
 internal static class RoadBatch
 {
-    private sealed record Snapshot(string InputHash, string TemplateHash);
+    private sealed record Snapshot(string InputHash, string TemplateHash, string CadHash);
 
     public static async Task<IReadOnlyList<BatchResult>> RunAsync(IReadOnlyList<RoadBatchRow> rows,
         Func<int, string, Task<string>> buildReviewed, IProgress<string> progress, CancellationToken token)
@@ -74,6 +74,7 @@ internal static class RoadBatch
     private static string?[] FindConflicts(IReadOnlyList<RoadBatchRow> rows)
     {
         var errors = new string?[rows.Count];
+        var drawings = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var templates = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var sources = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var outputs = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -85,10 +86,12 @@ internal static class RoadBatch
             Register(sources, Key(r.Input), i, "nguồn NTD");
             Register(outputs, Key(r.Output), i, "đích DWG");
             templates.Add(Key(r.Template));
+            if (!string.IsNullOrWhiteSpace(r.CadSource)) drawings.Add(Key(r.CadSource));
         }
         for (int i = 0; i < rows.Count; i++)
             if (templates.Contains(Key(rows[i].Output)) && !string.IsNullOrWhiteSpace(rows[i].Output))
                 errors[i] ??= "Đích trùng DWG mẫu.";
+            else if (drawings.Contains(Key(rows[i].Output))) errors[i] ??= "Đích trùng DWG tim.";
         return errors;
 
         static string Key(string path)
@@ -112,9 +115,16 @@ internal static class RoadBatch
             throw new InvalidDataException("Mã tuyến: 1–64 chữ, số, dấu cách, gạch dưới hoặc gạch ngang.");
         if (row.Local && (row.East != 0 || row.North != 0 || row.Azimuth != 90))
             throw new InvalidDataException("Hệ cục bộ cần gốc (0, 0) và phương vị 90°.");
-        if (!double.IsFinite(row.East) || !double.IsFinite(row.North))
+        if (row.CadSource.Length > 0)
+        {
+            if (row.Local) throw new InvalidDataException("Không ghép tim CAD với chế độ cục bộ.");
+            Extension(row.CadSource, ".dwg", "tim CAD");
+            if (string.Equals(Path.GetFullPath(row.CadSource), Path.GetFullPath(row.Template), StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("DWG tim phải khác mẫu.");
+        }
+        else if (!double.IsFinite(row.East) || !double.IsFinite(row.North))
             throw new InvalidDataException("Nhập tọa độ Đông, Bắc hữu hạn theo mét hoặc chọn Cục bộ.");
-        if (!double.IsFinite(row.Azimuth) || row.Azimuth is < 0 or >= 360)
+        else if (!double.IsFinite(row.Azimuth) || row.Azimuth is < 0 or >= 360)
             throw new InvalidDataException("Nhập phương vị từ 0 đến dưới 360° tính từ Bắc theo chiều kim đồng hồ.");
         Extension(row.Input, ".ntd", "NTD nguồn");
         Extension(row.Template, ".dwg", "DWG mẫu");
@@ -132,7 +142,7 @@ internal static class RoadBatch
     }
 
     private static Snapshot ReadSnapshot(RoadBatchRow row, CancellationToken token) =>
-        new(Hash(row.Input, token), Hash(row.Template, token));
+        new(Hash(row.Input, token), Hash(row.Template, token), row.CadSource.Length == 0 ? "" : Hash(row.CadSource, token));
 
     private static string Hash(string file, CancellationToken token)
     {
@@ -183,7 +193,7 @@ internal static class RoadBatch
         void VerifySources()
         {
             if (ReadSnapshot(row, token) != expected)
-                throw new IOException($"NTD hoặc mẫu đã thay đổi: {row.Input} / {row.Template}. Hãy kiểm tra lại.");
+                throw new IOException($"NTD, tim CAD hoặc mẫu đã thay đổi: {row.Input} / {row.Template}. Hãy kiểm tra lại.");
         }
     }
 }

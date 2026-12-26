@@ -11,6 +11,10 @@
 
 ---
 
+## Lưu trữ dữ liệu dự án
+
+Trước khi chọn nguồn hoặc nơi lưu hồ sơ, đọc [quy tắc lưu trữ](.agents/rules/luu-tru-du-lieu.md) và [bảng tra thư mục](docs/LUU_TRU_DU_LIEU.md). Không coi toàn bộ `output/` là dữ liệu tạm.
+
 ## Important Note for Cloud Linux Environments (Google Jules VM)
 - This project references proprietary AutoCAD / Civil 3D Managed .NET Assemblies (`accoremgd.dll`, `acdbmgd.dll`, `acmgd.dll`, `AecBaseMgd.dll`, `AeccDbMgd.dll`, etc.) installed locally on Windows at `C:\Program Files\Autodesk\AutoCAD 2027\`.
 - Because these proprietary Autodesk DLLs are not present in Linux containers:

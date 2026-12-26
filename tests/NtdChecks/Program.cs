@@ -6,6 +6,11 @@ using MyFirstProject.Commands.CT.ChuyenNtd;
 // Không tham số: bộ tổng hợp. Truyền thư mục f4.ntd, f5.ntd, f6.ntd để kiểm tra cả hồ sơ thật.
 Console.OutputEncoding = Encoding.UTF8;
 CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("vi-VN");
+if (args.Length > 0 && args[0] == "--cad-ntd")
+{
+    await CadBatchSmoke.Run(args);
+    return;
+}
 if (args.Length > 0 && args[0] == "--civil")
 {
     await CivilSmoke.Run(args);
@@ -184,6 +189,7 @@ static void Synthetic()
             throw new Exception("Vẫn đọc hết dữ liệu khi đã hủy");
         }
         catch (OperationCanceledException) { }
+        CadChecks.Run(tmp, header + start + corner + targets + end);
         var m = Parse(header + start + corner + duplicate + targets + end);
         Geometry(m);
         Near(m.Axis[^1][0], -90); Near(m.Axis[^1][1], 120);

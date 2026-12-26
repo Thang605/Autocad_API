@@ -7,7 +7,7 @@ $ErrorActionPreference='Stop'
 $cfg=Get-LocalConfig
 $root=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
 if($root -ine $cfg.Scope.Workspace){throw 'Upgrade:WrongWorkspace'}
-if($env:ANTIGRAVITY_PROJECT_ID -cne $cfg.Scope.ProjectId){throw 'Upgrade:WrongProject'}
+if($env:ANTIGRAVITY_PROJECT_ID -and $env:ANTIGRAVITY_PROJECT_ID -cne $cfg.Scope.ProjectId){throw 'Upgrade:WrongProject'}
 Assert-Session $cfg $env:ANTIGRAVITY_CONVERSATION_ID
 $target=Join-Path $env:LOCALAPPDATA 'AGYMemoryV3'
 $files='Core.ps1','Catalog.ps1','FilterV3.ps1','Header.html','Merge.ps1','ReviewV2.ps1','Save.ps1','GOM_CHAT.cmd'

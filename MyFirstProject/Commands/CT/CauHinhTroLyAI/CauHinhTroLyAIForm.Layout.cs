@@ -7,7 +7,7 @@ namespace MyFirstProject.Commands.CT.CauHinhTroLyAI;
 public partial class CauHinhTroLyAIForm
 {
     private TextBox _endpoint = null!, _model = null!, _keyVariable = null!, _roots = null!, _host = null!;
-    private const int AntigravityIndex = 1;
+    private const int AntigravityIndex = 2;
     private ComboBox _provider = null!;
     private FlowLayoutPanel _loginActions = null!;
     private WinFormsLabel _loginStatus = null!;
@@ -31,17 +31,17 @@ public partial class CauHinhTroLyAIForm
         _reasoning.Items.AddRange(["auto", "minimal", "low", "medium", "high", "xhigh", "max"]);
         _reasoning.SelectedIndex = 0;
         _provider = new() { AccessibleName = "Giao thức nhà cung cấp", DropDownStyle = ComboBoxStyle.DropDownList };
-        _provider.Items.AddRange(["OpenAI tương thích (Chat Completions)",
+        _provider.Items.AddRange(["OpenAI tương thích (Chat Completions)", "Anthropic (Claude — Messages API)",
             "Antigravity – Đăng nhập Google"]);
         _loginActions = BuildLoginActions();
         _loginStatus = FormBuilder.Label("");
         _loginStatus.AccessibleName = "Trạng thái đăng nhập Antigravity";
         _provider.SelectedIndexChanged += (_, _) => UpdateProviderControls();
         var provider = new FieldGroup("1. Nhà cung cấp AI", _tips)
-            .AddRow("Giao thức:", _provider, tooltip: "Antigravity dùng phiên Google của CLI, không cần API key.")
+            .AddRow("Giao thức:", _provider, tooltip: "Anthropic: endpoint để trống dùng https://api.anthropic.com/v1/messages, model dạng claude-…\nAntigravity dùng phiên Google của CLI, không cần API key.")
             .AddFullRow(_loginActions)
             .AddFullRow(_loginStatus)
-            .AddRow("Endpoint đầy đủ:", _endpoint, tooltip: "Chỉ gọi khi gửi chat. Hỗ trợ HTTPS hoặc HTTP localhost.")
+            .AddRow("Endpoint đầy đủ:", _endpoint, tooltip: "Chỉ gọi khi gửi chat. Hỗ trợ HTTPS hoặc HTTP localhost. Anthropic để trống dùng mặc định.")
             .AddRow("Model:", _model).AddRow("Biến API key:", _keyVariable,
                 tooltip: "Chỉ lưu tên biến môi trường. Không nhập API key vào ô này.")
             .AddRow("Mức suy luận:", _reasoning, tooltip: "Chọn mức nhà cung cấp hỗ trợ. Auto không gửi mức cố định; Max dành cho 9Router đã cấu hình.")
