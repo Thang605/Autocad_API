@@ -180,30 +180,62 @@ class SessionTests(unittest.TestCase):
                 self.health['session_api'] = 1
                 self.assertEqual({p for p, _ in self.calls}, {'/session', '/health'})
                 self.assertFalse(self.leak)
-                if readonly:
-                    tool = next(t for t in tools if t.name == 'civil3d_automate')
-                    self.assertIn('station_offset_convert', tool.description)
-                    kw = dict(action='station_offset_convert', document_name='Smoke.dwg', alignment_name='T1',
-                              params=dict(stations=[10], points=[[11, 22]], expected_units='Meters',
-                                          expected_coordinate_system='ZONE-A'))
-                    resp = await client.call_tool(tool.name, kw)
-                    self.assertEqual(json.loads(resp.content[0].text)['status'], 'success', resp.content[0].text)
-                    self.assertEqual(self.station_request['alignment_name'], 'T1')
-                    self.assertEqual(self.station_request['document_name'], 'Smoke.dwg')
-                    for k, v in kw['params'].items():
-                        self.assertEqual(self.station_request[k], v)
-                    for changes in ({'document_name': ''}, {'alignment_name': ''},
-                                    {'params': {'stations': [1], 'rebuild': True}},
-                                    {'params': {'stations': [1], 'action': 'create_alignment'}}):
-                        denied = await client.call_tool(tool.name, {**kw, **changes})
-                        self.assertEqual(json.loads(denied.content[0].text)['status'], 'error')
-                    self.assertEqual(self.calls.count(('/civil', 'station_offset_convert')), 1)
-                    self.assertFalse(self.leak)
+                audit = next(t for t in tools if t.name == 'civil3d_inspect')
+                resp = await client.call_tool(audit.name, dict(action='audit_subassembly_materials',
+                                              document_name='Smoke.dwg', page=1, page_size=5))
+                self.assertIs(json.loads(resp.content[0].text)['read_only'], True)
+                self.assertEqual(self.material_request['document_name'], 'Smoke.dwg')
+                self.assertEqual(self.calls.count(('/civil', 'audit_subassembly_materials')), 1)
+                tool = next(t for t in tools if t.name == 'civil3d_automate')
+                self.assertIn('station_offset_convert', tool.description)
+                kw = dict(action='station_offset_convert', document_name='Smoke.dwg', alignment_name='T1',
+                          params=dict(stations=[10], points=[[11, 22]], expected_units='Meters',
+                                      expected_coordinate_system='ZONE-A'))
+                resp = await client.call_tool(tool.name, kw)
+                self.assertEqual(json.loads(resp.content[0].text)['status'], 'success', resp.content[0].text)
+                self.assertIs(json.loads(resp.content[0].text)['read_only'], True)
+                self.assertEqual(self.station_request['alignment_name'], 'T1')
+                self.assertEqual(self.station_request['document_name'], 'Smoke.dwg')
+                for k, v in kw['params'].items():
+                    self.assertEqual(self.station_request[k], v)
+                for changes in ({'document_name': ''}, {'alignment_name': ''},
+                                {'params': {'stations': [1], 'rebuild': True}},
+                                {'params': {'stations': [1], 'action': 'create_alignment'}}):
+                    denied = await client.call_tool(tool.name, {**kw, **changes})
+                    self.assertEqual(json.loads(denied.content[0].text)['status'], 'error')
+                self.assertEqual(self.calls.count(('/civil', 'station_offset_convert')), 1)
+                self.assertFalse(self.leak)
 
         for readonly in (True, False):
+            self.health['access_mode'] = 'ReadOnly' if readonly else 'FullAccess'
+            self.publish()
             asyncio.run(check(readonly))
 
-    def test_station_requires_readonly_and_idle(self):
+    def test_specialized_reads_require_matching_mode_idle_and_no_writes(self):
+        for action in ('station_offset_convert', 'audit_subassembly_materials'):
+            with self.subTest(action=action):
+                payload = dict(action=action, document_name='Smoke.dwg')
+                if action == 'station_offset_convert':
+                    payload.update(stations=[10], alignment_name='T1')
+                def query(**extra):
+                    return self.session.request('POST', '/civil', {**payload, **extra})['data']
+                self.health.update(access_mode='SafeWrite', cmdactive=0)
+                self.publish()
+                self.assertEqual(query()['error_code'], 'readonly_required')
+                self.health.update(access_mode='FullAccess', cmdactive=1)
+                self.publish()
+                self.assertEqual(query()['error_code'], 'bridge_busy')
+                self.health.update(cmdactive=0)
+                self.assertEqual(query(rebuild=True)['error_code'], 'read_only')
+                self.assertEqual(query(document_name='')['error_code'], 'target_required')
+                self.session.readonly = True
+                self.assertEqual(query()['error_code'], 'readonly_required')
+                self.session.readonly = False
+                self.assertNotIn(('/civil', action), self.calls)
+                self.assertIs(query()['read_only'], True)
+                self.assertEqual(self.calls.count(('/civil', action)), 1)
+
+    def test_station_requires_matching_mode_and_idle(self):
         args = dict(document_name='Smoke.dwg', alignment_name='T1', params={'stations': [10]})
         def convert():
             return autocad_stdio.convert_stations(self.session, **args)

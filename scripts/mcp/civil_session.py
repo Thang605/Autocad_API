@@ -126,6 +126,20 @@ class CivilSession:
                 raise SessionError('pid_changed', 'Không tự chuyển sang tiến trình CAD khác.')
         return token
 
+    def _check_civil_read(self, health, action, payload, reading):
+        if action in ('station_offset_convert', 'audit_subassembly_materials'):
+            if not reading:
+                raise SessionError('read_only', 'Không nhận tùy chọn ghi trong truy vấn kiểm tra.', 403)
+            required = 'ReadOnly' if self.readonly else 'FullAccess'
+            if health['access_mode'] != required:
+                raise SessionError('readonly_required', 'Chế độ bộ kết nối và Bridge không khớp.', 403)
+            if not isinstance(payload.get('document_name'), str) or not payload['document_name'].strip():
+                raise SessionError('target_required', 'Cần document_name chính xác.', 400)
+        elif not reading or action not in ('query_elevation', 'surface_elevation', 'query_surface_elevation'):
+            return
+        if health.get('cmdactive') != 0:
+            raise SessionError('bridge_busy', 'Chỉ truy vấn khi CAD rảnh.')
+
     def request(self, method, endpoint, payload=None, timeout=30, is_mutation=False, *, expected=None):
         method = method.upper()
         route = endpoint.partition('?')[0]
@@ -141,18 +155,17 @@ class CivilSession:
             privileged = route in ('/lisp', '/reload')
             if not reading and (h['access_mode'] == 'ReadOnly' or (privileged and h['access_mode'] != 'FullAccess')):
                 raise SessionError('read_only', 'Quyền Bridge không cho phép thao tác này.', 403)
-            station_read = route == '/civil' and reading and payload['action'] in (
-                'station_offset_convert', 'query_elevation', 'surface_elevation', 'query_surface_elevation')
-            if station_read and h.get('cmdactive') != 0:
-                raise SessionError('bridge_busy', 'Chỉ tra lý trình khi CAD rảnh.')
+            civil = route == '/civil' and isinstance(payload, dict)
+            if civil:
+                self._check_civil_read(h, payload.get('action'), payload, reading)
             token = self._pair(h)
             reply = self._send(method, endpoint, payload, timeout, token)
             if reading and reply['http_status'] == 401:
                 fresh = self.health(min(2, timeout))
                 if identity(fresh) != identity(h):
                     raise SessionError('session_changed', 'Phiên đã đổi. Kiểm tra lại bản vẽ trước khi đọc tiếp.')
-                if station_read and fresh.get('cmdactive') != 0:
-                    raise SessionError('bridge_busy', 'CAD không còn rảnh.')
+                if civil:
+                    self._check_civil_read(fresh, payload.get('action'), payload, reading)
                 updated = self._pair(fresh)
                 if updated != token:
                     reply = self._send(method, endpoint, payload, timeout, updated)

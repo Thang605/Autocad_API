@@ -112,8 +112,7 @@ def add_resources(mcp, session):
 
 def convert_stations(session, document_name=None, alignment_name=None, params=None, **other):
     # Server gốc coi action mới là ghi. Chỉ nhận chính xác hợp đồng đọc này qua transport đã ghép phiên.
-    if not session.readonly:
-        return {'status': 'error', 'error_code': 'readonly_required', 'nothing_ran': True}
+    # CivilSession kiểm tra cặp chế độ của bộ kết nối và Bridge trước mỗi lần gửi.
     if not (document_name or '').strip() or not (alignment_name or '').strip():
         return {'status': 'error', 'error_code': 'target_required', 'nothing_ran': True}
     allowed = {'stations', 'points', 'expected_units', 'expected_coordinate_system'}
@@ -159,7 +158,7 @@ def configure(server, session):
         return server.civil3d_inspect(*args, **kwargs)
 
     civil3d_inspect.__doc__ = (server.civil3d_inspect.__doc__ or '') + (
-        "\n    - action='audit_subassembly_materials': chỉ đọc (Bridge ReadOnly). "
+        "\n    - action='audit_subassembly_materials': chỉ đọc (Bridge ReadOnly hoặc FullAccess). "
         "Assembly → Subassembly → Shape Code → vật liệu QTO → trạng thái. "
         "document_name chính xác, target_name là tên Assembly; summary_only, page, page_size. "
         "Đọc cả warnings, reason và display; không coi style là vật liệu QTO.")
@@ -177,7 +176,7 @@ def configure(server, session):
         "\n    - action='preview_survey_csv': kiểm tra trong bộ nhớ, kể cả khi CAD tắt; không nhập điểm. "
         "params gồm format='PENZD' hoặc 'PNEZD', csv_text (5 cột, dấu phẩy, không tiêu đề), "
         "tùy chọn expected_bounds=[minE,minN,maxE,maxN]. Không đọc tệp; không xác minh đơn vị/CRS."
-        "\n    - action='station_offset_convert': chỉ đọc, bắt buộc document_name và alignment_name chính xác. params.points=[[X,Y]], params.stations=[s,{station,offset}]; tổng 1–1000. params.expected_units mặc định Meters khi đổi; params.expected_coordinate_system tùy chọn, so khớp toàn mã. query_elevation chỉ kiểm hai trường khi được truyền; bắt buộc document_name và surface_name hoặc profile_name, kèm alignment_name nếu dùng stations hoặc profile_name. Kiểm tra error_code từng dòng.")
+        "\n    - action='station_offset_convert': chỉ đọc (Bridge ReadOnly hoặc FullAccess), bắt buộc document_name và alignment_name chính xác. params.points=[[X,Y]], params.stations=[s,{station,offset}]; tổng 1–1000. params.expected_units mặc định Meters khi đổi; params.expected_coordinate_system tùy chọn, so khớp toàn mã. query_elevation chỉ kiểm hai trường khi được truyền; bắt buộc document_name và surface_name hoặc profile_name, kèm alignment_name nếu dùng stations hoặc profile_name. Kiểm tra error_code từng dòng.")
     replacements = [autocad_build_and_reload, autocad_status, civil3d_inspect, civil3d_automate]
     if session.readonly:
         # Chặn trước cả I/O phía Python (preview, LISP, build), không chỉ chặn HTTP.

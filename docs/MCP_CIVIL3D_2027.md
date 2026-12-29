@@ -61,6 +61,12 @@ Kết nối lại `autocad-mcp` để tiến trình stdio mới nhận cấu hì
 - Nếu khóa đổi trong cùng phiên, chỉ cho phép đọc lại một lần sau 401 khi có khóa khác. Không tự gửi lại ghi. Không hạ xuống COM/NETLOAD khi lỗi xác thực hay mất kết nối. Đổi PID phải xác nhận lại và khởi động lại MCP. Token bị mất không thể suy ra từ `/health`.
 - `--readonly` buộc cả hai phía chỉ đọc. Dùng mặc định cho rà soát. `SafeWrite` chỉ dùng trên bản sao với phạm vi ghi được duyệt; `FullAccess` dành riêng cho phiên phát triển cách ly. Không tăng quyền để chữa 401. Đối với dự án thật, chỉ đọc các trường cần thiết; dữ liệu trả về từ tool có thể được gửi tới mô hình.
 
+### Truy vấn chỉ đọc trong phiên phát triển
+
+`audit_subassembly_materials` và `station_offset_convert` dùng `/civil` với khóa đọc trên đúng DWG. Chúng hỗ trợ hai cặp chế độ: bộ điều hợp `--readonly` + Bridge `ReadOnly` (mặc định), hoặc bộ điều hợp phát triển không có `--readonly` + Bridge `FullAccess` **trên phiên TEST cách ly đã duyệt** (mục 4). Không dùng `SafeWrite`, không tự đổi quyền và không trộn hai cấu hình. `check_readonly.py` vẫn chỉ nghiệm thu `ReadOnly`.
+
+Dùng đúng DLL và bộ điều hợp mới. Đối chiếu PID, cổng, build, quyền, `cmdactive=0` và đường dẫn đầy đủ trước khi gọi. Không gửi tùy chọn ghi. Xác minh `read_only=true` trong kết quả và đối chiếu `document_id`, `revision`, số đối tượng trước/sau. `read_only` mô tả thao tác, không thay thế `access_mode` của phiên. Truy vấn không cấp quyền ghi hoặc reload.
+
 ## 4. Chu kỳ phát triển và reload trên bản thử
 
 1. Chụp trạng thái đầu: PID/cổng/build/thời điểm, `full_path`, `document_id`, `revision`, số đối tượng và chỉ số nghiệp vụ liên quan. Chỉ định đích trong từng tool. Không dùng bản gốc làm mục tiêu ghi. Xác định trước kết quả dự kiến, cách phục hồi và người duyệt.
@@ -96,7 +102,7 @@ Ghi ngày giờ, commit, phiên bản CAD, tên DLL/build, PID/cổng, quyền, 
 
 ## 7. Kiểm tra vật liệu Subassembly (chỉ đọc)
 
-Đây là action mới của `civil3d_inspect`, không phải lệnh CAD hay bảng chèn vào DWG. Dùng DLL có action mới trên **phiên chỉ mở bản sao TEST**, theo mục 1. Bridge phải là `ReadOnly` (kể cả `FullAccess` cũng bị từ chối), bộ điều hợp chạy `--readonly`. Không tự rebuild, nạp lại PKT, chỉnh style, gán vật liệu hay lưu DWG. Không thay đổi máy chủ Python bên ngoài kho.
+Đây là action mới của `civil3d_inspect`, không phải lệnh CAD hay bảng chèn vào DWG. Dùng DLL có action mới trên **phiên chỉ mở bản sao TEST**, theo mục 1. Mặc định dùng `--readonly` và Bridge `ReadOnly`; phiên phát triển `FullAccess` tuân theo mục 3. Không tự rebuild, nạp lại PKT, chỉnh style, gán vật liệu hay lưu DWG. Không thay đổi máy chủ Python bên ngoài kho.
 
 Dùng đúng Python có gói `mcp` và các phụ thuộc của server, không dùng môi trường ảo sao chép từ máy khác nếu đường dẫn Python gốc không còn. Ví dụ, thay PID/cổng/tên bằng thông tin đã xác nhận:
 
@@ -146,7 +152,7 @@ Kiểm thử không mở CAD: `py -3 -B -m unittest discover -s tests/McpBridgeS
 
 ## 9. Đổi lý trình và tra cao độ trên bản thử
 
-Sau khi nạp đúng bản plugin trong phiên thử mới, kết nối lại `autocad-mcp` và hoàn thành mục 1. `check_readonly.py` chỉ kiểm tra đầu ca, **không** tự chạy hai truy vấn này. Dùng `civil3d_automate` với bộ kết nối `--readonly` và Bridge `ReadOnly`. Không đưa đường dẫn hay tên tuyến vào `params`. Ví dụ cấu trúc, phải thay đường dẫn, tên đối tượng, mã hệ và số liệu bằng thông tin đã đối chiếu:
+Sau khi nạp đúng bản plugin trong phiên thử mới, kết nối lại `autocad-mcp` và hoàn thành mục 1. `check_readonly.py` chỉ kiểm tra đầu ca, **không** tự chạy hai truy vấn này. Mặc định dùng `civil3d_automate` với bộ kết nối `--readonly` và Bridge `ReadOnly`. Trong phiên phát triển `FullAccess`, đổi lý trình theo mục 3; tra cao độ giữ nguyên điều kiện về nguồn và bản vẽ. Không đưa đường dẫn hay tên tuyến vào `params`. Ví dụ cấu trúc, phải thay đường dẫn, tên đối tượng, mã hệ và số liệu bằng thông tin đã đối chiếu:
 
 ```json
 {

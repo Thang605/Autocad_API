@@ -252,6 +252,11 @@
           "label": "Kiểm tra Assembly",
           "command": "CTC_Kiem_Tra_Assembly",
           "description": "Rà điểm gắn, phía, độ dốc, liên kết và vùng vật liệu của mặt cắt."
+        },
+        {
+          "label": "Tạo Corridor đường đô thị rẽ phải V2",
+          "command": "CTC_Tao_Corridor_Duong_Do_Thi_Re_Phai_V2",
+          "description": "Nhận diện cung bó vỉa, tạo hoặc cập nhật các nhánh rẽ phải theo hai tim và đường đỏ"
         }
       ]
     },

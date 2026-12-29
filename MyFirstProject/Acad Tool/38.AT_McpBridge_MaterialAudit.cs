@@ -19,8 +19,6 @@ public partial class AT_McpBridgeServer
 {
     private static object AuditMaterials(Database db, string target, bool summaryOnly, int page, int size, int maxItems)
     {
-        if (CurrentAccessMode != McpAccessMode.ReadOnly)
-            throw new McpHttpException(403, "readonly_required", "Kiểm tra vật liệu yêu cầu Bridge ReadOnly.");
         using var tr = db.TransactionManager.StartTransaction();
         var reader = new MaterialAuditReader(tr);
         var result = reader.Read(CivilDocument.GetCivilDocument(db), Path.GetFileName(db.Filename),

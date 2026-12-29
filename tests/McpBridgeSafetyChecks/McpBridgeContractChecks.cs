@@ -27,6 +27,7 @@ internal static class McpBridgeContractChecks
         CheckCivilInspectOptionsAndEmptyPagination(Check);
         MaterialAuditChecks.Run(Check);
         StationQueryChecks.Run(Check);
+        CheckSpecializedReads(Check);
         CheckHandleHexValidation(Check);
         CheckTableSpecAndCellClassification(Check);
         CheckPropertySetActionSpec(Check);
@@ -383,8 +384,9 @@ internal static class McpBridgeContractChecks
 
         check(safetySrc.Contains("opt.UseReadLock && !opt.IsMutation") &&
               safetySrc.Contains("doc.LockDocument(DocumentLockMode.Read,") &&
-              entrySrc.Contains("UseReadLock = risk == McpOperationRisk.Read && CurrentAccessMode == McpAccessMode.ReadOnly"),
-            "Chỉ dùng khóa đọc cho truy vấn kiểm tra ReadOnly; giữ khóa mặc định khi sửa");
+              entrySrc.Contains("UseReadLock = McpBridgePolicy.UseReadLock(") &&
+              entrySrc.Contains("readLocked: dispatchOpt.UseReadLock && !dispatchOpt.IsMutation"),
+            "Bridge truyền trạng thái khóa đọc cho truy vấn Civil, không dùng khi sửa");
         string runSlot = ExtractMethodBlock(safetySrc, "RunSlotAsync");
         string markTerm = ExtractMethodBlock(safetySrc, "MarkJournalTerminal");
         string getOp = ExtractMethodBlock(safetySrc, "HandleGetOperationAsync");
@@ -393,6 +395,30 @@ internal static class McpBridgeContractChecks
               getOp.Contains("SanitizeDiagnosticForLog", StringComparison.Ordinal) &&
               Regex.Matches(runSlot + markTerm + getOp, @"\bSanitizeDiagnosticForLog\s*\(").Count >= 2,
             "38.AT_McpBridge_SafetyAndDispatch.cs gọi SanitizeDiagnosticForLog cho ErrorMessage / ResultJson trong RunSlotAsync/HandleGetOperationAsync");
+    }
+
+    private static void CheckSpecializedReads(Action<bool, string> check)
+    {
+        foreach (string action in new[] { "audit_subassembly_materials", "station_offset_convert" })
+        {
+            var risk = McpBridgePolicy.ClassifyRequest("/civil", action, false, false, false);
+            check(risk == McpOperationRisk.Read, $"{action} luôn là thao tác đọc");
+            foreach (var mode in new[] { McpAccessMode.ReadOnly, McpAccessMode.FullAccess })
+            {
+                bool locked = McpBridgePolicy.UseReadLock(mode, risk, "/civil", true);
+                check(locked && McpBridgePolicy.AllowsSpecializedRead(mode, locked),
+                    $"{mode} cho phép {action} dưới khóa đọc");
+            }
+        }
+        check(!McpBridgePolicy.AllowsSpecializedRead(McpAccessMode.FullAccess, false) &&
+              !McpBridgePolicy.AllowsSpecializedRead(McpAccessMode.SafeWrite, true) &&
+              !McpBridgePolicy.AllowsSpecializedRead((McpAccessMode)99, true),
+            "Không mở rộng quyền sang SafeWrite, chế độ lạ hay FullAccess thiếu khóa đọc");
+        check(!McpBridgePolicy.UseReadLock(McpAccessMode.FullAccess, McpOperationRisk.SafeWrite, "/civil", true) &&
+              !McpBridgePolicy.UseReadLock(McpAccessMode.FullAccess, McpOperationRisk.Read, "/civil", false) &&
+              !McpBridgePolicy.UseReadLock(McpAccessMode.FullAccess, McpOperationRisk.Read, "/manage", true) &&
+              McpBridgePolicy.UseReadLock(McpAccessMode.ReadOnly, McpOperationRisk.Read, "/status", false),
+            "Chỉ dùng khóa đọc đúng phạm vi, bảo toàn khóa /status trong ReadOnly");
     }
 
     private static void CheckM3BridgeSourceStructure(Action<bool, string> check)
@@ -406,9 +432,13 @@ internal static class McpBridgeContractChecks
         check(!Regex.IsMatch(audit, @"\.GetSectionSources\s*\(") && audit.Contains("line.GetSectionIds()") &&
               audit.Contains("SectionSourceType.Corridor") && audit.Contains("section.SourceId"),
             "Đọc nguồn từ mặt cắt đã tạo, không gọi API cập nhật nhóm gây eNotOpenForWrite");
-        check(audit.Contains("CurrentAccessMode != McpAccessMode.ReadOnly") &&
+        string civilSource = File.ReadAllText(Path.Combine(acadToolDir, "38.AT_McpBridge_CivilInspection.cs"));
+        check(civilSource.Contains("McpBridgePolicy.AllowsSpecializedRead(CurrentAccessMode, readLocked)") &&
+              civilSource.Contains("action is McpMaterialAudit.Action or McpStationQuery.Action") &&
+              !civilSource.Contains("conversion && CurrentAccessMode != McpAccessMode.ReadOnly") &&
+              !audit.Contains("CurrentAccessMode != McpAccessMode.ReadOnly") &&
               !Regex.IsMatch(audit, @"\bForWrite\b|\bUpgradeOpen\b|\.Rebuild\s*\("),
-            "Kiểm tra vật liệu không nâng quyền, không rebuild");
+            "Cả hai truy vấn dùng chính sách đọc chung; kiểm tra vật liệu không nâng quyền, không rebuild");
         string[] expectedFiles =
         {
             "38.AT_KhoiDongMcpBridge.cs",

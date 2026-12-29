@@ -295,6 +295,7 @@ namespace MyFirstProject
             Add(C3, "Thư viện Subassembly và kiểm tra Corridor", "CTC_Thu_Vien_Subassembly", "Duyệt PKT/ATC và mã Corridor; nhập PKT Autodesk Metric đã xác minh, ghép tại gốc Assembly");
             Add(C3, "Tạo mặt cắt điển hình", "CTC_Tao_Mat_Cat_Dien_Hinh", "Ghép mặt đường, lề và taluy từ các PKT đã xác minh vào Assembly.");
             Add(C3, "Kiểm tra Assembly", "CTC_Kiem_Tra_Assembly", "Rà điểm gắn, phía, độ dốc, liên kết và vùng vật liệu của mặt cắt.");
+            Add(C3, "Tạo Corridor đường đô thị rẽ phải V2", "CTC_Tao_Corridor_Duong_Do_Thi_Re_Phai_V2", "Nhận diện cung bó vỉa, tạo hoặc cập nhật các nhánh rẽ phải theo hai tim và đường đỏ");
 
             const string C4 = "Civil — 4. Cọc & Lý trình (Sample Line)";
             Add(C4, "Phát sinh cọc tự động trên tuyến", "CTS_Phat_Sinh_Coc", "Phát sinh cọc lý trình Km, H, cọc chi tiết và cọc đặc biệt trên tuyến");

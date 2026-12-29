@@ -408,8 +408,7 @@ namespace Civil3DCsharp
                 ExpectedDocId = string.IsNullOrWhiteSpace(expectedDocId) ? null : expectedDocId,
                 ExpectedRevision = expectedRevision,
                 IsMutation = isMutation,
-                UseReadLock = risk == McpOperationRisk.Read && CurrentAccessMode == McpAccessMode.ReadOnly &&
-                    (path == "/status" || (path == "/civil" && strictRead)),
+                UseReadLock = McpBridgePolicy.UseReadLock(CurrentAccessMode, risk, path, strictRead),
                 RequiresUndoCommandContext = isMutation && path != "/lisp" && path != "/export-pdf",
                 StrictDocumentMatch = isMutation || strictRead || path.StartsWith("/assistant/", StringComparison.Ordinal),
                 TrackInJournal = isMutation
@@ -552,7 +551,8 @@ namespace Civil3DCsharp
                 "/assistant/road-apply" => doc => ApplyRoad(doc, root),
                 "/assistant/road-read" => doc => ReadRoadResult(doc, root),
                 "/assistant/profile-shift" => doc => ShiftAssistantProfile(doc, root),
-                "/civil" => doc => ExecuteCivilRequest(doc, body, queryAction, queryTarget, dryRun, confirmToken),
+                "/civil" => doc => ExecuteCivilRequest(doc, body, queryAction, queryTarget, dryRun, confirmToken,
+                    readLocked: dispatchOpt.UseReadLock && !dispatchOpt.IsMutation),
                 "/clear" when method == "POST" => doc => ExecuteClearRequest(doc, body, dryRun, confirmToken),
                 "/draw" when method == "POST" => doc => ExecuteDrawBatch(doc, body, dryRun, confirmToken),
                 "/inspect" => InspectModelSpace,

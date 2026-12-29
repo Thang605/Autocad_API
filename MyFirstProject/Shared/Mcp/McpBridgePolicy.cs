@@ -233,6 +233,14 @@ namespace MyFirstProject.Shared.Mcp
             }
         }
 
+        // FullAccess của phiên không biến truy vấn kiểm tra thành thao tác ghi.
+        internal static bool UseReadLock(McpAccessMode mode, McpOperationRisk risk, string path, bool strictRead) =>
+            risk == McpOperationRisk.Read && (mode is McpAccessMode.ReadOnly or McpAccessMode.FullAccess) &&
+            (path == "/status" || (path == "/civil" && strictRead));
+
+        internal static bool AllowsSpecializedRead(McpAccessMode mode, bool readLocked) =>
+            readLocked && (mode is McpAccessMode.ReadOnly or McpAccessMode.FullAccess);
+
         public static McpAccessDecision EvaluateAccess(McpAccessMode mode, McpOperationRisk risk, string routeLabel)
         {
             if (risk == McpOperationRisk.Read)

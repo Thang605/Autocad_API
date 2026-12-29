@@ -33,7 +33,8 @@ namespace Civil3DCsharp
             string queryAction,
             string queryTarget,
             bool? dryRunArg = null,
-            string? confirmTokenArg = null)
+            string? confirmTokenArg = null,
+            bool readLocked = false)
         {
             using JsonDocument jdoc = JsonDocument.Parse(string.IsNullOrWhiteSpace(bodyJson) ? "{}" : bodyJson);
             JsonElement root = jdoc.RootElement;
@@ -50,9 +51,17 @@ namespace Civil3DCsharp
             bool hasWrite = DetectWriteSideEffect("/civil", action, root);
             McpOperationRisk civilRisk = McpBridgePolicy.ClassifyRequest("/civil", action, false, hasWrite, dryRun);
             bool stationQuery = McpStationQuery.Handles(action);
+            bool specialized = action is McpMaterialAudit.Action or McpStationQuery.Action;
+            if (specialized && !McpBridgePolicy.AllowsSpecializedRead(CurrentAccessMode, readLocked))
+                throw new McpHttpException(403, "readonly_required",
+                    "Dùng /civil với khóa đọc trong phiên ReadOnly hoặc FullAccess.");
+            if (specialized && (GetBool(root, "rebuild", false) || GetBool(root, "draw_acad_table", false) ||
+                !string.IsNullOrWhiteSpace(GetStr(root, "clone_to_name", "")) ||
+                !string.IsNullOrWhiteSpace(GetStr(root, "export_csv_path", ""))))
+                throw new McpHttpException(403, "read_only", "Truy vấn kiểm tra không nhận tùy chọn ghi.");
             Document doc = ResolveCivilTargetDocument(activeDoc, root,
-                strictExactOnly: civilRisk != McpOperationRisk.Read || action == McpMaterialAudit.Action || stationQuery);
-            if (stationQuery)
+                strictExactOnly: civilRisk != McpOperationRisk.Read || specialized || stationQuery);
+            if (specialized || stationQuery)
             {
                 string requested = GetStr(root, "document_name", GetStr(root, "drawing_name", ""));
                 string actual = string.IsNullOrWhiteSpace(doc.Database.Filename) ? doc.Name : doc.Database.Filename;
@@ -235,8 +244,6 @@ namespace Civil3DCsharp
             string surfaceName = GetStr(root, "surface_name", targetSurfaceName).Trim();
             string alignmentName = GetStr(root, "alignment_name", "").Trim();
             string profileName = GetStr(root, "profile_name", "").Trim();
-            if (conversion && CurrentAccessMode != McpAccessMode.ReadOnly)
-                throw new McpHttpException(403, "readonly_required", "Đổi lý trình yêu cầu Bridge ReadOnly.");
             string? missing = McpStationQuery.SourceError(root, alignmentName, surfaceName, profileName, conversion);
             if (missing != null)
                 throw new McpHttpException(400, missing, "Chỉ rõ tuyến khi dùng lý trình hoặc trắc dọc, và nguồn khi tra cao độ.");
