@@ -257,6 +257,11 @@
           "label": "Tạo Corridor đường đô thị rẽ phải V2",
           "command": "CTC_Tao_Corridor_Duong_Do_Thi_Re_Phai_V2",
           "description": "Nhận diện cung bó vỉa, tạo hoặc cập nhật các nhánh rẽ phải theo hai tim và đường đỏ"
+        },
+        {
+          "label": "Tạo Corridor mạng lưới",
+          "command": "CTC_Tao_Corridor_Mang_Luoi",
+          "description": "Nhận dạng nút giao, ưu tiên cung bó vỉa đã chọn và dựng các Region trong một Corridor."
         }
       ]
     },

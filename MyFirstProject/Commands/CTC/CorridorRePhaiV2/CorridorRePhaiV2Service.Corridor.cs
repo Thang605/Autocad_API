@@ -14,7 +14,7 @@ internal static partial class CorridorRePhaiV2Service
         var pts = new List<Point3d>();
         double Far(Leg leg)
         {
-            double s = leg.Station + Math.Sign(leg.Station - leg.JoinStation) * .5;
+            double s = leg.Station + Math.Sign(leg.Station - leg.JoinStation) * (.5 + leg.Extra);
             return Math.Clamp(s, Math.Max(leg.Line.StartingStation, leg.Grade.StartingStation),
                 Math.Min(leg.Line.EndingStation, leg.Grade.EndingStation));
         }
@@ -101,7 +101,9 @@ internal static partial class CorridorRePhaiV2Service
         var prev = p.Previous;
         var line = prev?.Line ?? Connect(ctx, p);
         var arc = ArcOf(line, p.Arc);
-        double start = arc.StartStation, end = arc.EndStation;
+        double start = arc.StartStation - p.In.Extra, end = arc.EndStation + p.Out.Extra;
+        if (start < line.StartingStation - 1e-6 || end > line.EndingStation + 1e-6)
+            throw new InvalidOperationException("Connected Alignment không phủ mặt cắt chung.");
         double node = Project(line, p.Junction).Station;
         if (!(node > start && node < end)) throw new InvalidOperationException("Mặt cắt qua giao tim nằm ngoài cung.");
         string name = NameOf(p.Key);
@@ -111,8 +113,10 @@ internal static partial class CorridorRePhaiV2Service
         string stamp = Stamp(p.Key, road.ObjectId, line, profile, p.In, p.Out);
         if (prev == null)
         {
-            profile.PVIs.AddPVI(start, p.In.Z);
-            profile.PVIs.AddPVI(end, p.Out.Z);
+            if (p.In.Extra > 0) profile.PVIs.AddPVI(start, p.In.BoundaryZ);
+            profile.PVIs.AddPVI(arc.StartStation, p.In.Z);
+            profile.PVIs.AddPVI(arc.EndStation, p.Out.Z);
+            if (p.Out.Extra > 0) profile.PVIs.AddPVI(end, p.Out.BoundaryZ);
             Mark(tr, line, stamp);
             Mark(tr, profile, stamp);
         }

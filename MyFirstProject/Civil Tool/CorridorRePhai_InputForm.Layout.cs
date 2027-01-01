@@ -49,20 +49,20 @@ namespace MyFirstProject.Civil_Tool
             FormBuilder.SetAccessible(btnPickAssembly, "Chọn Assembly trên bản vẽ");
 
             numNumberOfAlignments = FormBuilder.Number(1m, 50m, _lastNumberOfAlignments > 0 ? _lastNumberOfAlignments : 1m, decimalPlaces: 0, increment: 1m);
-            FormBuilder.SetAccessible(numNumberOfAlignments, "Số lượng đường rẽ phải");
+            FormBuilder.SetAccessible(numNumberOfAlignments, "Số Alignment rẽ phải");
 
             var grpBasicSettings = new FieldGroup("1. Cấu hình cơ bản", _toolTip)
                 .AddFullRow(lblTitle)
                 .AddRow("Corridor chính:", cmbCorridor, btnPickCorridor, "Chọn Corridor chính để thêm Baseline rẽ phải")
-                .AddRow("Target Alignment 1 (Trái):", cmbTargetAlignment1, btnPickAlignment1, "Chọn tuyến mục tiêu thứ nhất")
-                .AddRow("Target Alignment 2 (Phải):", cmbTargetAlignment2, btnPickAlignment2, "Chọn tuyến mục tiêu thứ hai (khác tuyến 1)")
+                .AddRow("Target Alignment 1 (Trái):", cmbTargetAlignment1, btnPickAlignment1, "Chỉ cần khi tạo mới Region. Chọn tuyến mục tiêu thứ nhất.")
+                .AddRow("Target Alignment 2 (Phải):", cmbTargetAlignment2, btnPickAlignment2, "Chỉ cần khi tạo mới Region. Chọn tuyến mục tiêu thứ hai (khác tuyến 1).")
                 .AddRow("Assembly:", cmbAssembly, btnPickAssembly, "Chọn mặt cắt ngang áp dụng cho nhánh rẽ phải")
-                .AddRow("Số lượng đường rẽ phải:", numNumberOfAlignments, tooltip: "Số lượng cặp Alignment - Polyline rẽ phải sẽ chọn sau khi nhấn Thực hiện");
+                .AddRow("Số Alignment rẽ phải:", numNumberOfAlignments, tooltip: "Mỗi Alignment có thể có nhiều Region, mỗi Region chọn một Polyline riêng.");
 
             // Nhóm 2: Hướng dẫn
             var lblInfo = FormBuilder.Label(
-                "Nhấn nút 'Chọn trên CAD...' để chọn trực tiếp đối tượng trên bản vẽ.\n" +
-                "Sau khi nhấn Thực hiện, bạn sẽ chọn từng cặp Alignment - Polyline và ghi nhớ các giá trị cho lần chạy sau.");
+                "Chọn mỗi Alignment một lần. Chọn riêng Polyline cho từng Region đúng Assembly.\n" +
+                "Region mới lấy từ đầu đến cuối cung tròn đầu tiên. Enter bỏ qua Region cũ. Esc hủy.");
             lblInfo.Font = StandardFonts.Small;
             lblInfo.ForeColor = Color.DarkGreen;
 
@@ -72,7 +72,7 @@ namespace MyFirstProject.Civil_Tool
             // Thanh nút đáy
             btnOK = FormBuilder.ActionButton("Thực hiện", ButtonKind.Primary, 130);
             btnOK.Click += BtnOK_Click;
-            FormBuilder.SetAccessible(btnOK, "Xác nhận và tiếp tục chọn cặp Alignment - Polyline");
+            FormBuilder.SetAccessible(btnOK, "Xác nhận và tiếp tục chọn Polyline cho từng Region");
 
             btnCancel = FormBuilder.ActionButton("Hủy", ButtonKind.Normal, 110);
             btnCancel.DialogResult = DialogResult.Cancel;

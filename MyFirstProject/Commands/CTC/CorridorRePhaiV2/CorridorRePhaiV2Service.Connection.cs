@@ -109,7 +109,10 @@ internal static partial class CorridorRePhaiV2Service
         {
             double available = leg.Station < leg.JoinStation ? leg.Station - leg.Line.StartingStation : leg.Line.EndingStation - leg.Station;
             if (available < .02) throw new InvalidOperationException($"Tim {leg.Line.Name} không đủ đoạn nối sau tiếp điểm.");
-            return Math.Min(5, available * .8);
+            if (leg.Extra == 0) return Math.Min(5, available * .8);
+            if (available < leg.Extra + .001)
+                throw new InvalidOperationException($"Tim {leg.Line.Name} không đủ đoạn chồng tới mặt cắt chung.");
+            return Math.Max(Math.Min(5, available * .8), Math.Min(leg.Extra + .5, available - .001));
         }
         double overlapIn = Overlap(first), overlapOut = Overlap(last);
         string? error = null;

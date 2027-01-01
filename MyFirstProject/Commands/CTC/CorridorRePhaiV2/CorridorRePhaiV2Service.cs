@@ -16,7 +16,8 @@ namespace MyFirstProject.Commands.CTC.CorridorRePhaiV2;
 internal static partial class CorridorRePhaiV2Service
 {
     private sealed record Axis(Alignment Line, Profile[] Grades);
-    private sealed record Leg(Alignment Line, Profile Grade, double Station, double Offset, double JoinStation, double Z);
+    private sealed record Leg(Alignment Line, Profile Grade, double Station, double Offset, double JoinStation, double Z,
+        double Extra = 0, double BoundaryZ = 0);
     private sealed record Existing(Alignment Line, Profile Grade, Baseline Baseline, BaselineRegion Region, Polyline3d Rail);
     private sealed record Plan(string Key, Bend Arc, Leg In, Leg Out, XY Junction, double JoinZ, ObjectId Edge, Existing? Previous);
     private sealed record Input(Database Db, Transaction Tr, CivilDocument Civil, Corridor Road, Axis[] Axes,

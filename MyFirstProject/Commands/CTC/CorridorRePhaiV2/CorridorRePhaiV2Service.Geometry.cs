@@ -14,12 +14,15 @@ internal static partial class CorridorRePhaiV2Service
     private static XY Flat(Point2d p) => new(p.X, p.Y);
 
     private static IEnumerable<Candidate> Curbs(Input ctx, string? only = null)
+        => ReadCurbs(ctx.Tr, ctx.Options.Curbs, only);
+
+    private static IEnumerable<Candidate> ReadCurbs(Transaction tr, ObjectId[] ids, string? only)
     {
-        foreach (var id in ctx.Options.Curbs.Distinct())
+        foreach (var id in ids.Distinct())
         {
             string prefix = id.Handle + "-";
             if (only != null && !only.StartsWith(prefix, StringComparison.Ordinal)) continue;
-            var entity = ctx.Tr.GetObject(id, OpenMode.ForRead);
+            var entity = tr.GetObject(id, OpenMode.ForRead);
             if (entity is Arc arc)
             {
                 yield return ReadArc(prefix + "0", arc);

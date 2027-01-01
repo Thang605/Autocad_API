@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Windows.Forms;
 using Autodesk.AutoCAD.DatabaseServices;
@@ -30,6 +30,8 @@ namespace MyFirstProject.Civil_Tool
         private readonly ObjectIdCollection _surfaceTargets;
         private readonly ObjectIdCollection _polylineTargets;
         private readonly List<TargetConnection> _targetConnections;
+        private readonly bool _perRegion;
+        private readonly bool _boundaryOnly;
 
         private DataGridView? dgvTargets;
         private WinFormsButton? btnApply;
@@ -49,7 +51,9 @@ namespace MyFirstProject.Civil_Tool
             ObjectIdCollection alignmentTargets,
             ObjectIdCollection profileTargets,
             ObjectIdCollection surfaceTargets,
-            ObjectIdCollection polylineTargets)
+            ObjectIdCollection polylineTargets,
+            bool perRegion = false,
+            bool boundaryOnly = false)
         {
             _targetInfoCollection = targetInfoCollection ?? throw new ArgumentNullException(nameof(targetInfoCollection));
             _alignmentTargets = alignmentTargets ?? new ObjectIdCollection();
@@ -57,6 +61,8 @@ namespace MyFirstProject.Civil_Tool
             _surfaceTargets = surfaceTargets ?? new ObjectIdCollection();
             _polylineTargets = polylineTargets ?? new ObjectIdCollection();
             _targetConnections = new List<TargetConnection>();
+            _perRegion = perRegion;
+            _boundaryOnly = boundaryOnly;
 
             InitializeComponent();
             LoadTargetData();
@@ -93,7 +99,9 @@ namespace MyFirstProject.Civil_Tool
 
             lblInstructions = new WinFormsLabel
             {
-                Text = "Chọn Target Group và Target Option cho từng Subassembly.\nMỗi subassembly cần ít nhất 2 targets để hoạt động đúng.",
+                Text = _perRegion
+                    ? "Chọn ‘Polyline theo Region’ cho dòng Target biên. Mỗi Region nhận đúng đường đã chọn trên CAD.\nCác dòng khác chỉ áp dụng khi tạo mới; Region đã có giữ nguyên các Target khác."
+                    : "Chọn Target Group và Target Option cho từng Subassembly.",
                 Font = new WinFormsFont("Segoe UI", 9),
                 AutoSize = true,
                 Location = new WinFormsPoint(10, 45),
@@ -114,7 +122,9 @@ namespace MyFirstProject.Civil_Tool
 
             WinFormsLabel lblTargetInfo = new WinFormsLabel
             {
-                Text = $"Alignments: {_alignmentTargets.Count} | Profiles: {_profileTargets.Count} | Surfaces: {_surfaceTargets.Count} | Polylines: {_polylineTargets.Count}",
+                Text = _perRegion
+                    ? $"{_polylineTargets.Count} Region | Mỗi Region một Polyline biên" + (_boundaryOnly ? " | Chỉ cập nhật biên" : $" | Tim: {_alignmentTargets.Count} | Profile: {_profileTargets.Count} | Surface: {_surfaceTargets.Count}")
+                    : $"Alignments: {_alignmentTargets.Count} | Profiles: {_profileTargets.Count} | Surfaces: {_surfaceTargets.Count} | Polylines: {_polylineTargets.Count}",
                 AutoSize = true,
                 Location = new WinFormsPoint(10, 15),
                 Font = new WinFormsFont("Segoe UI", 9),
@@ -160,7 +170,7 @@ namespace MyFirstProject.Civil_Tool
             dgvTargets.Columns.Add(new DataGridViewTextBoxColumn
             {
                 Name = "TargetType",
-                HeaderText = "Loại Target",
+                HeaderText = _perRegion ? "Tham số / loại Target" : "Loại Target",
                 ReadOnly = true,
                 FillWeight = 25
             });
@@ -184,6 +194,13 @@ namespace MyFirstProject.Civil_Tool
             };
 
             dgvTargets.Columns.Add(targetOptionColumn);
+            if (_perRegion)
+            {
+                foreach (DataGridViewColumn column in dgvTargets.Columns)
+                    column.SortMode = DataGridViewColumnSortMode.NotSortable;
+                targetGroupColumn.FillWeight = 30;
+                targetOptionColumn.Visible = !_boundaryOnly;
+            }
 
             // Alternating row colors
             dgvTargets.AlternatingRowsDefaultCellStyle.BackColor = WinFormsColor.FromArgb(240, 248, 255);
@@ -201,7 +218,7 @@ namespace MyFirstProject.Civil_Tool
             btnAutoConfig = new WinFormsButton
             {
                 Text = "Tự động cấu hình",
-                Size = new WinFormsSize(150, 35),
+                Size = new WinFormsSize(165, 40),
                 Location = new WinFormsPoint(10, 12),
                 Font = new WinFormsFont("Segoe UI", 9, WinFormsFontStyle.Bold),
                 BackColor = WinFormsColor.FromArgb(255, 193, 7),
@@ -215,8 +232,8 @@ namespace MyFirstProject.Civil_Tool
             btnApply = new WinFormsButton
             {
                 Text = "Áp dụng",
-                Size = new WinFormsSize(120, 35),
-                Location = new WinFormsPoint(750, 12),
+                Size = new WinFormsSize(120, 40),
+                Location = new WinFormsPoint(720, 10),
                 Font = new WinFormsFont("Segoe UI", 9, WinFormsFontStyle.Bold),
                 BackColor = WinFormsColor.FromArgb(76, 175, 80),
                 ForeColor = WinFormsColor.White,
@@ -229,8 +246,8 @@ namespace MyFirstProject.Civil_Tool
             btnCancel = new WinFormsButton
             {
                 Text = "Hủy",
-                Size = new WinFormsSize(120, 35),
-                Location = new WinFormsPoint(880, 12),
+                Size = new WinFormsSize(120, 40),
+                Location = new WinFormsPoint(850, 10),
                 Font = new WinFormsFont("Segoe UI", 9, WinFormsFontStyle.Bold),
                 BackColor = WinFormsColor.FromArgb(244, 67, 54),
                 ForeColor = WinFormsColor.White,
@@ -239,6 +256,8 @@ namespace MyFirstProject.Civil_Tool
             };
             btnCancel.FlatAppearance.BorderSize = 0;
             btnCancel.Click += BtnCancel_Click;
+            CancelButton = btnCancel;
+            btnAutoConfig.Visible = !_boundaryOnly;
 
             panelBottom.Controls.Add(btnAutoConfig);
             panelBottom.Controls.Add(btnApply);
@@ -278,7 +297,8 @@ namespace MyFirstProject.Civil_Tool
 
                         row.Cells["Index"].Value = i + 1;
                         row.Cells["SubassemblyName"].Value = subassemblyName;
-                        row.Cells["TargetType"].Value = targetTypeDesc;
+                        row.Cells["TargetType"].Value = _perRegion ? $"{targetInfo.LogicalName} / {targetTypeDesc}" : targetTypeDesc;
+                        row.Cells["TargetType"].ToolTipText = row.Cells["TargetType"].Value?.ToString() ?? "";
 
                         // Setup Target Group ComboBox
                         DataGridViewComboBoxCell targetGroupCell = (DataGridViewComboBoxCell)row.Cells["TargetGroup"];
@@ -350,6 +370,15 @@ namespace MyFirstProject.Civil_Tool
             {
                 string targetType = targetInfo.TargetType.ToString();
 
+                if (_boundaryOnly) return -1;
+                if (_perRegion)
+                    return targetInfo.TargetType switch
+                    {
+                        SubassemblyLogicalNameType.Surface when _surfaceTargets.Count > 0 => 2,
+                        SubassemblyLogicalNameType.Elevation or SubassemblyLogicalNameType.Profile when _profileTargets.Count > 0 => 1,
+                        SubassemblyLogicalNameType.Offset or SubassemblyLogicalNameType.Alignment when _alignmentTargets.Count > 0 => 0,
+                        _ => -1
+                    };
                 if (targetType.Contains("Elevation") && _profileTargets.Count > 0) return 1;
                 if (targetType.Contains("Offset") && _alignmentTargets.Count > 0) return 0;
                 if (targetType.Contains("Surface") && _surfaceTargets.Count > 0) return 2;
@@ -363,13 +392,19 @@ namespace MyFirstProject.Civil_Tool
 
         private List<TargetGroupItem> GetTargetGroupItems()
         {
+            if (_boundaryOnly)
+                return new List<TargetGroupItem>
+                {
+                    new() { GroupId = -1, DisplayName = "Giữ nguyên" },
+                    new() { GroupId = 3, DisplayName = "Polyline theo Region" }
+                };
             return new List<TargetGroupItem>
             {
                 new TargetGroupItem { GroupId = -1, DisplayName = "⊘ Không gắn kết" },
                 new TargetGroupItem { GroupId = 0, DisplayName = $"⬌ Alignments ({_alignmentTargets.Count})" },
                 new TargetGroupItem { GroupId = 1, DisplayName = $"⬍ Profiles ({_profileTargets.Count})" },
                 new TargetGroupItem { GroupId = 2, DisplayName = $"⛰ Surfaces ({_surfaceTargets.Count})" },
-                new TargetGroupItem { GroupId = 3, DisplayName = $"⬚ Polylines/Other ({_polylineTargets.Count})" }
+                new TargetGroupItem { GroupId = 3, DisplayName = _perRegion ? "Polyline theo Region" : $"⬚ Polylines/Other ({_polylineTargets.Count})" }
             };
         }
 
@@ -421,6 +456,7 @@ namespace MyFirstProject.Civil_Tool
 
             try
             {
+                if (!dgvTargets.EndEdit()) return;
                 _targetConnections.Clear();
                 A.Ed.WriteMessage("\n=== Áp dụng cấu hình Target Connections ===");
 
@@ -457,6 +493,19 @@ namespace MyFirstProject.Civil_Tool
                     }
                 }
 
+                if (_perRegion && _targetConnections.Exists(c => c.TargetGroupId == 3 &&
+                    c.TargetInfo?.TargetType != SubassemblyLogicalNameType.Offset))
+                {
+                    MessageBox.Show(this, "Chỉ gán Polyline biên 2D cho Target loại Offset, không dùng cho cao độ hoặc bề mặt.",
+                        "Sai loại Target", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+                if (_perRegion && !_targetConnections.Exists(c => c.TargetGroupId == 3))
+                {
+                    MessageBox.Show(this, "Hãy chọn ‘Polyline theo Region’ cho ít nhất một dòng Target biên.",
+                        "Chưa chọn Target biên", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
                 ConfigurationApplied = true;
                 A.Ed.WriteMessage($"\n✅ Đã thu thập {_targetConnections.Count} target connections.");
 
@@ -515,7 +564,7 @@ namespace MyFirstProject.Civil_Tool
                         }
 
                         var targetInfo = targetInfoCollection[connection.SubassemblyIndex];
-                        A.Ed.WriteMessage($"\n\nTarget {connection.SubassemblyIndex} ({GetSubassemblyTargetName(connection.TargetInfo, connection.SubassemblyIndex)}):");
+                        A.Ed.WriteMessage($"\n\nTarget {connection.SubassemblyIndex} ({GetSubassemblyTargetName(targetInfo, connection.SubassemblyIndex)}):");
 
                         // Get appropriate target collection
                         ObjectIdCollection? selectedTargets = GetTargetCollectionByGroupId(connection.TargetGroupId);

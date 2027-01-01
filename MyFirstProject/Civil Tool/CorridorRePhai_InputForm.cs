@@ -183,31 +183,6 @@ namespace MyFirstProject.Civil_Tool
                         return;
                     }
 
-                    if (cmbTargetAlignment1.SelectedIndex == -1)
-                    {
-                        MessageBox.Show(this, "Vui lòng chọn Target Alignment 1.",
-                            "Thiếu thông tin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        cmbTargetAlignment1.Focus();
-                        return;
-                    }
-
-                    if (cmbTargetAlignment2.SelectedIndex == -1)
-                    {
-                        MessageBox.Show(this, "Vui lòng chọn Target Alignment 2.",
-                            "Thiếu thông tin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        cmbTargetAlignment2.Focus();
-                        return;
-                    }
-
-                    if (string.Equals(cmbTargetAlignment1.SelectedItem?.ToString(),
-                        cmbTargetAlignment2.SelectedItem?.ToString(), StringComparison.OrdinalIgnoreCase))
-                    {
-                        MessageBox.Show(this, "Target Alignment 1 và 2 không được trùng nhau.",
-                            "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                        cmbTargetAlignment2.Focus();
-                        return;
-                    }
-
                     if (cmbAssembly.SelectedIndex == -1)
                     {
                         MessageBox.Show(this, "Vui lòng chọn Assembly.",
@@ -230,8 +205,6 @@ namespace MyFirstProject.Civil_Tool
 
                     Database? db = A.Db;
                     if (!PersistentState.IsAlive(SelectedCorridorId, db) ||
-                        !PersistentState.IsAlive(TargetAlignment1Id, db) ||
-                        !PersistentState.IsAlive(TargetAlignment2Id, db) ||
                         !PersistentState.IsAlive(SelectedAssemblyId, db))
                     {
                         MessageBox.Show(this, "Không thể lấy ObjectId hợp lệ của các đối tượng đã chọn.",

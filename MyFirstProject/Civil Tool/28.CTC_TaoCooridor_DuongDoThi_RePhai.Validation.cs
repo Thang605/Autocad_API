@@ -3,233 +3,117 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
 using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.EditorInput;
 using Autodesk.Civil.DatabaseServices;
 using MyFirstProject.Civil_Tool;
 using MyFirstProject.Extensions;
+using MyFirstProject.Shared.UI;
+using Application = Autodesk.AutoCAD.ApplicationServices.Application;
 
-namespace Civil3DCsharp
+namespace Civil3DCsharp;
+
+partial class CTC_TaoCooridor_DuongDoThi_RePhai_Commands
 {
-    partial class CTC_TaoCooridor_DuongDoThi_RePhai_Commands
+    private static CorridorFormData GetUserInputFromForm(Transaction tr)
     {
-        /// <summary>
-        /// Get user input from Windows Form
-        /// </summary>
-        private static ExecutionResult<CorridorFormData> GetUserInputFromForm(Transaction tr)
+        using var form = new CorridorRePhai_InputForm();
+        if (Application.ShowModalDialog(form) != DialogResult.OK || !form.FormAccepted)
+            throw new OperationCanceledException();
+
+        var corridor = (Corridor)tr.GetObject(form.SelectedCorridorId, OpenMode.ForRead);
+        var choices = new List<RegionChoice>();
+        int count = form.NumberOfTurnAlignments;
+        A.Ed.WriteMessage($"\nCorridor: {corridor.Name} | Assembly: {form.SelectedAssemblyName}. Chọn mỗi Alignment một lần.");
+        for (int i = 0; i < count; i++)
         {
-            try
+            ObjectId id = UserInput.GAlignmentId($"\nChọn Alignment rẽ phải {i + 1}/{count}: ");
+            if (id.IsNull) throw new OperationCanceledException();
+            var alignment = (Alignment)tr.GetObject(id, OpenMode.ForRead);
+            var candidates = choices.Where(c => c.AlignmentId == id && !c.Existing).ToList();
+            if (candidates.Count == 0)
+                candidates = GetRegionChoices(tr, corridor, alignment, form.SelectedAssemblyId);
+            foreach (var candidate in candidates)
             {
-                using (var form = new CorridorRePhai_InputForm())
-                {
-                    var dialogResult = Autodesk.AutoCAD.ApplicationServices.Application.ShowModalDialog(form);
-
-                    if (dialogResult != DialogResult.OK || !form.FormAccepted)
-                    {
-                        return new ExecutionResult<CorridorFormData>
-                        {
-                            Success = false,
-                            Message = "Người dùng đã hủy thao tác."
-                        };
-                    }
-
-                    // Get basic data from form
-                    ObjectId corridorId = form.SelectedCorridorId;
-                    ObjectId targetId1 = form.TargetAlignment1Id;
-                    ObjectId targetId2 = form.TargetAlignment2Id;
-                    ObjectId assemblyId = form.SelectedAssemblyId;
-                    string assemblyName = form.SelectedAssemblyName;
-                    int alignmentNumber = form.NumberOfTurnAlignments;
-
-                    // Validate objects from form
-                    var corridor = tr.GetObject(corridorId, OpenMode.ForRead) as Corridor;
-                    if (corridor == null)
-                    {
-                        return new ExecutionResult<CorridorFormData>
-                        {
-                            Success = false,
-                            Message = "Không thể lấy đối tượng corridor."
-                        };
-                    }
-
-                    var alignment1 = tr.GetObject(targetId1, OpenMode.ForRead) as Alignment;
-                    var alignment2 = tr.GetObject(targetId2, OpenMode.ForRead) as Alignment;
-
-                    if (alignment1 == null || alignment2 == null)
-                    {
-                        return new ExecutionResult<CorridorFormData>
-                        {
-                            Success = false,
-                            Message = "Không thể lấy đối tượng target alignment."
-                        };
-                    }
-
-                    // Log form selections
-                    A.Ed.WriteMessage($"\n✓ Corridor: {corridor.Name}");
-                    A.Ed.WriteMessage($"\n✓ Target Alignment 1: {alignment1.Name}");
-                    A.Ed.WriteMessage($"\n✓ Target Alignment 2: {alignment2.Name}");
-                    A.Ed.WriteMessage($"\n✓ Assembly: {assemblyName}");
-                    A.Ed.WriteMessage($"\n✓ Số lượng đường rẽ phải: {alignmentNumber}");
-
-                    // Now select alignment-polyline pairs from command line
-                    A.Ed.WriteMessage("\n\n--- Chọn các cặp Alignment-Polyline ---");
-                    var pairs = new List<AlignmentPolylinePair>();
-
-                    for (int i = 0; i < alignmentNumber; i++)
-                    {
-                        A.Ed.WriteMessage($"\n\n=== Cặp {i + 1}/{alignmentNumber} ===");
-
-                        // Select turn alignment
-                        ObjectId turnAlignmentId = UserInput.GAlignmentId($"\nChọn alignment rẽ phải {i + 1}: ");
-                        if (turnAlignmentId == ObjectId.Null)
-                        {
-                            A.Ed.WriteMessage($"\n{WARNING_INDICATOR} Bỏ qua cặp {i + 1}");
-                            continue;
-                        }
-
-                        var turnAlignment = tr.GetObject(turnAlignmentId, OpenMode.ForRead) as Alignment;
-                        string turnAlignmentName = turnAlignment?.Name ?? "Unknown";
-                        A.Ed.WriteMessage($"\n✓ Alignment: {turnAlignmentName}");
-
-                        // Check if alignment has profile
-                        if (turnAlignment != null && turnAlignment.GetProfileIds().Count == 0)
-                        {
-                            A.Ed.WriteMessage($"\n{WARNING_INDICATOR} Cảnh báo: Alignment '{turnAlignmentName}' không có profile!");
-                            A.Ed.WriteMessage($"\n{WARNING_INDICATOR} Bỏ qua cặp {i + 1}");
-                            continue;
-                        }
-
-                        // Select polyline
-                        ObjectId polylineId = UserInput.GObjId($"\nChọn polyline biên cho alignment {i + 1}: ");
-                        if (polylineId == ObjectId.Null)
-                        {
-                            A.Ed.WriteMessage($"\n{WARNING_INDICATOR} Bỏ qua cặp {i + 1}");
-                            continue;
-                        }
-
-                        var polyline = tr.GetObject(polylineId, OpenMode.ForRead) as Polyline;
-                        if (polyline == null || polyline.NumberOfVertices < 2)
-                        {
-                            A.Ed.WriteMessage($"\n{WARNING_INDICATOR} Cần chọn Polyline có ít nhất hai đỉnh. Bỏ qua cặp {i + 1}.");
-                            continue;
-                        }
-                        if (pairs.Any(pair => pair.AlignmentId == turnAlignmentId))
-                        {
-                            A.Ed.WriteMessage($"\n{WARNING_INDICATOR} Alignment này đã được chọn. Bỏ qua cặp trùng.");
-                            continue;
-                        }
-                        string polylineName = $"Polyline_{i + 1}";
-                        A.Ed.WriteMessage($"\n✓ Polyline: {polylineName}");
-
-                        // Add pair
-                        pairs.Add(new AlignmentPolylinePair
-                        {
-                            AlignmentId = turnAlignmentId,
-                            AlignmentName = turnAlignmentName,
-                            PolylineId = polylineId,
-                            PolylineName = polylineName
-                        });
-
-                        A.Ed.WriteMessage($"\n✓ Đã thêm cặp {i + 1}");
-                    }
-
-                    if (pairs.Count == 0)
-                    {
-                        return new ExecutionResult<CorridorFormData>
-                        {
-                            Success = false,
-                            Message = "Không có cặp alignment-polyline nào được chọn."
-                        };
-                    }
-
-                    A.Ed.WriteMessage($"\n\n✓ Tổng cộng: {pairs.Count} cặp hợp lệ");
-
-                    // Create result
-                    var formData = new CorridorFormData
-                    {
-                        AlignmentNumber = pairs.Count,
-                        CorridorId = corridorId,
-                        TargetId1 = targetId1,
-                        TargetId2 = targetId2,
-                        AssemblyId = assemblyId,
-                        AssemblyName = assemblyName,
-                        AlignmentPolylinePairs = pairs
-                    };
-
-                    return new ExecutionResult<CorridorFormData>
-                    {
-                        Success = true,
-                        Data = formData
-                    };
-                }
-            }
-            catch (System.Exception ex)
-            {
-                return new ExecutionResult<CorridorFormData>
-                {
-                    Success = false,
-                    Message = $"Lỗi khi nhận input: {ex.Message}"
-                };
+                int index = choices.FindIndex(c => c.AlignmentId == id && c.BaselineName == candidate.BaselineName
+                    && c.RegionName == candidate.RegionName && c.Range.SameLimits(candidate.Range));
+                ObjectId pl = PickBoundary(tr, candidate, index >= 0);
+                if (pl.IsNull) continue;
+                var choice = candidate with { PolylineId = pl };
+                if (index >= 0) choices[index] = choice;
+                else choices.Add(choice);
+                A.Ed.WriteMessage($"\n  {choice.Label} → Polyline {pl.Handle}");
             }
         }
+        if (choices.Count == 0) throw new OperationCanceledException();
+        // Chỉ Region mới cần các tim chung. Khi đổi biên giữ nguyên toàn bộ Target còn lại.
+        if (choices.Any(c => !c.Existing) &&
+            (!PersistentState.IsAlive(form.TargetAlignment1Id, A.Db) ||
+             !PersistentState.IsAlive(form.TargetAlignment2Id, A.Db) ||
+             form.TargetAlignment1Id == form.TargetAlignment2Id))
+            throw new InvalidOperationException("Cần chọn hai Target Alignment khác nhau khi tạo Region mới.");
+        return new(form.SelectedCorridorId, form.TargetAlignment1Id, form.TargetAlignment2Id,
+            form.SelectedAssemblyId, choices);
+    }
 
-        private static ExecutionResult<CorridorObjects> ValidateAndGetObjects(Transaction tr, CorridorFormData formData)
+    private static List<RegionChoice> GetRegionChoices(Transaction tr, Corridor corridor, Alignment alignment, ObjectId assemblyId)
+    {
+        var baselines = new List<Baseline>();
+        var existing = new List<RegionChoice>();
+        foreach (Baseline baseline in corridor.Baselines)
         {
-            try
+            if (baseline.IsFeatureLineBased() || baseline.AlignmentId != alignment.Id) continue;
+            baselines.Add(baseline);
+            foreach (BaselineRegion region in baseline.BaselineRegions)
             {
-                var corridor = tr.GetObject(formData.CorridorId, OpenMode.ForWrite) as Corridor;
-                if (corridor == null)
-                {
-                    return new ExecutionResult<CorridorObjects>
-                    {
-                        Success = false,
-                        Message = "Không thể lấy đối tượng corridor."
-                    };
-                }
-
-                var alignment1 = tr.GetObject(formData.TargetId1, OpenMode.ForRead) as Alignment;
-                var alignment2 = tr.GetObject(formData.TargetId2, OpenMode.ForRead) as Alignment;
-
-                if (alignment1 == null || alignment2 == null)
-                {
-                    return new ExecutionResult<CorridorObjects>
-                    {
-                        Success = false,
-                        Message = "Không thể lấy đối tượng target alignment."
-                    };
-                }
-
-                return new ExecutionResult<CorridorObjects>
-                {
-                    Success = true,
-                    Data = new CorridorObjects
-                    {
-                        Corridor = corridor,
-                        Alignment1 = alignment1,
-                        Alignment2 = alignment2,
-                        AssemblyId = formData.AssemblyId,
-                        AssemblyName = formData.AssemblyName
-                    }
-                };
-            }
-            catch (System.Exception ex)
-            {
-                return new ExecutionResult<CorridorObjects>
-                {
-                    Success = false,
-                    Message = $"Lỗi khi validate và lấy objects: {ex.Message}"
-                };
+                if (region.AssemblyId != assemblyId) continue;
+                existing.Add(new(alignment.Id, baseline.ProfileId, baseline.Name, region.Name,
+                    new(region.StartStation, region.EndStation), true, ObjectId.Null));
             }
         }
-
-        private static void LogObjectInfo(CorridorObjects objects)
+        if (existing.Count > 0)
         {
-            A.Ed.WriteMessage("\n\n================================================");
-            A.Ed.WriteMessage("\n  THONG TIN CAU HINH");
-            A.Ed.WriteMessage("\n================================================");
-            A.Ed.WriteMessage($"\nCorridor: {objects.Corridor.Name}");
-            A.Ed.WriteMessage($"Target 1: {objects.Alignment1.Name}");
-            A.Ed.WriteMessage($"Target 2: {objects.Alignment2.Name}");
-            A.Ed.WriteMessage($"Assembly: {objects.AssemblyName}");
-            A.Ed.WriteMessage("\n================================================\n");
+            A.Ed.WriteMessage($"\n{alignment.Name}: {existing.Count} Region đúng Assembly. Enter bỏ qua, Esc hủy cả lượt.");
+            return existing.OrderBy(c => c.BaselineName).ThenBy(c => c.Range.Start).ToList();
+        }
+
+        if (baselines.Count > 1)
+            throw new InvalidOperationException($"{alignment.Name}: có nhiều Baseline nhưng không có Region đúng Assembly. Hãy kiểm tra lại Assembly.");
+        var baselineForNew = baselines.SingleOrDefault();
+        var range = GetTurnRegionStations(alignment);
+        var (start, end) = range;
+        if (baselineForNew != null)
+        {
+            foreach (BaselineRegion region in baselineForNew.BaselineRegions)
+                if (range.Overlaps(new(region.StartStation, region.EndStation)))
+                    throw new InvalidOperationException($"{alignment.Name}: trùng Region '{region.Name}' khác Assembly. Chọn đúng Assembly để cập nhật.");
+        }
+        var profiles = alignment.GetProfileIds();
+        if (profiles.Count == 0) throw new InvalidOperationException($"{alignment.Name} chưa có Profile.");
+        var profileId = baselineForNew?.ProfileId ?? profiles[0];
+        var profile = (Profile)tr.GetObject(profileId, OpenMode.ForRead);
+        if (start < profile.StartingStation || end > profile.EndingStation)
+            throw new InvalidOperationException($"Profile '{profile.Name}' ({profile.StartingStation:F3} → {profile.EndingStation:F3}) không phủ hết cung tròn đầu tiên của '{alignment.Name}' ({start:F3} → {end:F3}).");
+        string name = baselineForNew?.Name ?? $"BL-{alignment.Name}-{profile.Name}";
+        A.Ed.WriteMessage($"\n{alignment.Name} / {profile.Name}: Region theo cung tròn đầu tiên {start:F3} → {end:F3}.");
+        return [new RegionChoice(alignment.Id, profileId, name,
+            $"RG-{alignment.Name}-{start:G15}-{end:G15}", range, false, ObjectId.Null)];
+    }
+
+    private static ObjectId PickBoundary(Transaction tr, RegionChoice choice, bool previouslyPicked)
+    {
+        string hint = previouslyPicked ? " <Enter: giữ lựa chọn trước>" : choice.Existing ? " <Enter: bỏ qua>" : "";
+        var options = new PromptEntityOptions($"\n{choice.Label} — chọn Polyline biên{hint}: ")
+            { AllowNone = choice.Existing || previouslyPicked };
+        options.SetRejectMessage("\nChỉ nhận Polyline 2D.");
+        options.AddAllowedClass(typeof(Polyline), true);
+        while (true)
+        {
+            var result = A.Ed.GetEntity(options);
+            if (result.Status == PromptStatus.None && options.AllowNone) return ObjectId.Null;
+            if (result.Status != PromptStatus.OK) throw new OperationCanceledException();
+            if (tr.GetObject(result.ObjectId, OpenMode.ForRead) is Polyline pl && pl.NumberOfVertices >= 2 && pl.Length > 1e-6)
+                return result.ObjectId;
+            A.Ed.WriteMessage("\nPolyline phải có ít nhất hai đỉnh và chiều dài dương. Chọn lại.");
         }
     }
 }
